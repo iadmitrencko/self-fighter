@@ -1,11 +1,10 @@
 import { useCallback, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { ExerciseRef } from '../../../domain/catalog/exercise';
 import { roundsOf, toConfig } from '../../../domain/config/grid';
 import type { FightConfig } from '../../../domain/config/types';
 import type { FightSession } from '../../../domain/engine/session';
 import { FIGHT_GLORY } from '../../../domain/kozak/glory';
-import { energyStatus, fightBriefingTexts, fightEditorTexts, formatWait, lookTexts, rankNames } from '../../../i18n/kozak';
+import { energyStatus, fightBriefingTexts, fightEditorTexts, formatWait, lookTexts } from '../../../i18n/kozak';
 import { Title } from '../../components/Screen';
 import { MemoryWarning } from '../../components/notices';
 import { useGame } from '../../game';
@@ -16,6 +15,10 @@ import { cossackName, EnergyCost, EnergyMeter, KozakIcon, KozakScreen, WithCossa
 import { useNow, type Cossack } from '../record';
 import { useFightStart, type FightRefusal } from './FightArena';
 import { useFightPlan } from './FightPlan';
+
+// §24.11: a name longer than this takes a smaller size under the cossack, so even the longest name the
+// player may give him, 40 letters, fits in its two lines.
+const LONG_NAME = 20;
 
 /**
  * §6, §24.6: «Бій з тінню», the fight before it starts, laid out as the task of a level of the
@@ -43,7 +46,8 @@ function Briefing({ cossack }: { cossack: Cossack }) {
   const config = toConfig(grid);
   const energy = cossack.energy('fight', now);
   const session = storage.gameSessions.fight.load();
-  const { look, rank } = cossack.standing;
+  const { look } = cossack.standing;
+  // §24.11: the names stand under the two only when the cossack has one.
   const name = user.status === 'ready' ? cossackName(user.value) : null;
 
   const start = (fight: FightConfig) => {
@@ -62,17 +66,25 @@ function Briefing({ cossack }: { cossack: Cossack }) {
 
   return (
     <div className="k-prep__layout">
-      <div className="k-prep__scene k-duel">
+      <div className="k-prep__scene k-shadow">
         <ShadowDuel look={look} label={fightBriefingTexts.scene(lookTexts[look].figure)} />
-        <p className="k-duel__plate">
-          <b>{name ?? rankNames[rank.id]}</b>
-          {name !== null && ` · ${rankNames[rank.id]}`}
-        </p>
-        <span className="k-duel__versus" aria-hidden="true">
-          {fightBriefingTexts.versus}
-        </span>
-        <p className="k-duel__plate k-duel__plate--shadow">
-          <b>{fightBriefingTexts.shadow}</b> · {fightBriefingTexts.shadowRole}
+        <p className="k-shadow__cast">
+          {name !== null && (
+            <span className={[...name].length > LONG_NAME ? 'k-shadow__name k-shadow__name--long' : 'k-shadow__name'} aria-hidden="true">
+              {name}
+            </span>
+          )}
+          <span className="k-shadow__vs" aria-hidden="true">
+            {fightBriefingTexts.versus}
+          </span>
+          {name !== null && (
+            <>
+              <span className="k-shadow__name k-shadow__name--foe" aria-hidden="true">
+                {fightBriefingTexts.shadow}
+              </span>
+              <span className="visually-hidden">{fightBriefingTexts.versusSpoken(name)}</span>
+            </>
+          )}
         </p>
       </div>
       <div className="k-prep__content">
@@ -82,12 +94,6 @@ function Briefing({ cossack }: { cossack: Cossack }) {
         {customError !== null && <p className="notice notice--warning">{fightEditorTexts.customFailed}</p>}
         {session !== null && <Resume session={session} />}
         {config === null ? <p className="k-brief__empty">{fightBriefingTexts.empty}</p> : <PlanCard config={config} />}
-        <p className="k-brief__rules">
-          <b>{fightBriefingTexts.roundWon}</b>
-          {fightBriefingTexts.roundRule}
-          <b>{fightBriefingTexts.fightWon}</b>
-          {fightBriefingTexts.fightRule}
-        </p>
         <p className="k-prep__glory">{fightBriefingTexts.reward(FIGHT_GLORY)}</p>
         <EnergyMeter pool="fight" energy={energy} now={now} compact />
       </div>
@@ -124,34 +130,12 @@ function Briefing({ cossack }: { cossack: Cossack }) {
   );
 }
 
-// A round of the plan with the sets of every exercise, or rounds in a row that repeat it: «Раунди 1–3».
-interface RoundGroup {
-  readonly from: number;
-  readonly to: number;
-  readonly sets: readonly { readonly exercise: ExerciseRef; readonly reps: number }[];
-}
-
-function roundGroups(config: FightConfig): RoundGroup[] {
-  const groups: RoundGroup[] = [];
-
-  for (let round = 0; round < roundsOf(config); round += 1) {
-    const sets = config.exercises.flatMap(({ id, name, sets: reps }) => reps.slice(round, round + 1).map((count) => ({ exercise: { id, name }, reps: count })));
-    const last = groups.at(-1);
-
-    if (last !== undefined && last.sets.length === sets.length && last.sets.every((set, index) => set.reps === sets[index]?.reps)) {
-      groups[groups.length - 1] = { ...last, to: round + 1 };
-    } else {
-      groups.push({ from: round + 1, to: round + 1, sets });
-    }
-  }
-
-  return groups;
-}
-
 // §6.3: the plan of the fight round by round, what the shadow does and the player has to match, and
-// the way to change it.
+// the way to change it. Every round has its line, the same as the one before it too.
 function PlanCard({ config }: { config: FightConfig }) {
   const titleId = useId();
+  const exercises = config.exercises.length;
+  const rounds = roundsOf(config);
   const reps = config.exercises.reduce((total, { sets }) => total + sets.reduce((sum, count) => sum + count, 0), 0);
 
   return (
@@ -159,20 +143,19 @@ function PlanCard({ config }: { config: FightConfig }) {
       <h2 id={titleId} className="visually-hidden">
         {fightBriefingTexts.plan}
       </h2>
+      {/* The counts in one line and one size: the numbers stand out by their weight alone. */}
       <p className="k-plan__head">
-        <span>{fightBriefingTexts.summary(config.exercises.length, roundsOf(config))}</span>
-        <span>
-          <b>{reps}</b> {fightBriefingTexts.reps(reps)}
-        </span>
+        <b>{exercises}</b> {fightBriefingTexts.exercises(exercises)} · <b>{rounds}</b> {fightBriefingTexts.rounds(rounds)} ·{' '}
+        <b>{reps}</b> {fightBriefingTexts.reps(reps)}
       </p>
       <ol className="k-plan__rounds" role="list">
-        {roundGroups(config).map(({ from, to, sets }) => (
-          <li key={from} className="k-plan__round">
-            <span className="k-plan__name">{from === to ? fightBriefingTexts.round(from) : fightBriefingTexts.rounds(from, to)}</span>
+        {Array.from({ length: rounds }, (_, round) => (
+          <li key={round} className="k-plan__round">
+            <span className="k-plan__name">{fightBriefingTexts.round(round + 1)}</span>
             <span className="k-plan__sets">
-              {sets.map(({ exercise, reps: count }) => (
-                <span key={exercise.id} className="k-plan__set">
-                  {exercise.name} <b>{count}</b>
+              {config.exercises.map(({ id, name, sets }) => (
+                <span key={id} className="k-plan__set">
+                  {name} <b>{sets[round]}</b>
                 </span>
               ))}
             </span>

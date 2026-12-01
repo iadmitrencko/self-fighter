@@ -266,26 +266,20 @@ export const fightEditorTexts = {
 // which does the plan, and the plan round by round.
 export const fightBriefingTexts = {
   title: 'Бій з тінню',
-  lead: 'Тінь робить рівно твій план. Зроби не менше — і підхід твій.',
+  lead: 'Виконай план — забери раунд. Зробиш менше — програєш.',
   // The picture: the cossack as his look shows him, and his shadow facing him.
   scene: (figure: string) => `${figure} Навпроти стоїть його тінь.`,
+  // Over the picture: «VS» between the two, and the names under them when the cossack has one (§24.11).
+  versus: 'VS',
   shadow: 'Тінь',
-  shadowRole: 'твій план',
-  versus: 'проти',
+  versusSpoken: (name: string) => `${name} проти своєї тіні`,
   plan: 'План бою',
-  // «2 вправи · 3 раунди» over the plan, «60 повторень» beside it.
-  summary: (exercises: number, rounds: number) =>
-    `${plural(exercises, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' })} · ${plural(rounds, { one: '{n} раунд', few: '{n} раунди', many: '{n} раундів' })}`,
-  reps: (reps: number) => plural(reps, { one: 'повторення', few: 'повторення', many: 'повторень' }),
-  // Rounds that repeat the one before them go together: «Раунди 1–3».
+  // «2 вправи · 3 раунди · 60 повторень» over the plan: the word after each number.
+  exercises: (count: number) => plural(count, { one: 'вправа', few: 'вправи', many: 'вправ' }),
+  rounds: (count: number) => plural(count, { one: 'раунд', few: 'раунди', many: 'раундів' }),
+  reps: (count: number) => plural(count, { one: 'повторення', few: 'повторення', many: 'повторень' }),
+  // Every round of the plan by its number, the same as the one before it too.
   round: (round: number) => `Раунд ${round}`,
-  rounds: (from: number, to: number) => `Раунди ${from}–${to}`,
-  // §6.4: «Раунд твій, коли твоїх підходів у ньому більше, а порівну — нічия. Бій так само вирішують
-  // раунди, а відступ — це поразка.»
-  roundWon: 'Раунд твій',
-  roundRule: ', коли твоїх підходів у ньому більше, а порівну — нічия. ',
-  fightWon: 'Бій',
-  fightRule: ' так само вирішують раунди, а відступ — це поразка.',
   reward: (glory: number) => `За перемогу: +${glory} слава`,
   start: 'До бою',
   edit: 'Змінити бій',

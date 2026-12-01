@@ -38,7 +38,7 @@ const PORTRAITS: Readonly<Record<Look, Portrait>> = {
   hetman: portrait('hetman'),
 };
 
-// §24.6: «Бій з тінню», the cossack of a look face to face with his shadow, in the same two frames.
+// §24.6: «Бій з тінню», the cossack of a look face to face with his shadow, wide (3 : 2) and tall (4 : 5).
 function duel(look: Look): Portrait {
   return {
     tall: `${file(`${look}-duel-360`)} 360w, ${file(`${look}-duel-720`)} 720w`,
@@ -78,17 +78,17 @@ export function CossackFigure({ look, label }: { look: Look; label: string }) {
 
 /**
  * §24.6: «Бій з тінню», the cossack as his rank dresses him and his shadow facing him on the maidan of
- * the Sich. Over the briefing of a phone the wide picture covers the width of the screen; beside it,
- * from 64rem of a window (kozak.css), the tall one fills its column. The box crops the picture around
- * the two of them.
+ * the Sich. Over the briefing of a phone or a tablet shows the wide picture, 48rem wide at most; beside
+ * it, from 64rem of a window (kozak.css), the tall one fills its column, near half the window. The box
+ * keeps the proportions of its picture, so nothing of the two is cut.
  */
 export function ShadowDuel({ look, label }: { look: Look; label: string }) {
   const { tall, wide, src } = DUELS[look];
 
   return (
     <picture>
-      <source media="(min-width: 64rem)" srcSet={tall} sizes="30rem" />
-      <img className="k-duel__art" src={src} srcSet={wide} sizes="100vw" width="1280" height="960" alt={label} />
+      <source media="(min-width: 64rem)" srcSet={tall} sizes="45vw" width="720" height="900" />
+      <img className="k-shadow__art" src={src} srcSet={wide} sizes="(min-width: 48rem) 48rem, 100vw" width="1280" height="853" alt={label} />
     </picture>
   );
 }

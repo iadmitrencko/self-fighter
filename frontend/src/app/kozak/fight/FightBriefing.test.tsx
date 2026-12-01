@@ -19,7 +19,20 @@ async function spentFights() {
   return storage;
 }
 
-// The plan of the fight once the briefing shows it, a line for every round or rounds alike.
+// The title over the picture as it shows, «Ігор Дмитренко VS Тінь», and as a screen reader says it.
+async function versus() {
+  const spoken = await screen.findByText(/ проти своєї тіні$/);
+  const parts = [...(spoken.closest('p')?.querySelectorAll('[aria-hidden="true"]') ?? [])];
+
+  return { shown: parts.map((part) => part.textContent), spoken: spoken.textContent };
+}
+
+// The counts over the plan: «2 вправи · 3 раунди · 60 повторень».
+function counts(): string | null | undefined {
+  return document.querySelector('.k-plan__head')?.textContent;
+}
+
+// The plan of the fight once the briefing shows it, a line for every round.
 async function plan() {
   const card = within(await screen.findByRole('region', { name: 'План бою' }));
 
@@ -33,18 +46,18 @@ describe('the briefing of a fight', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
     expect(document.title).toBe('Бій з тінню — Self-Fighter');
-    expect(screen.getByText('Тінь робить рівно твій план. Зроби не менше — і підхід твій.')).toBeTruthy();
+    expect(screen.getByText('Виконай план — забери раунд. Зробиш менше — програєш.')).toBeTruthy();
     expect(screen.getByRole('img', { name: /Навпроти стоїть його тінь\.$/ }).getAttribute('src')).toMatch(/recruit-duel-wide-1280\.webp$/);
-    expect(screen.getByText('Тінь', { selector: 'b' }).closest('p')?.textContent).toBe('Тінь · твій план');
-    // Rounds alike go together.
+    // A cossack without a name stands without one, and so does his shadow: «VS» alone stands between them.
+    expect(screen.getByText('VS').closest('p')?.textContent).toBe('VS');
+    expect(screen.queryByText('Тінь')).toBeNull();
+    expect(screen.queryByText(/ проти своєї тіні$/)).toBeNull();
+    // Every round has its line, the same as the one before it too.
     const { card, rounds } = await plan();
-    expect(rounds).toEqual(['Раунди 1–3Відтискання 10Присідання 10']);
-    expect(card.getByText('2 вправи · 3 раунди')).toBeTruthy();
-    expect(card.getByText('60', { selector: 'b' }).closest('span')?.textContent).toBe('60 повторень');
-    // §6.4: a round is won by its sets, the fight by its rounds.
-    expect(screen.getByText(', коли твоїх підходів у ньому більше', { exact: false }).textContent).toBe(
-      'Раунд твій, коли твоїх підходів у ньому більше, а порівну — нічия. Бій так само вирішують раунди, а відступ — це поразка.',
-    );
+    expect(rounds).toEqual(['Раунд 1Відтискання 10Присідання 10', 'Раунд 2Відтискання 10Присідання 10', 'Раунд 3Відтискання 10Присідання 10']);
+    expect(counts()).toBe('2 вправи · 3 раунди · 60 повторень');
+    // §6.4: the lead says it in a word; the rules of a round and of a fight are not spelled out here.
+    expect(screen.queryByText(/Раунд твій/)).toBeNull();
     expect(screen.getByText('За перемогу: +1 слава')).toBeTruthy();
     // §24.4: the start names the energy it takes, and the plan leads to the editor.
     expect(screen.getByRole('button', { name: 'До бою −1 енергія' })).toBeTruthy();
@@ -53,19 +66,24 @@ describe('the briefing of a fight', () => {
     expect(screen.getByRole('link', { name: 'Енергія боїв: 10 з 10' }).getAttribute('href')).toBe('/fight');
   });
 
-  // §24.11: the plate under the cossack names him and his rank; a cossack without a name has his rank.
-  it('names the cossack', async () => {
+  // §24.11: the title over the picture names the cossack against his shadow, without his rank.
+  it('names the cossack against his shadow', async () => {
     const storage = createMemoryStorage();
     await storage.account.rename('Іван Сірко');
     renderKozak('/fight', { storage });
 
-    expect((await screen.findByText('Іван Сірко', { selector: 'b' })).closest('p')?.textContent).toBe('Іван Сірко · Джура');
+    expect(await versus()).toEqual({ shown: ['Іван Сірко', 'VS', 'Тінь'], spoken: 'Іван Сірко проти своєї тіні' });
   });
 
-  it('names the rank of a cossack without a name', async () => {
-    renderKozak('/fight');
+  // §24.11: the longest name the player may give the cossack stays whole, in a smaller size.
+  it('keeps the longest name of the cossack whole', async () => {
+    const storage = createMemoryStorage();
+    const longest = 'Олександр-Святослав Довгоназвенко-Петрук';
+    await storage.account.rename(longest);
+    renderKozak('/fight', { storage });
 
-    expect((await screen.findByText('Джура', { selector: 'b' })).closest('p')?.textContent).toBe('Джура');
+    expect((await versus()).shown).toEqual([longest, 'VS', 'Тінь']);
+    expect(screen.getByText(longest).className).toBe('k-shadow__name k-shadow__name--long');
   });
 
   // §6, §24.4: the start takes a unit of energy, and the next fight starts from this one.
@@ -95,8 +113,8 @@ describe('the briefing of a fight', () => {
     await storage.settings.save(fightConfig({ exercises: [{ ...pullUps, sets: [3, 5, 5] }] }));
     renderKozak('/fight', { storage });
 
-    expect((await plan()).rounds).toEqual(['Раунд 1Підтягування 3', 'Раунди 2–3Підтягування 5']);
-    expect(screen.getByText('1 вправа · 3 раунди')).toBeTruthy();
+    expect((await plan()).rounds).toEqual(['Раунд 1Підтягування 3', 'Раунд 2Підтягування 5', 'Раунд 3Підтягування 5']);
+    expect(counts()).toBe('1 вправа · 3 раунди · 13 повторень');
   });
 
   // §24.4: without energy the briefing waits, and the plan may still change.
@@ -142,6 +160,6 @@ describe('the briefing of a fight', () => {
     renderKozak('/fight', { storage });
 
     expect(await screen.findByText('Не вдалося завантажити твої вправи, доступні лише готові.')).toBeTruthy();
-    expect((await plan()).rounds).toEqual(['Раунди 1–3Відтискання 10Присідання 10']);
+    expect((await plan()).rounds).toEqual(['Раунд 1Відтискання 10Присідання 10', 'Раунд 2Відтискання 10Присідання 10', 'Раунд 3Відтискання 10Присідання 10']);
   });
 });

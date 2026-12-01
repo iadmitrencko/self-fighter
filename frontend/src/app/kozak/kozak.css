@@ -3068,103 +3068,116 @@
 }
 
 /* §24.6: «Бій з тінню», the fight before it starts, in the layout of the task of a level (.k-prep). The
-   cossack and his shadow are one picture (make portraits); the plates under them and «проти» between
-   them stand where the frames put the two: at 37 % and 64 % of the wide frame, 29 % and 72 % of the
-   tall one. */
+   cossack and his shadow are one picture (make portraits). The box keeps its proportions, 3 : 2 over
+   the briefing and 4 : 5 beside it, so nothing of the two is cut and the names stand right under them:
+   portraits.mjs stands the cossack at 31 % and his shadow at 69 % of the wide picture, at 28 % and
+   73 % of the tall one. One face, Cormorant, writes «VS» and the names. */
 
-.k-prep__scene.k-duel {
-  height: 17.5rem;
+.k-prep__scene.k-shadow {
+  height: auto;
+  aspect-ratio: 3 / 2;
   background: var(--k-surface);
+  container-type: inline-size;
 }
 
-.k-duel__art {
+.k-shadow__art {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 80%;
 }
 
-.k-duel__plate {
-  --k-duel-at: 37%;
-
+.k-shadow__cast {
   position: absolute;
-  bottom: var(--space-s);
-  left: var(--k-duel-at);
-  padding: 0.25rem 0.625rem;
-  border: 1px solid var(--k-line-strong);
-  border-radius: var(--k-r-pill);
-  background: var(--k-scene-veil);
-  color: var(--k-parchment);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-
-.k-duel__plate b {
+  inset: 0;
+  margin: 0;
   color: var(--k-parchment-bright);
-  font-weight: 800;
-}
-
-.k-duel__plate--shadow {
-  --k-duel-at: 64%;
-
-  border-color: var(--k-ember-line);
-}
-
-.k-duel__versus {
-  position: absolute;
-  top: 18%;
-  left: 50.5%;
-  padding: 0.125rem 0.75rem 0.25rem;
-  border: 1px solid var(--k-gold-line);
-  border-radius: var(--k-r-pill);
-  background: var(--k-scene-veil);
-  color: var(--k-gold-light);
   font-family: var(--k-font-display);
-  font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.1;
-  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Big and between the two, where the gap between them is widest. */
+.k-shadow__vs {
+  position: absolute;
+  top: 37%;
+  left: 50%;
+  color: var(--k-gold-light);
+  font-size: clamp(2.5rem, 11cqi, 4.5rem);
+  line-height: 1;
+  text-shadow: var(--k-title-shadow), var(--k-gold-glow);
+  translate: -50% -50%;
+}
+
+/* A name under each of the two. A long one takes a second line, and a long name of the cossack a
+   smaller size too (FightBriefing.tsx), so the 40 letters of the longest fit; only a longer name from
+   Google ends with «…». It never reaches the other name. */
+.k-shadow__name {
+  --k-shadow-at: 31%;
+
+  position: absolute;
+  bottom: 3%;
+  left: var(--k-shadow-at);
+  display: -webkit-box;
+  max-width: 46%;
+  overflow: hidden;
+  font-size: clamp(1.125rem, 5cqi, 1.75rem);
+  line-height: 1.05;
+  text-align: center;
+  /* A tight shadow: a wide one of the lines cut off would show through as a dark band. */
+  text-shadow: var(--k-shadow-marker);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  translate: -50% 0;
+}
+
+.k-shadow__name--long {
+  font-size: clamp(0.875rem, 3.9cqi, 1.375rem);
+}
+
+.k-shadow__name--foe {
+  --k-shadow-at: 69%;
+
+  color: var(--k-crimson);
+}
+
+/* A tablet keeps the picture as wide as a phone turned over, not the whole width of the window. */
+@media (min-width: 48rem) {
+  .k-prep__scene.k-shadow {
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+    border-radius: var(--k-r-card);
+  }
 }
 
 @media (min-width: 64rem) {
-  .k-prep__scene.k-duel {
-    height: auto;
-    min-height: 34rem;
+  .k-prep__scene.k-shadow {
+    align-self: start;
+    max-width: none;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
   }
 
-  .k-duel__art {
-    position: absolute;
-    inset: 0;
+  /* The tall picture has the two closer: «VS» goes up between their heads, where the gap is widest. */
+  .k-shadow__vs {
+    top: 26%;
+    left: 51%;
   }
 
-  .k-duel__plate {
-    --k-duel-at: 29%;
-
-    bottom: var(--space-m);
-    font-size: var(--text-s);
+  .k-shadow__name {
+    --k-shadow-at: 28%;
   }
 
-  .k-duel__plate--shadow {
-    --k-duel-at: 72%;
+  .k-shadow__name--foe {
+    --k-shadow-at: 73%;
   }
-
-  .k-duel__versus {
-    top: 14%;
-    font-size: 1.75rem;
-  }
-}
-
-.k-brief__rules {
-  color: var(--k-parchment-dim);
-  font-size: var(--text-s);
-  line-height: 1.55;
-}
-
-.k-brief__rules b {
-  color: var(--k-parchment-bright);
-  font-weight: 800;
 }
 
 .k-brief__empty {
@@ -3184,19 +3197,14 @@
   background: var(--k-surface);
 }
 
+/* «2 вправи · 3 раунди · 60 повторень»: one size, the numbers brighter and bolder than their words. */
 .k-plan__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-xs);
-  color: var(--k-ash);
+  color: var(--k-parchment-dim);
   font-size: var(--text-s);
 }
 
 .k-plan__head b {
-  color: var(--k-gold-light);
-  font-size: 1.25rem;
+  color: var(--k-parchment-bright);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }

@@ -17,7 +17,11 @@ test('the landing explains the game and leads into it', async ({ page }) => {
   // §24.1, §24.6: everything is made for the game, so a workout starts with «Бій з тінню» in it.
   await expect(page.getByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeVisible();
   // §6: the briefing offers a fight of the ready-made exercises at once.
-  await expect(page.getByRole('region', { name: 'План бою' }).getByRole('listitem')).toHaveText(['Раунди 1–3Відтискання 10Присідання 10']);
+  await expect(page.getByRole('region', { name: 'План бою' }).getByRole('listitem')).toHaveText([
+    'Раунд 1Відтискання 10Присідання 10',
+    'Раунд 2Відтискання 10Присідання 10',
+    'Раунд 3Відтискання 10Присідання 10',
+  ]);
   await expect(page.getByRole('button', { name: /^До бою/ })).toBeEnabled();
   await expectAccessible(page);
 });
