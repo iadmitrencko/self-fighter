@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { Outlet, useMatch } from 'react-router';
+import { Outlet, useLocation, useMatch } from 'react-router';
 import type { ExerciseRef } from '../../../domain/catalog/exercise';
 import { restoreGrid, toConfig, type FightGrid } from '../../../domain/config/grid';
 import type { FightConfig } from '../../../domain/config/types';
@@ -24,17 +24,59 @@ interface FightPlan {
   // Keeps the fight changed since it was kept, so the next time starts from it (§6.2). A failure is
   // not worth stopping the player for.
   readonly keep: () => void;
+  // The plan came from «Повторити» of a past fight (§13.4): §19 counts its start as a repeat.
+  readonly repeated: boolean;
 }
 
 const FightPlanContext = createContext<FightPlan | null>(null);
 
+// What «Повторити» of a past fight gives the editor along with the way there (§13.4).
+interface RepeatState {
+  readonly repeat: FightConfig;
+}
+
+export function repeatState(config: FightConfig): RepeatState {
+  return { repeat: config };
+}
+
+// The state of the history of the browser outlives a version of the game, so it is read with care.
+function repeatOf(state: unknown): FightConfig | null {
+  if (typeof state !== 'object' || state === null || !('repeat' in state)) {
+    return null;
+  }
+  const { repeat } = state;
+  const isConfig =
+    typeof repeat === 'object' &&
+    repeat !== null &&
+    'mode' in repeat &&
+    repeat.mode === 'fight' &&
+    'exercises' in repeat &&
+    Array.isArray(repeat.exercises) &&
+    repeat.exercises.every(
+      (exercise: unknown) =>
+        typeof exercise === 'object' &&
+        exercise !== null &&
+        'id' in exercise &&
+        typeof exercise.id === 'string' &&
+        'sets' in exercise &&
+        Array.isArray(exercise.sets) &&
+        exercise.sets.every((reps: unknown) => typeof reps === 'number'),
+    );
+
+  return isConfig ? (repeat as FightConfig) : null;
+}
+
 /**
  * §6.2: the briefing and the editor share one fight: the last one the player put together, or the
- * first two ready-made exercises in three rounds before any. It lives while the player moves between
- * the two, and the storage keeps it once the player is done with the editor or starts the fight.
+ * first two ready-made exercises in three rounds before any, or the past fight «Повторити» brought
+ * (§13.4). It lives while the player moves between the two, and the storage keeps it once the player
+ * is done with the editor or starts the fight.
  */
 export function FightPlanRoute() {
   const { storage } = useGame();
+  // React Router gives the state as any; it is read as unknown, with care.
+  const state: unknown = useLocation().state;
+  const [repeat] = useState(() => repeatOf(state));
   // Until the plan loads, the screen has the title of the one it opens.
   const editing = useMatch(kozakPaths.fightEdit) !== null;
   const listCustom = useCallback(() => storage.exercises.list(), [storage]);
@@ -54,6 +96,7 @@ export function FightPlanRoute() {
   return (
     <Plan
       saved={saved.value}
+      repeat={repeat}
       custom={custom.status === 'ready' ? custom.value : []}
       customError={custom.status === 'failed' ? custom.error : null}
       reloadCustom={reloadCustom}
@@ -63,21 +106,23 @@ export function FightPlanRoute() {
 
 function Plan({
   saved,
+  repeat,
   custom,
   customError,
   reloadCustom,
 }: {
   saved: FightConfig | null;
+  repeat: FightConfig | null;
   custom: readonly CustomExercise[];
   customError: StorageErrorCode | null;
   reloadCustom: () => void;
 }) {
   const { storage, exercises: readyMade } = useGame();
   const catalog = useMemo(() => [...readyMade, ...custom], [readyMade, custom]);
-  const [grid, setPlainGrid] = useState(() => restoreGrid(saved, catalog, readyMade));
-  // The fight as it is now, and whether it changed since it was last kept.
+  const [grid, setPlainGrid] = useState(() => restoreGrid(repeat ?? saved, catalog, readyMade));
+  // The fight as it is now, and whether it changed since it was last kept: a repeated fight is new.
   const latest = useRef(grid);
-  const changed = useRef(false);
+  const changed = useRef(repeat !== null);
 
   useEffect(() => {
     latest.current = grid;
@@ -95,9 +140,10 @@ function Plan({
       void storage.settings.save(config).catch(() => undefined);
     }
   }, [storage]);
+  const repeated = repeat !== null;
   const plan = useMemo<FightPlan>(
-    () => ({ grid, setGrid, catalog, custom, customError, reloadCustom, keep }),
-    [grid, setGrid, catalog, custom, customError, reloadCustom, keep],
+    () => ({ grid, setGrid, catalog, custom, customError, reloadCustom, keep, repeated }),
+    [grid, setGrid, catalog, custom, customError, reloadCustom, keep, repeated],
   );
 
   return (

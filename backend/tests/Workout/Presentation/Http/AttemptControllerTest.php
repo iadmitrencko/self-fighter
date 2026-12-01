@@ -478,6 +478,57 @@ final class AttemptControllerTest extends ApiTestCase
         );
     }
 
+    // §14.3: the journey of the game is every battle of its energy: the levels and the duel with the King.
+    public function testHistoryFiltersTheJourneyWithTheDuel(): void
+    {
+        $this->signUp();
+        $fight = Documents::fight('win', '2026-11-02T08:00:00.000Z', overrides: ['startedAt' => '2026-11-02T07:40:00.000Z']);
+        $level = Documents::level(overrides: ['startedAt' => '2026-11-02T08:50:00.000Z', 'finishedAt' => '2026-11-02T09:00:00.000Z']);
+        $duel = Documents::duel(overrides: ['startedAt' => '2026-11-02T09:50:00.000Z', 'finishedAt' => '2026-11-02T10:00:00.000Z']);
+
+        foreach ([$fight, $level, $duel] as $attempt) {
+            $this->send('PUT', '/api/v1/attempts/'.$attempt['id'], $attempt);
+        }
+
+        $this->send('GET', '/api/v1/attempts?pool=campaign');
+        $items = $this->responseData()['items'];
+        self::assertIsArray($items);
+        self::assertSame([$duel['id'], $level['id']], array_column($items, 'id'));
+
+        $this->send('GET', '/api/v1/stats?pool=fight');
+        self::assertSame(['total' => 1, 'wins' => 1, 'draws' => 0, 'losses' => 0], $this->responseData());
+    }
+
+    // §14.3: an exercise keeps the fights that have it, the levels of it and the battles of the duel with it.
+    public function testHistoryFiltersByAnExercise(): void
+    {
+        $this->signUp();
+        $fight = Documents::fight('win', '2026-11-02T08:00:00.000Z', overrides: ['startedAt' => '2026-11-02T07:40:00.000Z']);
+        $level = Documents::level(overrides: ['startedAt' => '2026-11-02T08:50:00.000Z', 'finishedAt' => '2026-11-02T09:00:00.000Z']);
+        $duel = Documents::duel(sets: [['squats', 25], ['squats', 30]], overrides: ['startedAt' => '2026-11-02T09:50:00.000Z', 'finishedAt' => '2026-11-02T10:00:00.000Z']);
+
+        foreach ([$fight, $level, $duel] as $attempt) {
+            $this->send('PUT', '/api/v1/attempts/'.$attempt['id'], $attempt);
+        }
+
+        $found = function (string $query): array {
+            $this->send('GET', '/api/v1/attempts?'.$query);
+            $items = $this->responseData()['items'];
+            self::assertIsArray($items);
+
+            return array_column($items, 'id');
+        };
+
+        self::assertSame([$duel['id'], $fight['id']], $found('exercise=squats'));
+        self::assertSame([$level['id']], $found('exercise=pull-ups'));
+        self::assertSame([$fight['id']], $found('exercise=push-ups'));
+        self::assertSame([], $found('exercise=burpees'));
+        self::assertSame([$fight['id']], $found('exercise=squats&pool=fight'));
+
+        $this->send('GET', '/api/v1/stats?exercise=squats');
+        self::assertSame(['total' => 2, 'wins' => 2, 'draws' => 0, 'losses' => 0], $this->responseData());
+    }
+
     #[DataProvider('invalidQueries')]
     public function testUnreadableQueryIsRefused(string $query): void
     {
@@ -502,6 +553,9 @@ final class AttemptControllerTest extends ApiTestCase
         yield 'cursor that is not an id' => ['cursor=first'];
         yield 'cursor of an unknown attempt' => ['cursor='.AttemptId::generate()];
         yield 'list instead of a value' => ['mode[]=fight'];
+        yield 'unknown pool' => ['pool=journey'];
+        yield 'exercise that is no id' => ['exercise=Push%20ups'];
+        yield 'exercise with a wildcard' => ['exercise=push%25'];
     }
 
     // §14.2: the number of finished workouts equals wins plus draws plus losses.

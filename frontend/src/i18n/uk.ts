@@ -84,6 +84,7 @@ export const historyTexts = {
   stats: 'Загальна статистика',
   modeFilter: 'Режим',
   outcomeFilter: 'Результат',
+  exerciseFilter: 'Вправа',
   all: 'Усі',
   // §6.4: a fight by its rounds won and lost, «раунди 2 : 1», and the drawn ones, «1 нічия»;
   // non-breaking spaces keep the score on one line.

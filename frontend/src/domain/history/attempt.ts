@@ -53,6 +53,19 @@ export interface DuelAttempt extends AttemptBase {
 export type Attempt = FightAttempt | CampaignAttempt | DuelAttempt;
 export type AttemptMode = Attempt['mode'];
 
+// §14.3: the exercises an attempt has, by their ids, each once: those of a fight, the exercise of a
+// level of the journey, the exercises of the sets of a battle of the duel.
+export function exercisesOf(attempt: Attempt): readonly string[] {
+  switch (attempt.mode) {
+    case 'fight':
+      return attempt.config.exercises.map(({ id }) => id);
+    case 'campaign':
+      return [attempt.config.exercise.id];
+    case 'duel':
+      return [...new Set(attempt.config.sets.map(({ exercise }) => exercise.id))];
+  }
+}
+
 export function finalize(session: FightSession, finishedAt: Date): FightAttempt;
 export function finalize(session: CampaignSession, finishedAt: Date): CampaignAttempt;
 export function finalize(session: DuelSession, finishedAt: Date): DuelAttempt;

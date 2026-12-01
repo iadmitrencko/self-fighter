@@ -15,6 +15,7 @@ use App\Workout\Application\Tally;
 use App\Workout\Domain\Attempt;
 use App\Workout\Domain\AttemptFilter;
 use App\Workout\Domain\AttemptId;
+use App\Workout\Domain\GamePool;
 use App\Workout\Domain\Mode;
 use App\Workout\Domain\Outcome;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -132,7 +133,16 @@ final readonly class AttemptController
             self::option($query, 'outcome', Outcome::tryFrom(...)),
             self::option($query, 'from', Instant::parse(...)),
             self::option($query, 'to', Instant::parse(...)),
+            self::option($query, 'pool', GamePool::tryFrom(...)),
+            self::option($query, 'exercise', self::exercise(...)),
         );
+    }
+
+    // The slug of a ready exercise or the UUID of a custom one, as an attempt names it
+    // (backend/schema/attempt.schema.json).
+    private static function exercise(string $value): ?string
+    {
+        return \strlen($value) <= 64 && 1 === preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/D', $value) ? $value : null;
     }
 
     /**

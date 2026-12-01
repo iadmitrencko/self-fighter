@@ -20,7 +20,7 @@ const FightStartContext = createContext<FightStart | null>(null);
 
 /**
  * §6, §24.4: the fights of the game. Every start takes a unit of the energy of fights, and one
- * fight goes at a time, so its energy is never lost. The briefing and the result start fights here.
+ * fight goes at a time, so its energy is never lost. The briefing starts fights here.
  */
 export function FightArena() {
   const { storage, deps } = useGame();

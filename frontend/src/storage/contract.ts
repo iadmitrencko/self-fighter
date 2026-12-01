@@ -36,7 +36,11 @@ export interface Settings {
 // The levels of the journey (§24.5) have a mode of their own.
 export interface AttemptFilter {
   readonly mode?: Attempt['mode'];
+  // §14.3: the battles of a pool of energy: the fights, or the journey with the duel.
+  readonly pool?: EnergyPool;
   readonly outcome?: Outcome;
+  // §14.3: the attempts that have this exercise, by its id.
+  readonly exercise?: string;
   readonly from?: string;
   readonly to?: string;
 }

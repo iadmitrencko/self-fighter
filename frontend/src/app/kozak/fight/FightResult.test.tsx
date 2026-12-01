@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Attempt } from '../../../domain/history/attempt';
 import { createSession } from '../../../domain/engine/session';
 import { finalize } from '../../../domain/history/attempt';
-import { fightConfig, fightGame, playFight, pushUps, squats, testDeps } from '../../../domain/testing/fixtures';
+import { fightConfig, fightGame, playFight, pullUps, pushUps, squats, testDeps } from '../../../domain/testing/fixtures';
 import { newId } from '../../../storage/ids';
 import { createApiStorage } from '../../../storage/api';
 import { createBrowserBuffer } from '../../../storage/buffer';
@@ -98,19 +98,33 @@ describe('the result of a fight', () => {
     expect(within(screen.getByRole('region', { name: 'Підходи бою' })).getByText('Раунд 2: нічия')).toBeTruthy();
   });
 
-  // §13.4: the same fight again, as a new attempt; the old one stays as it was.
-  it('repeats the fight', async () => {
+  // §13.4: the same fight again opens in the editor, not the last fight of the player, and starts from
+  // the briefing as any other; the old attempt stays as it was.
+  it('repeats the fight through the editor', async () => {
     const fight = gameFight('loss', '2026-10-30T09:50:00.000Z', '2026-10-30T11:50:00.000Z');
     const storage = await saved(fight);
+    await storage.settings.save(fightConfig({ exercises: [{ ...pullUps, sets: [3] }] }));
     const { user, analytics } = renderKozak(`/fight/result/${fight.id}`, { storage });
 
-    await user.click(await screen.findByRole('button', { name: /^Повторити/ }));
+    const repeat = await screen.findByRole('link', { name: 'Повторити' });
+    expect(screen.queryByRole('link', { name: 'Новий бій' })).toBeNull();
+
+    await user.click(repeat);
+
+    // Nothing starts yet: the editor has the fight to look at and to change.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Склади бій' })).toBeTruthy();
+    expect(screen.getAllByRole<HTMLInputElement>('spinbutton').map(({ value }) => value)).toEqual(['10', '12', '10', '15', '15', '20']);
+    expect(storage.gameSessions.fight.load()).toBeNull();
+
+    await user.click(screen.getByRole('link', { name: 'Готово' }));
+    await user.click(await screen.findByRole('button', { name: /^До бою/ }));
 
     expect(await screen.findByRole('dialog', { name: 'Бій' })).toBeTruthy();
     const session = storage.gameSessions.fight.load();
     expect(session?.config).toEqual(fightConfig());
     expect(session?.id).not.toBe(fight.id);
     expect((await storage.attempts.get(fight.id))?.attempt).toEqual(fight);
+    expect(await storage.settings.get('fight')).toEqual(fightConfig());
     // §19 counts the repeats apart and the repeated fight among the starts.
     expect(analytics.events).toEqual([
       { name: 'workout_repeated', mode: 'fight' },

@@ -100,7 +100,7 @@ describe('the history of the game', () => {
     expect(tally()).toEqual({ total: '1 бій', counts: ['0', '1', '0'] });
   });
 
-  // §14.3: filters by fights and the journey, and by result.
+  // §14.3: filters by fights and the journey, the duel with the King among its battles, and by result.
   it('filters by mode and result together with the statistics', async () => {
     const storage = await storageWith(
       gameFight('loss', '2026-10-29T11:00:00.000Z', '2026-10-29T13:00:00.000Z'),
@@ -112,34 +112,68 @@ describe('the history of the game', () => {
     const modes = within(await screen.findByRole('group', { name: 'Режим' }));
     await screen.findAllByRole('listitem');
 
-    expect(modes.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual([
-      'Усі',
-      'Бій',
-      'Похід',
-      'Фінальна битва',
-    ]);
+    expect(modes.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual(['Усі', 'Бій', 'Похід']);
 
     await user.click(modes.getByRole('radio', { name: 'Бій' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
     expect(tally().total).toBe('2 бої');
 
+    // §24.9: the final battle is a part of the journey, and its battles open their own result.
     await user.click(modes.getByRole('radio', { name: 'Похід' }));
 
     expect(await screen.findByRole('link', { name: /^Перше випробування Перемога Похід/ })).toBeTruthy();
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-
-    // §24.9: the battles of the duel with the King open their own result.
-    await user.click(modes.getByRole('radio', { name: 'Фінальна битва' }));
-
     const duel = await screen.findByRole('link', { name: /^Важкий удар Поразка Фінальна битва · раунд/ });
     expect(duel.getAttribute('href')).toMatch(/^\/journey\/result\//);
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(tally().total).toBe('2 бої');
 
     await user.click(modes.getByRole('radio', { name: 'Усі' }));
     await user.click(screen.getByRole('radio', { name: 'Поразки' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
     expect(tally()).toEqual({ total: '2 бої', counts: ['0', '0', '2'] });
+  });
+
+  // §14.3, §24.10: the exercises the cossack has done filter the fights, the levels and the duel alike.
+  it('filters by an exercise the cossack has done', async () => {
+    const storage = await storageWith(
+      gameFight('win', '2026-10-29T11:00:00.000Z', '2026-10-29T13:00:00.000Z'),
+      levelAttempt('forest-ravens/1/1', 'win', '2026-10-29T13:00:00.000Z', '2026-10-29T18:00:00.000Z'),
+      duelAttempt(2, '2026-10-29T14:00:00.000Z', '2026-10-29T20:00:00.000Z', { retreatAt: 1 }),
+    );
+    const { user } = renderKozak('/history', { storage });
+    const exercises = within(await screen.findByRole('group', { name: 'Вправа' }));
+    await screen.findAllByRole('listitem');
+
+    // In the order of the catalog, as the statistics of the cossack shows them.
+    expect(exercises.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)).toEqual([
+      'Усі',
+      'Відтискання',
+      'Присідання',
+      'Підтягування',
+    ]);
+
+    await user.click(exercises.getByRole('radio', { name: 'Присідання' }));
+
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
+    expect(entry(/^Важкий удар/)).toBeTruthy();
+    expect(entry(/^Відтискання, Присідання/)).toBeTruthy();
+    expect(tally()).toEqual({ total: '2 бої', counts: ['1', '0', '1'] });
+
+    // The filters go together.
+    await user.click(screen.getByRole('radio', { name: 'Похід' }));
+
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
+    expect(entry(/^Важкий удар/)).toBeTruthy();
+  });
+
+  // Before the first set done there is no exercise to filter by.
+  it('offers no exercises before any is done', async () => {
+    renderKozak('/history');
+
+    expect(await screen.findByRole('group', { name: 'Режим' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Вправа' })).toBeNull();
   });
 
   it('leads to the first battle while the history is empty', async () => {

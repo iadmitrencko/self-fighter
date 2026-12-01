@@ -4,7 +4,10 @@ import { createSession } from '../engine/session';
 import { levelConfig } from '../kozak/battle';
 import { findLevel, SICH, type LevelDefinition } from '../kozak/journey';
 import {
+  campaignAttempt,
   deepFreeze,
+  duelBattle,
+  fightAttempt,
   fightConfig,
   fightConfigArbitrary,
   play,
@@ -12,7 +15,7 @@ import {
   STARTED_AT,
   testDeps,
 } from '../testing/fixtures';
-import { finalize } from './attempt';
+import { exercisesOf, finalize } from './attempt';
 
 const FINISHED_AT = new Date(STARTED_AT.getTime() + 18 * 60_000 + 24_000);
 
@@ -75,5 +78,15 @@ describe('finalize', () => {
         expect(JSON.parse(JSON.stringify(attempt))).toEqual(attempt);
       }),
     );
+  });
+});
+
+describe('exercisesOf', () => {
+  // §14.3: the history filters by the exercises an attempt has.
+  it('names the exercises of a fight, of a level and of a battle of the duel, each once', () => {
+    expect(exercisesOf(fightAttempt('win'))).toEqual(['push-ups', 'squats']);
+    expect(exercisesOf(campaignAttempt('forest-ravens/1/1'))).toEqual(['pull-ups']);
+    expect(exercisesOf(duelBattle(2, '2026-10-30T11:00:00.000Z', '2026-10-30T17:00:00.000Z'))).toEqual(['squats']);
+    expect(exercisesOf(duelBattle(4, '2026-10-30T11:00:00.000Z', '2026-10-30T17:00:00.000Z'))).toEqual(['push-ups', 'squats', 'pull-ups']);
   });
 });

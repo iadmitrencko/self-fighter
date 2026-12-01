@@ -1,4 +1,4 @@
-import type { Attempt } from '../domain/history/attempt';
+import { exercisesOf, type Attempt } from '../domain/history/attempt';
 import type { Statistics } from '../domain/history/statistics';
 import type { AttemptFilter, StoredAttempt } from './contract';
 
@@ -10,7 +10,9 @@ export const NO_STATISTICS: Statistics = { total: 0, wins: 0, draws: 0, losses: 
 export function matches(attempt: Attempt, filter: AttemptFilter): boolean {
   return (
     (filter.mode === undefined || attempt.mode === filter.mode) &&
+    (filter.pool === undefined || attempt.game?.pool === filter.pool) &&
     (filter.outcome === undefined || attempt.result.outcome === filter.outcome) &&
+    (filter.exercise === undefined || exercisesOf(attempt).includes(filter.exercise)) &&
     (filter.from === undefined || attempt.finishedAt >= filter.from) &&
     (filter.to === undefined || attempt.finishedAt < filter.to)
   );

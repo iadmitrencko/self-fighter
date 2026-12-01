@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { finishSets, openSignedIn } from './helpers';
 
 // §18 «Продукт»: one catalog for every fight, custom exercises are created and edited;
-// §5.3: the history and «Повторити» keep the name an exercise had.
+// §5.3: the history keeps the name an exercise had, and «Повторити» opens the fight in the editor,
+// which has only the exercises of the catalog.
 test('custom exercises are created, used, renamed and deleted', async ({ page }) => {
   await openSignedIn(page, '/game/fight/edit');
   await page.getByRole('button', { name: 'Додати вправу' }).click();
@@ -44,6 +45,7 @@ test('custom exercises are created, used, renamed and deleted', async ({ page })
   await page.getByRole('link', { name: /^Бурпі/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
   await expect(page.getByRole('region', { name: 'Підходи бою' }).getByText('Бурпі', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /^Повторити/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Бій' }).getByText('Бурпі', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Повторити' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Склади бій' })).toBeVisible();
+  await expect(page.getByRole('spinbutton', { name: /^Бурпі/ })).toHaveCount(0);
 });

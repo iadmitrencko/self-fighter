@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, finishSets, playFight, savedAttempts, signIn } from './helpers';
+import { expectAccessible, playFight, repeatFight, savedAttempts, signIn } from './helpers';
 
 // The names of the events this page sends to the server, in the order the browser sends them.
 function sentEvents(page: Page): string[] {
@@ -49,8 +49,7 @@ test('no event leaves the browser before a choice and after a refusal', async ({
   await banner(page).getByRole('button', { name: 'Відхилити' }).click();
 
   await expect(banner(page)).toBeHidden();
-  await page.getByRole('button', { name: /^Повторити/ }).click();
-  await finishSets(page);
+  await repeatFight(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
 
   // The decision stays in the browser, and a request started before the reload would show by now.
@@ -73,8 +72,7 @@ test('allowed events reach the server and stop once the decision changes', async
   await page.goto('/game');
   await signIn(page);
   await playFight(page);
-  await page.getByRole('button', { name: /^Повторити/ }).click();
-  await finishSets(page);
+  await repeatFight(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
 
   const sent = ['workout_completed', 'workout_completed', 'workout_repeated', 'workout_started', 'workout_started'];
@@ -87,8 +85,7 @@ test('allowed events reach the server and stop once the decision changes', async
   await expect(banner(page).getByText('Зараз аналітику дозволено.')).toBeVisible();
 
   await banner(page).getByRole('button', { name: 'Відхилити' }).click();
-  await page.getByRole('button', { name: /^Повторити/ }).click();
-  await finishSets(page);
+  await repeatFight(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
   await page.reload();
 

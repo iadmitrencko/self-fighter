@@ -295,6 +295,9 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
         if (null !== $filter->pool) {
             $query->andWhere('a.pool = :pool')->setParameter('pool', $filter->pool->value);
         }
+        if (null !== $filter->exercise) {
+            $query->andWhere('HAS_EXERCISE(a.document, :exercise) = 1')->setParameter('exercise', $filter->exercise);
+        }
 
         return $query;
     }

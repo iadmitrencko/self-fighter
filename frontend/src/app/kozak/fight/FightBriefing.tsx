@@ -36,7 +36,7 @@ export function FightBriefing() {
 
 function Briefing({ cossack }: { cossack: Cossack }) {
   const { storage, analytics } = useGame();
-  const { grid, customError } = useFightPlan();
+  const { grid, customError, repeated } = useFightPlan();
   const fights = useFightStart();
   const navigate = useNavigate();
   const now = useNow();
@@ -60,6 +60,10 @@ function Briefing({ cossack }: { cossack: Cossack }) {
     }
     // The next fight starts from this one (§6.2); a failure is not worth stopping a fight for.
     void storage.settings.save(fight).catch(() => undefined);
+    // §19: a past fight «Повторити» brought counts as a repeat as well as a start.
+    if (repeated) {
+      analytics.track({ name: 'workout_repeated', mode: 'fight' });
+    }
     analytics.track({ name: 'workout_started', mode: 'fight' });
     void navigate(kozakPaths.fightBattle);
   };

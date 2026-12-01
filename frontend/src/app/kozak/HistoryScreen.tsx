@@ -1,7 +1,9 @@
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import type { ExerciseRef } from '../../domain/catalog/exercise';
 import type { Attempt } from '../../domain/history/attempt';
 import type { Statistics } from '../../domain/history/statistics';
+import type { EnergyPool } from '../../domain/kozak/energy';
 import { levelPlace } from '../../domain/kozak/place';
 import { roundScore, type Outcome } from '../../domain/results/results';
 import { formatShortDateTime } from '../../i18n/format';
@@ -16,15 +18,14 @@ import { useGame } from '../game';
 import { errorCode, useLoad } from '../useLoad';
 import { kozakPaths } from './paths';
 import { KozakScreen } from './parts';
+import { useCossack } from './record';
 
-type HistoryMode = Attempt['mode'];
-
-// §6, §24.5, §24.9: the fights, the journey and the duel with the King.
-const MODE_FILTERS: readonly HistoryMode[] = ['fight', 'campaign', 'duel'];
-const MODE_LABELS: Readonly<Record<HistoryMode, string>> = {
+// §14.3: the fights and the journey, the duel with the King among its battles: the two pools of
+// energy of the game (§24.4).
+const POOLS: readonly EnergyPool[] = ['fight', 'campaign'];
+const POOL_LABELS: Readonly<Record<EnergyPool, string>> = {
   fight: gameHistoryTexts.kinds.fight,
   campaign: gameHistoryTexts.journey,
-  duel: gameHistoryTexts.kinds.duel,
 };
 const OUTCOMES: readonly Outcome[] = ['win', 'draw', 'loss'];
 
@@ -42,11 +43,13 @@ interface MorePages {
  */
 export function HistoryScreen() {
   const { storage } = useGame();
-  const [mode, setMode] = useState<HistoryMode | null>(null);
+  const done = useDoneExercises();
+  const [pool, setPool] = useState<EnergyPool | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [exercise, setExercise] = useState<string | null>(null);
   const filter = useMemo<AttemptFilter>(
-    () => ({ mode: mode ?? undefined, outcome: outcome ?? undefined }),
-    [mode, outcome],
+    () => ({ pool: pool ?? undefined, outcome: outcome ?? undefined, exercise: exercise ?? undefined }),
+    [pool, outcome, exercise],
   );
   const loadStats = useCallback(() => storage.attempts.stats(filter), [storage, filter]);
   const [stats, reloadStats] = useLoad(loadStats);
@@ -56,7 +59,7 @@ export function HistoryScreen() {
   const [moreError, setMoreError] = useState<StorageErrorCode | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const extra = more?.filter === filter ? more : null;
-  const filtered = mode !== null || outcome !== null;
+  const filtered = pool !== null || outcome !== null || exercise !== null;
 
   async function showMore(cursor: string) {
     setLoadingMore(true);
@@ -92,9 +95,9 @@ export function HistoryScreen() {
           <FilterGroup
             legend={historyTexts.modeFilter}
             name="mode"
-            value={mode}
-            options={MODE_FILTERS.map((item) => ({ value: item, label: MODE_LABELS[item] }))}
-            onChange={setMode}
+            value={pool}
+            options={POOLS.map((item) => ({ value: item, label: POOL_LABELS[item] }))}
+            onChange={setPool}
           />
           <FilterGroup
             legend={historyTexts.outcomeFilter}
@@ -103,6 +106,15 @@ export function HistoryScreen() {
             options={OUTCOMES.map((item) => ({ value: item, label: outcomeTexts[item].plural }))}
             onChange={setOutcome}
           />
+          {done.length > 0 && (
+            <FilterGroup
+              legend={historyTexts.exerciseFilter}
+              name="exercise"
+              value={exercise}
+              options={done.map(({ id, name }) => ({ value: id, label: name }))}
+              onChange={setExercise}
+            />
+          )}
         </div>
         <div className="k-history">
           {page.status === 'loading' && (
@@ -144,6 +156,24 @@ export function HistoryScreen() {
       </div>
     </KozakScreen>
   );
+}
+
+/**
+ * §14.3, §24.10: the exercises the cossack has done, as his statistics shows them: in the order of
+ * the catalog, the ready-made ones and then those of the player.
+ */
+function useDoneExercises(): readonly ExerciseRef[] {
+  const { storage, exercises: readyMade } = useGame();
+  const { cossack } = useCossack();
+  const listCustom = useCallback(() => storage.exercises.list(), [storage]);
+  const [custom] = useLoad(listCustom);
+
+  if (cossack.status !== 'ready') {
+    return [];
+  }
+  const { exercises } = cossack.value.record;
+
+  return [...readyMade, ...(custom.status === 'ready' ? custom.value : [])].filter(({ id }) => exercises[id] !== undefined);
 }
 
 // §14.2: the total always equals wins, draws and losses together.

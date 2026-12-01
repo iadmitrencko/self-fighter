@@ -1,5 +1,5 @@
-import { useCallback, useId, useState, type CSSProperties } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { useCallback, useId, type CSSProperties } from 'react';
+import { Link, Navigate, useParams } from 'react-router';
 import type { FightAttempt } from '../../../domain/history/attempt';
 import { FIGHT_GLORY } from '../../../domain/kozak/glory';
 import { standingOf } from '../../../domain/kozak/ranks';
@@ -12,7 +12,7 @@ import {
   type FightResult as Result,
 } from '../../../domain/results/results';
 import { formatDateTime, formatDuration } from '../../../i18n/format';
-import { fightBattleTexts, fightBriefingTexts, fightEditorTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
+import { fightBattleTexts, fightEditorTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
 import { outcomeTexts, resultTexts } from '../../../i18n/uk';
 import type { AttemptStatus } from '../../../storage/contract';
 import { Title } from '../../components/Screen';
@@ -20,9 +20,9 @@ import { ErrorNotice, Loading } from '../../components/notices';
 import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
 import { kozakPaths } from '../paths';
-import { EnergyCost, KozakScreen } from '../parts';
+import { KozakScreen } from '../parts';
 import { useCossack, useFresh } from '../record';
-import { useFightStart, type FightRefusal } from './FightArena';
+import { repeatState } from './FightPlan';
 
 // §6, §13: how a fight ended, also opened from the history.
 export function FightResult() {
@@ -70,12 +70,8 @@ export function FightResult() {
 }
 
 function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: AttemptStatus }) {
-  const { analytics } = useGame();
-  const fights = useFightStart();
-  const navigate = useNavigate();
   const { cossack, current } = useCossack();
   const fresh = useFresh();
-  const [refusal, setRefusal] = useState<FightRefusal | null>(null);
   const { outcome, exercises } = attempt.result;
   const won = outcome === 'win';
   const score = roundScore(exercises);
@@ -87,20 +83,6 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
       ? standingOf(glory).rank.id
       : null;
 
-  // §13.4: the same fight again, as a new attempt; the old one stays as it was.
-  const repeat = () => {
-    const refused = fights.start(attempt.config);
-
-    if (refused !== null) {
-      setRefusal(refused);
-
-      return;
-    }
-    // §19 counts the repeats apart and the repeated fight among all the starts.
-    analytics.track({ name: 'workout_repeated', mode: 'fight' });
-    analytics.track({ name: 'workout_started', mode: 'fight' });
-    void navigate(kozakPaths.fightBattle);
-  };
   const title = fightResultTexts.title[outcome];
 
   return (
@@ -147,17 +129,11 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
           <span>{formatDateTime(attempt.finishedAt)}</span>
           <span>{resultTexts.duration(formatDuration(attempt.durationMs))}</span>
         </p>
-        {refusal !== null && (
-          <p className="notice notice--warning" role="alert">
-            {refusal === 'busy' ? fightBriefingTexts.busy : fightBriefingTexts.refusal}
-          </p>
-        )}
         <div className="k-actions k-actions--stack">
-          <button type="button" className="k-button k-button--primary k-button--large" onClick={repeat}>
-            {fightResultTexts.repeat} <EnergyCost />
-          </button>
-          <Link className="k-button k-button--secondary" to={kozakPaths.fightEdit}>
-            {fightResultTexts.newFight}
+          {/* §13.4: the same fight again opens in the editor and starts from the briefing, as any
+              other; the old attempt stays as it was. */}
+          <Link className="k-button k-button--primary k-button--large" to={kozakPaths.fightEdit} state={repeatState(attempt.config)}>
+            {fightResultTexts.repeat}
           </Link>
           <Link className="k-button k-button--text" to={kozakPaths.history}>
             {fightResultTexts.history}
