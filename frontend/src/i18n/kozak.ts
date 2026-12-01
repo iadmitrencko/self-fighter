@@ -337,7 +337,9 @@ export const fightResultTexts = {
   noGlory: 'Слава приходить лише з перемогою.',
   repeat: 'Повторити',
   newFight: 'Новий бій',
-  history: 'Історія',
+  // §14.3: a result opened from the history goes back to it; any other opens it afresh.
+  backToHistory: 'Назад до історії',
+  toHistory: 'До історії',
 };
 
 export const journeyTexts = {

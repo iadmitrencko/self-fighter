@@ -21,6 +21,7 @@ import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
 import { kozakPaths } from '../paths';
 import { KozakScreen } from '../parts';
+import { HistoryLink } from '../historyReturn';
 import { useCossack, useFresh } from '../record';
 import { repeatState } from './FightPlan';
 
@@ -88,7 +89,6 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
   return (
     <KozakScreen title={title} className={`k-fight-result k-fight-result--${outcome}`}>
       <div className="k-outcome__body">
-        <p className={`k-fight-result__badge k-fight-result__badge--${outcome}`}>{outcomeTexts[outcome].name}</p>
         <Title className="k-title k-outcome__title">{title}</Title>
         <p className="k-outcome__sub">{retreated(exercises) ? fightResultTexts.retreat : fightResultTexts.text[outcome]}</p>
         <dl className="k-tiles k-tiles--result k-tiles--fight">
@@ -135,9 +135,7 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
           <Link className="k-button k-button--primary k-button--large" to={kozakPaths.fightEdit} state={repeatState(attempt.config)}>
             {fightResultTexts.repeat}
           </Link>
-          <Link className="k-button k-button--text" to={kozakPaths.history}>
-            {fightResultTexts.history}
-          </Link>
+          <HistoryLink className="k-button k-button--text" label={fightResultTexts.toHistory} back={fightResultTexts.backToHistory} />
         </div>
       </div>
     </KozakScreen>

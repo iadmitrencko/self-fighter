@@ -71,8 +71,9 @@ describe('the result of a fight', () => {
     const fight = gameFight('draw', '2026-10-30T09:50:00.000Z', '2026-10-30T11:50:00.000Z');
     renderKozak(`/fight/result/${fight.id}`, { storage: await saved(fight) });
 
+    // The title tells the outcome alone, with no label of it over the title.
     expect(await screen.findByRole('heading', { level: 1, name: 'Сили рівні' })).toBeTruthy();
-    expect(screen.getByText('Нічия', { selector: 'p' })).toBeTruthy();
+    expect(screen.queryByText('Нічия', { selector: 'p' })).toBeNull();
     expect(tiles()).toEqual(['виграно 1, програно 1', '50 з 52', '0']);
     expect(screen.getByText('Слава приходить лише з перемогою.')).toBeTruthy();
     const grid = within(screen.getByRole('region', { name: 'Підходи бою' }));

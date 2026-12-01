@@ -176,6 +176,48 @@ describe('the history of the game', () => {
     expect(screen.queryByRole('group', { name: 'Вправа' })).toBeNull();
   });
 
+  // §14: back from a result, the history is as the player left it: the same filter, as many attempts
+  // shown, and the attempt opened has the focus.
+  it('comes back from a result as the player left it', async () => {
+    const attempts = Array.from({ length: 23 }, (_, index) => {
+      const at = new Date(Date.UTC(2026, 9, 1, index)).toISOString();
+
+      return gameFight(index === 0 ? 'loss' : 'win', at, at);
+    });
+    const { user } = renderKozak('/history', { storage: await storageWith(...attempts) });
+    await screen.findAllByRole('listitem');
+
+    await user.click(screen.getByRole('radio', { name: 'Перемоги' }));
+    await waitFor(() => expect(tally().total).toBe('22 бої'));
+    await user.click(screen.getByRole('button', { name: 'Показати ще' }));
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(22));
+    const opened = screen.getAllByRole('listitem').at(-1)?.querySelector('a');
+    const address = opened?.getAttribute('href');
+    await user.click(opened ?? document.body);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій виграно' })).toBeTruthy();
+    // The way back says so and keeps the filter in the address of the history.
+    const back = screen.getByRole('link', { name: 'Назад до історії' });
+    expect(back.getAttribute('href')).toBe('/history?outcome=win');
+
+    await user.click(back);
+
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(22));
+    expect(screen.getByRole('radio', { name: 'Перемоги' })).toHaveProperty('checked', true);
+    await waitFor(() => expect(document.activeElement?.getAttribute('href')).toBe(address));
+  });
+
+  // The history opened afresh starts at its top, with no filter.
+  it('opens afresh from a result opened elsewhere', async () => {
+    const fight = gameFight('win', '2026-10-29T11:00:00.000Z', '2026-10-29T13:00:00.000Z');
+    renderKozak(`/fight/result/${fight.id}`, { storage: await storageWith(fight) });
+
+    await screen.findByRole('heading', { level: 1, name: 'Бій виграно' });
+
+    expect(screen.getByRole('link', { name: 'До історії' }).getAttribute('href')).toBe('/history');
+    expect(screen.queryByRole('link', { name: 'Назад до історії' })).toBeNull();
+  });
+
   it('leads to the first battle while the history is empty', async () => {
     renderKozak('/history');
 
