@@ -8,6 +8,7 @@ import {
   fightConfig,
   fightGame,
   play,
+  playFight,
   pushUps,
   testDeps,
 } from '../testing/fixtures';
@@ -91,6 +92,21 @@ describe('the record of the game', () => {
       [crunches.id]: { best: 40, total: 70 },
       'push-ups': { best: 25, total: 98 },
       squats: { best: 15, total: 30 },
+    });
+  });
+
+  // §6.4, §24.10: a fight brings the repetitions the player did, more or fewer than planned, and its draw counts.
+  it('counts the repetitions done in a fight', () => {
+    const session = createSession(fightConfig(), testDeps());
+    // Push-ups 10, 12, 10 and squats 15, 15, 20: 14 push-ups at first, no squat at the end.
+    const played = playFight(session, ({ target, round, exercise }) => (round === 0 && exercise.id === 'push-ups' ? 14 : round === 2 && exercise.id === 'squats' ? 0 : target));
+    const record = computeGameRecord([{ ...finalize(played, new Date('2026-10-30T11:00:00.000Z')), game: fightGame() }, fightAttempt('draw')], 'UTC');
+
+    expect(record.fights).toEqual({ wins: 1, draws: 1, losses: 0 });
+    // The draw does push-ups 10 and 11 of 10 and 12, squats 15 and 14 of 15 and 15.
+    expect(record.exercises).toEqual({
+      'push-ups': { best: 14, total: 57 },
+      squats: { best: 15, total: 59 },
     });
   });
 

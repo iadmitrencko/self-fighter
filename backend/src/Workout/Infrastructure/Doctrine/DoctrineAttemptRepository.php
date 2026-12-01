@@ -82,8 +82,9 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
 
     /*
      * The sets done since a moment, with their battle and exercise. The sets live in the document of
-     * the attempt (backend/schema/attempt.schema.json), and a battle keeps whether each set was done.
-     * A fight names the exercise of its sets once for each exercise, a level once for all its sets, a
+     * the attempt (backend/schema/attempt.schema.json). A set of a fight keeps the repetitions the
+     * player did, null after a retreat (§6.4), and the journey keeps whether each set was done. A
+     * fight names the exercise of its sets once for each exercise, a level once for all its sets, a
      * battle of the duel in every set.
      */
     private const string SETS_DONE = <<<'SQL'
@@ -91,9 +92,9 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
         FROM attempt a,
             JSON_TABLE(a.document, '$.result.exercises[*]' COLUMNS (
                 exercise VARCHAR(80) PATH '$.exercise.id',
-                NESTED PATH '$.sets[*]' COLUMNS (reps INT PATH '$.target', done BOOLEAN PATH '$.done')
+                NESTED PATH '$.sets[*]' COLUMNS (reps INT PATH '$.reps')
             )) s
-        WHERE a.user_id = :owner AND a.mode = :fight AND a.finished_at >= :since AND s.done
+        WHERE a.user_id = :owner AND a.mode = :fight AND a.finished_at >= :since AND s.reps > 0
         UNION ALL
         SELECT a.id, a.finished_at, COALESCE(s.exercise, a.document->>'$.config.exercise.id'), s.reps
         FROM attempt a,

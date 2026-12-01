@@ -14,6 +14,7 @@ const EVENTS: readonly AnalyticsEvent[] = [
   { name: 'workout_started', mode: 'fight' },
   { name: 'workout_repeated', mode: 'fight' },
   { name: 'workout_completed', mode: 'fight', outcome: 'win' },
+  { name: 'workout_completed', mode: 'fight', outcome: 'draw' },
   { name: 'workout_completed', mode: 'fight', outcome: 'loss' },
 ];
 

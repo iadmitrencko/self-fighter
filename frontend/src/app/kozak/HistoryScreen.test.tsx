@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Attempt } from '../../domain/history/attempt';
+import { historyTexts } from '../../i18n/uk';
 import { createMemoryStorage, type MemoryStorage } from '../../storage/memory';
 import { duelAttempt, gameFight, levelAttempt } from '../../storage/testing/attempts';
 import { renderKozak } from '../testing/render';
@@ -19,7 +20,7 @@ function tally() {
   const stats = within(screen.getByRole('region', { name: 'Загальна статистика' }));
 
   return {
-    total: stats.getByText(/^тренуван/).closest('p')?.textContent,
+    total: stats.getByText(/^(бій|бої|боїв)$/).closest('p')?.textContent,
     counts: stats.getAllByRole('definition').map((value) => value.textContent),
   };
 }
@@ -42,9 +43,9 @@ describe('the history of the game', () => {
     const items = await screen.findAllByRole('listitem');
     // Numbers keep to one line with what joins them.
     expect(items.map((item) => item.querySelector('.k-entry__details')?.textContent)).toEqual([
-      'Фінальна битва · Король розбійників · раунд\u00a02 · 1\u00a0з\u00a04 підходів',
+      'Фінальна битва · раунд\u00a02 · 1\u00a0з\u00a04 підходів',
       'Похід · Лісові круки · етап\u00a01 · 0\u00a0з\u00a04 підходів',
-      'Бій · 3 раунди · 2 вправи · 6\u00a0з\u00a06 підходів',
+      'Бій · 2 вправи · раунди\u00a03\u00a0:\u00a00',
     ]);
     expect(items.map((item) => item.querySelector('.k-entry__outcome')?.textContent)).toEqual(['Поразка', 'Поразка', 'Перемога']);
     // A level and a battle of the duel open their own result, a fight the result of a fight.
@@ -74,9 +75,29 @@ describe('the history of the game', () => {
     renderKozak('/history', { storage });
 
     expect(await screen.findAllByRole('listitem')).toHaveLength(3);
-    expect(tally()).toEqual({ total: '3 тренування', counts: ['1', '0', '2'] });
+    expect(tally()).toEqual({ total: '3 бої', counts: ['1', '0', '2'] });
+    // §6.4: a fight left before its last set loses that set, which draws its round, and the retreat loses the fight.
     const newest = entry(/^Відтискання, Присідання Поразка/);
-    expect(within(newest).getByText('Бій · 3 раунди · 2 вправи · 5 з 6 підходів')).toBeTruthy();
+    expect(within(newest).getByText('Бій · 2 вправи · раунди 2 : 0, 1 нічия')).toBeTruthy();
+  });
+
+  // §6.4: a fight may end in a draw, which the history counts and filters.
+  it('counts a drawn fight', async () => {
+    const storage = await storageWith(
+      gameFight('draw', '2026-10-29T10:00:00.000Z', '2026-10-29T12:00:00.000Z'),
+      gameFight('win', '2026-10-29T11:00:00.000Z', '2026-10-29T13:00:00.000Z'),
+    );
+    const { user } = renderKozak('/history', { storage });
+    await screen.findAllByRole('listitem');
+
+    expect(tally()).toEqual({ total: '2 бої', counts: ['1', '1', '0'] });
+    expect(within(entry(/^Відтискання, Присідання Нічия/)).getByText('Бій · 2 вправи · раунди 1 : 1')).toBeTruthy();
+    expect(historyTexts.fightDetails(2, { won: 1, drawn: 2, lost: 0 })).toBe('2 вправи · раунди\u00a01\u00a0:\u00a00, 2\u00a0нічиї');
+
+    await user.click(screen.getByRole('radio', { name: 'Нічиї' }));
+
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
+    expect(tally()).toEqual({ total: '1 бій', counts: ['0', '1', '0'] });
   });
 
   // §14.3: filters by fights and the journey, and by result.
@@ -101,7 +122,7 @@ describe('the history of the game', () => {
     await user.click(modes.getByRole('radio', { name: 'Бій' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
-    expect(tally().total).toBe('2 тренування');
+    expect(tally().total).toBe('2 бої');
 
     await user.click(modes.getByRole('radio', { name: 'Похід' }));
 
@@ -111,21 +132,21 @@ describe('the history of the game', () => {
     // §24.9: the battles of the duel with the King open their own result.
     await user.click(modes.getByRole('radio', { name: 'Фінальна битва' }));
 
-    const duel = await screen.findByRole('link', { name: /^Важкий удар Поразка Фінальна битва · Король розбійників · раунд/ });
+    const duel = await screen.findByRole('link', { name: /^Важкий удар Поразка Фінальна битва · раунд/ });
     expect(duel.getAttribute('href')).toMatch(/^\/journey\/result\//);
 
     await user.click(modes.getByRole('radio', { name: 'Усі' }));
     await user.click(screen.getByRole('radio', { name: 'Поразки' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
-    expect(tally()).toEqual({ total: '2 тренування', counts: ['0', '0', '2'] });
+    expect(tally()).toEqual({ total: '2 бої', counts: ['0', '0', '2'] });
   });
 
   it('leads to the first battle while the history is empty', async () => {
     renderKozak('/history');
 
-    expect(await screen.findByText('Історія ще порожня. Тут з’являться завершені бої й рівні походу.')).toBeTruthy();
-    expect(tally()).toEqual({ total: '0 тренувань', counts: ['0', '0', '0'] });
+    expect(await screen.findByText('Історія ще порожня. Тут з’являться завершені бої.')).toBeTruthy();
+    expect(tally()).toEqual({ total: '0 боїв', counts: ['0', '0', '0'] });
     expect(screen.getByRole('link', { name: 'До бою' }).getAttribute('href')).toBe('/fight');
     expect(screen.getByRole('link', { name: 'У похід' }).getAttribute('href')).toBe('/journey');
   });
@@ -136,7 +157,7 @@ describe('the history of the game', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Нічиї' }));
 
-    expect(await screen.findByText('За цим фільтром тренувань немає.')).toBeTruthy();
+    expect(await screen.findByText('За цим фільтром боїв немає.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'До бою' })).toBeNull();
   });
 
@@ -167,7 +188,7 @@ describe('the history of the game', () => {
 
     await user.click(screen.getByRole('button', { name: 'Спробувати ще раз' }));
 
-    expect(await screen.findByText('Історія ще порожня. Тут з’являться завершені бої й рівні походу.')).toBeTruthy();
+    expect(await screen.findByText('Історія ще порожня. Тут з’являться завершені бої.')).toBeTruthy();
   });
 });
 

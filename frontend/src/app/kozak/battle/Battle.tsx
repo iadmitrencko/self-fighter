@@ -1,8 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import { nextStageIndex, type Session } from '../../../domain/engine/session';
+import { DONE_REPS_MAX, DONE_REPS_MIN } from '../../../domain/config/limits';
+import { doneReps, nextStageIndex, type Session } from '../../../domain/engine/session';
 import { finalize, type Attempt } from '../../../domain/history/attempt';
-import { completeSet, retreat } from '../../../domain/kozak/battle';
+import { clampDoneReps, completeSet, retreat } from '../../../domain/kozak/battle';
 import { battleTexts } from '../../../i18n/kozak';
 import { commonTexts } from '../../../i18n/uk';
 import type { ActiveSessionStore } from '../../../storage/contract';
@@ -17,12 +18,31 @@ export interface CurrentSet {
   readonly repsLabel: string;
 }
 
+// A line under the progress: what it counts and how much, such as the score of the rounds of a fight.
+export interface BattleScore {
+  readonly label: string;
+  readonly value: ReactNode;
+}
+
 export interface BattleView<TSession extends Session> {
   readonly title: (session: TSession) => string;
   readonly subtitle: (session: TSession) => string;
   readonly current: (session: TSession, index: number) => CurrentSet;
   // What the question before a retreat says the battle loses.
   readonly retreatText: string;
+  // What the screen says while the player rests, and once every set is through.
+  readonly rest: string;
+  readonly finished: string;
+  // §6.4: a fight asks how many repetitions every set took and keeps the score of its rounds; the
+  // journey only asks whether a set is done.
+  readonly countsReps?: boolean;
+  readonly score?: (session: TSession) => BattleScore;
+}
+
+// The repetitions the player said for a set, until it is done.
+interface SaidReps {
+  readonly index: number;
+  readonly reps: number;
 }
 
 // A long fight shows its sets as one bar: segments would be too thin to tell apart.
@@ -55,6 +75,7 @@ export function Battle<TSession extends Session>({
   // A battle the browser could not keep, and whether the player stays to finish it or leaves it.
   const [unsaved, setUnsaved] = useState<{ session: TSession; leaving: boolean } | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [said, setSaid] = useState<SaidReps | null>(null);
   const finishing = useRef(false);
 
   useWakeLock();
@@ -89,9 +110,11 @@ export function Battle<TSession extends Session>({
     if (finishing.current) {
       return;
     }
-    const next = completeSet(session);
+    const index = nextStageIndex(session);
+    const next = completeSet(session, view.countsReps === true && said !== null && said.index === index ? said.reps : undefined);
 
     setPaused(false);
+    setSaid(null);
     setSession(next);
 
     if (nextStageIndex(next) === null) {
@@ -115,9 +138,11 @@ export function Battle<TSession extends Session>({
     <BattleDialog
       session={session}
       view={view}
+      said={said}
       paused={paused}
       done={savedId !== null}
       onPause={() => setPaused((value) => !value)}
+      onReps={setSaid}
       onSetDone={setDone}
       onFinish={() => {
         if (savedId !== null) {
@@ -161,9 +186,11 @@ export function Battle<TSession extends Session>({
 function BattleDialog<TSession extends Session>({
   session,
   view,
+  said,
   paused,
   done,
   onPause,
+  onReps,
   onSetDone,
   onFinish,
   onRetreat,
@@ -171,9 +198,11 @@ function BattleDialog<TSession extends Session>({
 }: {
   session: TSession;
   view: BattleView<TSession>;
+  said: SaidReps | null;
   paused: boolean;
   done: boolean;
   onPause: () => void;
+  onReps: (said: SaidReps) => void;
   onSetDone: () => void;
   onFinish: () => void;
   onRetreat: () => void;
@@ -184,10 +213,12 @@ function BattleDialog<TSession extends Session>({
   const { stages } = session;
   const index = nextStageIndex(session);
   const current = index ?? stages.length - 1;
-  const doneReps = stages.reduce((total, stage) => total + (stage.done === true ? stage.target : 0), 0);
+  const repsDone = stages.reduce((sum, stage) => sum + doneReps(stage), 0);
   const total = stages.reduce((sum, stage) => sum + stage.target, 0);
   const finished = index === null;
   const set = view.current(session, current);
+  const target = stages[current]?.target ?? 0;
+  const score = view.score?.(session);
 
   // The battle covers the whole screen: the page behind it waits, and Escape asks to retreat.
   useLayoutEffect(() => {
@@ -237,8 +268,14 @@ function BattleDialog<TSession extends Session>({
       <Progress stages={stages} current={finished ? null : current} />
       <p className="k-battle__count">
         <span>{battleTexts.doneReps}</span>
-        <b>{battleTexts.doneOf(doneReps, total)}</b>
+        <b>{battleTexts.doneOf(repsDone, total)}</b>
       </p>
+      {score !== undefined && (
+        <p className="k-battle__count k-battle__count--score">
+          <span>{score.label}</span>
+          <b>{score.value}</b>
+        </p>
+      )}
       {paused && !finished && (
         <p className="k-battle__paused" role="status">
           {battleTexts.paused}
@@ -251,9 +288,9 @@ function BattleDialog<TSession extends Session>({
               <KozakIcon name="check" className="k-battle__check-icon" />
             </span>
             <p className="k-battle__done" role="status">
-              {battleTexts.allDone}
+              {view.finished}
             </p>
-            <p className="k-battle__done-reps">{battleTexts.allDoneReps(total)}</p>
+            <p className="k-battle__done-reps">{battleTexts.allDoneReps(repsDone, total)}</p>
           </div>
           <button type="button" className="k-battle__main" disabled={!done} onClick={onFinish}>
             {battleTexts.finish}
@@ -266,8 +303,18 @@ function BattleDialog<TSession extends Session>({
             <p className="k-battle__set">{set.value}</p>
             <span className="k-battle__divider" aria-hidden="true" />
             <p className="k-battle__label k-battle__label--gold">{set.repsLabel}</p>
-            <p className="k-battle__reps">{stages[current]?.target}</p>
-            <p className="k-battle__rest">{battleTexts.rest}</p>
+            {view.countsReps === true ? (
+              <RepsDone
+                key={current}
+                exercise={set.repsLabel}
+                target={target}
+                reps={said !== null && said.index === current ? said.reps : target}
+                onChange={(reps) => onReps({ index: current, reps })}
+              />
+            ) : (
+              <p className="k-battle__reps">{target}</p>
+            )}
+            <p className="k-battle__rest">{view.rest}</p>
           </div>
           <button type="button" className="k-battle__main" onClick={onSetDone}>
             {battleTexts.setDone}
@@ -276,6 +323,88 @@ function BattleDialog<TSession extends Session>({
       )}
       {children}
     </dialog>
+  );
+}
+
+/**
+ * §6.4: the repetitions the player did in the set, the planned ones until told otherwise: «−» and
+ * «+», the arrows of a keyboard or a number typed in. Under them, how far it is from the plan.
+ */
+function RepsDone({
+  exercise,
+  target,
+  reps,
+  onChange,
+}: {
+  exercise: string;
+  target: number;
+  reps: number;
+  onChange: (reps: number) => void;
+}) {
+  // What the player is typing, until the field is left.
+  const [typing, setTyping] = useState<string | null>(null);
+  const step = (by: number) => {
+    setTyping(null);
+    onChange(clampDoneReps(reps + by));
+  };
+  const value = typing ?? String(reps);
+  const short = reps < target;
+
+  return (
+    <div className="k-battle__done-set">
+      <div className="k-battle__stepper">
+        <button
+          type="button"
+          className="k-battle__step"
+          aria-label={battleTexts.less}
+          disabled={reps <= DONE_REPS_MIN}
+          onClick={() => step(-1)}
+        >
+          −
+        </button>
+        <input
+          className={short ? 'k-battle__reps k-battle__reps--input k-battle__reps--short' : 'k-battle__reps k-battle__reps--input'}
+          style={{ '--digits': Math.max(1, value.length) } as CSSProperties}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          enterKeyHint="done"
+          role="spinbutton"
+          aria-valuemin={DONE_REPS_MIN}
+          aria-valuemax={DONE_REPS_MAX}
+          aria-valuenow={reps}
+          aria-label={battleTexts.repsField(exercise)}
+          value={value}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => {
+            const digits = event.target.value.replace(/\D/g, '').slice(0, 3);
+
+            setTyping(digits);
+
+            if (digits !== '') {
+              onChange(clampDoneReps(Number(digits)));
+            }
+          }}
+          onBlur={() => setTyping(null)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+              event.preventDefault();
+              step(event.key === 'ArrowUp' ? 1 : -1);
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="k-battle__step"
+          aria-label={battleTexts.more}
+          disabled={reps >= DONE_REPS_MAX}
+          onClick={() => step(1)}
+        >
+          +
+        </button>
+      </div>
+      <p className={short ? 'k-battle__plan k-battle__plan--short' : 'k-battle__plan'}>{battleTexts.plan(target, reps)}</p>
+    </div>
   );
 }
 

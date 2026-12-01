@@ -123,7 +123,7 @@ final class SeoTest extends WebTestCase
         }
         self::assertNull($changes[self::SITE.'/']);
         self::assertSame('2026-12-01', $changes[self::SITE.'/privacy']);
-        self::assertSame('2026-11-13', $changes[self::SITE.'/about']);
+        self::assertSame('2026-11-30', $changes[self::SITE.'/about']);
     }
 
     // Section 6.3: production opens the site to every crawler, AI search included.

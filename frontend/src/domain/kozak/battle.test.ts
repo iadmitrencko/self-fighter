@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSession, nextStageIndex } from '../engine/session';
 import { finalize } from '../history/attempt';
 import { deepFreeze, fightConfig, pullUps, STARTED_AT, testDeps } from '../testing/fixtures';
-import { completeSet, enterBattle, levelConfig, retreat } from './battle';
+import { clampDoneReps, completeSet, enterBattle, levelConfig, retreat } from './battle';
 import { findLevel, SICH, type LevelDefinition } from './journey';
 
 const level = findLevel(SICH, 'forest-ravens/2/3') as LevelDefinition;
@@ -22,7 +22,7 @@ describe('a level of the journey', () => {
   it('plays set by set', () => {
     const session = deepFreeze(start());
 
-    expect(session).toMatchObject({ mode: 'campaign', schemaVersion: 6, game: null });
+    expect(session).toMatchObject({ mode: 'campaign', schemaVersion: 7, game: null });
 
     const done = completeSet(completeSet(completeSet(session)));
 
@@ -63,6 +63,30 @@ describe('a fight', () => {
 
     expect(finalize(won, STARTED_AT).result.outcome).toBe('win');
     expect(finalize(retreat(completeSet(createSession(fightConfig(), testDeps()))), STARTED_AT).result.outcome).toBe('loss');
+  });
+
+  // §6.4: a set keeps the repetitions the player did, the planned ones unless told otherwise.
+  it('keeps the repetitions of every set', () => {
+    const session = deepFreeze(createSession(fightConfig(), testDeps()));
+    const played = completeSet(completeSet(completeSet(session, 13), 0));
+
+    expect(played.stages.slice(0, 4).map(({ done, reps }) => [done, reps])).toEqual([
+      [true, 13],
+      [true, 0],
+      [true, 12],
+      [null, null],
+    ]);
+    expect(retreat(played).stages.slice(3).map(({ done, reps }) => [done, reps])).toEqual([
+      [false, null],
+      [false, null],
+      [false, null],
+    ]);
+  });
+
+  // A count beyond the limits stops at the edge: none at all, or 999.
+  it('keeps the repetitions within the limits', () => {
+    expect([-3, 0, 7.4, 1000, Number.NaN].map(clampDoneReps)).toEqual([0, 0, 7, 999, 0]);
+    expect(completeSet(createSession(fightConfig(), testDeps()), 5000).stages[0]?.reps).toBe(999);
   });
 });
 

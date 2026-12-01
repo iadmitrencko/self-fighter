@@ -3,14 +3,23 @@ import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt } f
 import { levelConfig, retreat } from '../../domain/kozak/battle';
 import type { DuelDone } from '../../domain/kozak/duel';
 import { findLevel, SICH } from '../../domain/kozak/journey';
-import type { BattleOutcome } from '../../domain/results/results';
-import { duelBattle, fightConfig, play, pullUps, testDeps } from '../../domain/testing/fixtures';
+import { roundsOf } from '../../domain/config/grid';
+import type { BattleOutcome, Outcome } from '../../domain/results/results';
+import { duelBattle, evenFightConfig, fightConfig, play, playFight, pullUps, repsFor, testDeps } from '../../domain/testing/fixtures';
 import { newId } from '../ids';
 
-// §6: a fight of the game, every set done or left before its last one.
-export function gameFight(outcome: BattleOutcome, finishedAt: string, energyFullAt: string, config = fightConfig()): FightAttempt {
+// §6: a fight of the game, every set as planned, left before its last one, or drawn in two rounds (§6.4).
+export function gameFight(
+  outcome: Outcome,
+  finishedAt: string,
+  energyFullAt: string,
+  config = outcome === 'draw' ? evenFightConfig() : fightConfig(),
+): FightAttempt {
   const session = createSession(config, testDeps({ newId: () => newId(Date.parse(finishedAt)) }));
-  const played = play(session, outcome === 'win' ? null : session.stages.length - 1);
+  const played =
+    outcome === 'loss'
+      ? playFight(session, undefined, session.stages.length - 1)
+      : playFight(session, repsFor(outcome, roundsOf(config)));
 
   return { ...finalize(played, new Date(finishedAt)), game: { pool: 'fight', energyFullAt } };
 }
@@ -44,6 +53,6 @@ export function duelAttempt(
 }
 
 // A fight that finished at this time, for a test that needs any attempt of the history.
-export function finishedFight(outcome: BattleOutcome, finishedAt: string): FightAttempt {
+export function finishedFight(outcome: Outcome, finishedAt: string): FightAttempt {
   return gameFight(outcome, finishedAt, new Date(Date.parse(finishedAt) + 2 * 3_600_000).toISOString());
 }

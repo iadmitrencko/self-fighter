@@ -12,21 +12,21 @@ import {
   STARTED_AT,
   testDeps,
 } from '../testing/fixtures';
-import { createSession, isCampaignSession, isFightSession, markSet, nextStageIndex, SCHEMA_VERSION } from './session';
+import { createSession, doneReps, isCampaignSession, isFightSession, markSet, nextStageIndex, SCHEMA_VERSION } from './session';
 
 describe('createSession', () => {
   it('fixes the id, the start time and the schema version', () => {
     const session = createSession(fightConfig(), testDeps());
 
     expect(session).toMatchObject({
-      schemaVersion: 6,
+      schemaVersion: 7,
       id: 'attempt-1',
       startedAt: STARTED_AT.toISOString(),
       game: null,
       mode: 'fight',
     });
     expect(session).not.toHaveProperty('challenge');
-    expect(SCHEMA_VERSION).toBe(6);
+    expect(SCHEMA_VERSION).toBe(7);
   });
 
   // §6: every exercise of the first round, then every one of the second.
@@ -34,12 +34,12 @@ describe('createSession', () => {
     const session = createSession(fightConfig(), testDeps());
 
     expect(session.stages).toEqual([
-      { round: 0, exercise: pushUps, target: 10, done: null },
-      { round: 0, exercise: squats, target: 15, done: null },
-      { round: 1, exercise: pushUps, target: 12, done: null },
-      { round: 1, exercise: squats, target: 15, done: null },
-      { round: 2, exercise: pushUps, target: 10, done: null },
-      { round: 2, exercise: squats, target: 20, done: null },
+      { round: 0, exercise: pushUps, target: 10, done: null, reps: null },
+      { round: 0, exercise: squats, target: 15, done: null, reps: null },
+      { round: 1, exercise: pushUps, target: 12, done: null, reps: null },
+      { round: 1, exercise: squats, target: 15, done: null, reps: null },
+      { round: 2, exercise: pushUps, target: 10, done: null, reps: null },
+      { round: 2, exercise: squats, target: 20, done: null, reps: null },
     ]);
   });
 
@@ -118,6 +118,16 @@ describe('the sets of a battle', () => {
     const over = retreat(createSession(fightConfig(), testDeps()));
 
     expect(markSet(over, true)).toBe(over);
+  });
+
+  // §6.4: a fight counts the repetitions the player did; the journey counts those planned.
+  it('count the repetitions done', () => {
+    const fight = markSet(markSet(createSession(fightConfig(), testDeps()), true, 7), true);
+    const level = findLevel(SICH, 'forest-ravens/2/3') as LevelDefinition;
+    const journey = completeSet(createSession(levelConfig(level, pullUps), testDeps()));
+
+    expect(fight.stages.map(doneReps)).toEqual([7, 15, 0, 0, 0, 0]);
+    expect(journey.stages.map(doneReps)).toEqual([1, 0, 0]);
   });
 
   it('never change the session they are given', () => {

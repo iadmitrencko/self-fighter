@@ -3,17 +3,24 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import type { FightAttempt } from '../../../domain/history/attempt';
 import { FIGHT_GLORY } from '../../../domain/kozak/glory';
 import { standingOf } from '../../../domain/kozak/ranks';
-import type { FightResult as Result } from '../../../domain/results/results';
+import {
+  fightReps,
+  fightRounds,
+  retreated,
+  roundScore,
+  setHolds,
+  type FightResult as Result,
+} from '../../../domain/results/results';
 import { formatDateTime, formatDuration } from '../../../i18n/format';
-import { fightHallTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
-import { resultTexts } from '../../../i18n/uk';
+import { fightBattleTexts, fightHallTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
+import { outcomeTexts, resultTexts } from '../../../i18n/uk';
 import type { AttemptStatus } from '../../../storage/contract';
 import { Title } from '../../components/Screen';
 import { ErrorNotice, Loading } from '../../components/notices';
 import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
 import { kozakPaths } from '../paths';
-import { KozakIcon, KozakScreen } from '../parts';
+import { EnergyCost, KozakScreen } from '../parts';
 import { useCossack, useFresh } from '../record';
 import { useFightStart, type FightRefusal } from './FightArena';
 
@@ -69,10 +76,10 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
   const { cossack, current } = useCossack();
   const fresh = useFresh();
   const [refusal, setRefusal] = useState<FightRefusal | null>(null);
-  const won = attempt.result.outcome === 'win';
-  const sets = attempt.result.exercises.flatMap((exercise) => exercise.sets);
-  const done = sets.filter((set) => set.done);
-  const reps = (list: typeof sets) => list.reduce((total, set) => total + set.target, 0);
+  const { outcome, exercises } = attempt.result;
+  const won = outcome === 'win';
+  const score = roundScore(exercises);
+  const reps = fightReps(exercises);
   // A new rank is told right after the fight, when the record already counts it.
   const glory = cossack.status === 'ready' && current ? cossack.value.glory : null;
   const promoted =
@@ -94,24 +101,30 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
     analytics.track({ name: 'workout_started', mode: 'fight' });
     void navigate(kozakPaths.fightBattle);
   };
-  const title = won ? fightResultTexts.winTitle : fightResultTexts.lossTitle;
+  const title = fightResultTexts.title[outcome];
 
   return (
-    <KozakScreen title={title} className={won ? 'k-fight-result' : 'k-fight-result k-fight-result--defeat'}>
+    <KozakScreen title={title} className={`k-fight-result k-fight-result--${outcome}`}>
       <div className="k-outcome__body">
-        <p className={won ? 'k-fight-result__badge' : 'k-fight-result__badge k-fight-result__badge--muted'}>
-          {won ? fightResultTexts.winBadge : fightResultTexts.lossBadge}
-        </p>
+        <p className={`k-fight-result__badge k-fight-result__badge--${outcome}`}>{outcomeTexts[outcome].name}</p>
         <Title className="k-title k-outcome__title">{title}</Title>
-        <p className="k-outcome__sub">{won ? fightResultTexts.winText : fightResultTexts.lossText}</p>
-        <dl className="k-tiles k-tiles--result">
+        <p className="k-outcome__sub">{retreated(exercises) ? fightResultTexts.retreat : fightResultTexts.text[outcome]}</p>
+        <dl className="k-tiles k-tiles--result k-tiles--fight">
           <div className="k-tile">
-            <dt>{fightResultTexts.sets}</dt>
-            <dd className="k-tile__big">{fightResultTexts.setsOf(done.length, sets.length)}</dd>
+            <dt>{fightResultTexts.rounds}</dt>
+            <dd className="k-tile__big">
+              <span aria-hidden="true">{fightBattleTexts.scoreValue(score)}</span>
+              {score.drawn > 0 && (
+                <span className="k-tile__note" aria-hidden="true">
+                  {fightBattleTexts.scoreDrawn(score.drawn)}
+                </span>
+              )}
+              <span className="visually-hidden">{fightBattleTexts.scoreSpoken(score)}</span>
+            </dd>
           </div>
           <div className="k-tile">
             <dt>{fightResultTexts.reps}</dt>
-            <dd className="k-tile__big">{fightResultTexts.setsOf(reps(done), reps(sets))}</dd>
+            <dd className="k-tile__big">{fightResultTexts.repsOf(reps.done, reps.planned)}</dd>
           </div>
           <div className={won ? 'k-tile k-tile--glory' : 'k-tile'}>
             <dt>{fightResultTexts.glory}</dt>
@@ -141,8 +154,7 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
         )}
         <div className="k-actions k-actions--stack">
           <button type="button" className="k-button k-button--primary k-button--large" onClick={repeat}>
-            {fightResultTexts.repeat}
-            <span className="k-summary__cost">{fightResultTexts.repeatCost}</span>
+            {fightResultTexts.repeat} <EnergyCost />
           </button>
           <Link className="k-button k-button--secondary" to={kozakPaths.fight}>
             {fightResultTexts.newFight}
@@ -156,48 +168,86 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
   );
 }
 
-// Every set of the fight, done or not, in the grid it was put together in.
+/**
+ * Every set of the fight in the grid it was put together in: the repetitions done over those
+ * planned, and below every round whether it was won, drawn or lost (§6.4). The rows wrap as in the hall.
+ */
 function ResultGrid({ result }: { result: Result }) {
   const titleId = useId();
-  const rounds = Math.max(0, ...result.exercises.map(({ sets }) => sets.length));
+  const outcomes = fightRounds(result.exercises);
+  const sums = outcomes.length > 1;
 
-  // The grid may scroll sideways on a phone with nothing to focus inside, so it takes the focus itself.
   return (
-    <div className="k-grid k-grid--result">
+    <section
+      className={sums ? 'k-grid k-grid--result k-grid--sums' : 'k-grid k-grid--result'}
+      aria-labelledby={titleId}
+      data-rounds={outcomes.length}
+      style={{ '--rounds': outcomes.length } as CSSProperties}
+    >
       <h2 id={titleId} className="visually-hidden">
         {fightResultTexts.grid}
       </h2>
-      <div className="k-grid__scroll" role="region" aria-labelledby={titleId} tabIndex={0}>
-        <div className="k-grid__table" style={{ '--rounds': rounds } as CSSProperties}>
-          <div className="k-grid__row k-grid__row--head" aria-hidden="true">
-            <span className="k-grid__corner">{fightHallTexts.exercise}</span>
-            {Array.from({ length: rounds }, (_, round) => (
-              <span key={round} className="k-grid__round">
-                {fightHallTexts.round(round + 1)}
-              </span>
-            ))}
-          </div>
-          {result.exercises.map(({ exercise, sets }, row) => (
-            <div key={exercise.id} className="k-grid__row">
-              <p className="k-grid__exercise">
-                <span className="k-grid__index" aria-hidden="true">
-                  {String(row + 1).padStart(2, '0')}
-                </span>
-                <span className="k-grid__name">{exercise.name}</span>
-              </p>
-              {sets.map((set, round) => (
-                <p key={round} className={set.done ? 'k-cell k-cell--done' : 'k-cell k-cell--missed'}>
-                  <KozakIcon name={set.done ? 'check' : 'close'} className="k-cell__mark" />
-                  <span className="k-cell__reps">{set.target}</span>
-                  <span className="visually-hidden">
-                    {`${fightHallTexts.roundName(round + 1)}, ${set.done ? fightResultTexts.done : fightResultTexts.notDone}`}
-                  </span>
-                </p>
-              ))}
-            </div>
+      <div className="k-grid__row k-grid__row--head" aria-hidden="true">
+        <span className="k-grid__lead k-grid__caption">{fightHallTexts.exercise}</span>
+        <div className="k-grid__cells">
+          {outcomes.map((_, round) => (
+            <span key={round} className="k-grid__round">
+              {fightHallTexts.round(round + 1)}
+            </span>
           ))}
         </div>
+        {sums && <span className="k-grid__total k-grid__total--head">Σ</span>}
+        <span className="k-grid__end" />
       </div>
-    </div>
+      {result.exercises.map(({ exercise, sets }, row) => (
+        <div key={exercise.id} className="k-grid__row">
+          <p className="k-grid__lead k-grid__exercise">
+            <span className="k-grid__index" aria-hidden="true">
+              {String(row + 1).padStart(2, '0')}
+            </span>
+            <span className="k-grid__name">{exercise.name}</span>
+          </p>
+          <div className="k-grid__cells">
+            {sets.map((set, round) => (
+              <p key={round} className={`k-cell k-cell--${set.reps === null ? 'missed' : setHolds(set) ? 'held' : 'short'}`}>
+                <span
+                  className="k-cell__reps"
+                  style={{ '--digits': String(set.reps ?? '—').length } as CSSProperties}
+                  aria-hidden="true"
+                >
+                  {set.reps ?? '—'}
+                </span>
+                <span className="k-cell__plan" aria-hidden="true">
+                  /{set.target}
+                </span>
+                <span className="visually-hidden">{fightResultTexts.setSpoken(round + 1, set.reps, set.target)}</span>
+              </p>
+            ))}
+          </div>
+          {sums && (
+            <p className="k-grid__total">
+              <span className="visually-hidden">{fightHallTexts.exerciseTotal(exercise.name)}: </span>
+              {fightReps([{ exercise, sets }]).done}
+            </p>
+          )}
+          <span className="k-grid__end" />
+        </div>
+      ))}
+      <div className="k-grid__row k-grid__row--foot">
+        <p className="k-grid__lead k-grid__caption" aria-hidden="true">
+          {fightResultTexts.roundsCaption}
+        </p>
+        <div className="k-grid__cells">
+          {outcomes.map((round, index) => (
+            <p key={index} className={`k-grid__outcome k-grid__outcome--${round}`}>
+              <span aria-hidden="true">{outcomeTexts[round].symbol}</span>
+              <span className="visually-hidden">{fightResultTexts.roundOutcome(index + 1, round)}</span>
+            </p>
+          ))}
+        </div>
+        {sums && <span className="k-grid__total" />}
+        <span className="k-grid__end" />
+      </div>
+    </section>
   );
 }

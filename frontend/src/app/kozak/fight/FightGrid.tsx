@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import {
   addRound,
   canAddExercise,
@@ -15,110 +15,168 @@ import { fightHallTexts } from '../../../i18n/kozak';
 import { KozakIcon } from '../parts';
 
 /**
- * resesign/Main.dc.html: the exercises in the rows, the rounds in the columns and the repetitions
- * of a set in every cell, with the sums of every exercise on the right and of every round below.
- * A phone scrolls the rounds sideways while the exercises stay in place.
+ * §6.2, resesign/Main.dc.html: the exercises in the rows, the rounds in the columns and the
+ * repetitions of a set in every cell. A row keeps its exercise on the left while the rounds fit
+ * beside it and puts them under it when they do not, so the grid never scrolls sideways, and the
+ * grid is no wider than its rounds need. The sums show only where they add something: of every
+ * exercise with two rounds or more, of every round with two exercises or more. The number of rounds
+ * changes in the corner, where the rounds begin.
  */
 export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (grid: Grid) => void; onAdd: () => void }) {
   const totals = gridTotals(grid);
   const rounds = Array.from({ length: grid.rounds }, (_, round) => round);
+  const sums = grid.rounds > 1 && grid.exercises.length > 0;
+  const roundsId = useId();
+  const hintId = useId();
 
   return (
-    <section className="k-grid" aria-label={fightHallTexts.grid}>
-      <div className="k-grid__scroll">
-        <div className="k-grid__table" style={{ '--rounds': grid.rounds } as CSSProperties}>
-          <div className="k-grid__row k-grid__row--head">
-            <span className="k-grid__corner">{fightHallTexts.exercise}</span>
-            {rounds.map((round) => (
-              <div key={round} className="k-grid__round">
-                <span aria-hidden="true">{fightHallTexts.round(round + 1)}</span>
-                <span className="visually-hidden">{fightHallTexts.roundName(round + 1)}</span>
-                {canRemoveRound(grid) && (
-                  <button
-                    type="button"
-                    className="k-grid__remove"
-                    aria-label={fightHallTexts.removeRound(round + 1)}
-                    onClick={() => onChange(removeRound(grid, round))}
-                  >
-                    <KozakIcon name="close" className="k-grid__remove-icon" />
-                  </button>
-                )}
-              </div>
-            ))}
+    <section
+      className={sums ? 'k-grid k-grid--sums' : 'k-grid'}
+      aria-label={fightHallTexts.grid}
+      data-rounds={grid.rounds}
+      style={{ '--rounds': grid.rounds } as CSSProperties}
+    >
+      <div className="k-grid__row k-grid__row--head">
+        <div className="k-grid__lead" role="group" aria-labelledby={roundsId}>
+          <span id={roundsId} className="k-grid__caption">
+            {fightHallTexts.roundsLabel}
+          </span>
+          <span className="k-rounds">
             <button
               type="button"
-              className="k-grid__add"
+              className="k-rounds__step"
+              aria-label={fightHallTexts.removeRound}
+              disabled={!canRemoveRound(grid)}
+              onClick={() => onChange(removeRound(grid, grid.rounds - 1))}
+            >
+              −
+            </button>
+            <output className="k-rounds__value">{grid.rounds}</output>
+            <button
+              type="button"
+              className="k-rounds__step"
               aria-label={fightHallTexts.addRound}
               disabled={!canAddRound(grid)}
               onClick={() => onChange(addRound(grid))}
             >
-              <KozakIcon name="plus" className="k-grid__add-icon" />
+              +
             </button>
-          </div>
-          {grid.exercises.map((exercise, row) => (
-            <div key={exercise.id} className="k-grid__row">
-              <div className="k-grid__exercise">
-                <span className="k-grid__index" aria-hidden="true">
-                  {String(row + 1).padStart(2, '0')}
-                </span>
-                <span className="k-grid__name">{exercise.name}</span>
-                <button
-                  type="button"
-                  className="k-grid__remove"
-                  aria-label={fightHallTexts.removeExercise(exercise.name)}
-                  onClick={() => onChange(removeExercise(grid, exercise.id))}
-                >
-                  <KozakIcon name="close" className="k-grid__remove-icon" />
-                </button>
-              </div>
-              {exercise.sets.map((reps, round) => (
-                <Cell
-                  key={round}
-                  exercise={exercise.name}
-                  round={round + 1}
-                  reps={reps}
-                  onChange={(value) => onChange(setReps(grid, exercise.id, round, value))}
-                />
-              ))}
-              <p className="k-grid__total">
-                <span className="visually-hidden">{fightHallTexts.exerciseTotal(exercise.name)}: </span>
-                {totals.exercises[row]}
-              </p>
-            </div>
+          </span>
+        </div>
+        <div className="k-grid__cells" aria-hidden="true">
+          {rounds.map((round) => (
+            <span key={round} className="k-grid__round">
+              {fightHallTexts.round(round + 1)}
+            </span>
           ))}
-          <div className="k-grid__row k-grid__row--foot">
-            <button type="button" className="k-grid__add k-grid__add--exercise" disabled={!canAddExercise(grid)} onClick={onAdd}>
-              <KozakIcon name="plus" className="k-grid__add-icon" />
-              {fightHallTexts.addExercise}
-            </button>
+        </div>
+        {sums && (
+          <span className="k-grid__total k-grid__total--head" aria-hidden="true">
+            Σ
+          </span>
+        )}
+        <span className="k-grid__end" />
+      </div>
+      {grid.exercises.map((exercise, row) => (
+        <div key={exercise.id} className="k-grid__row">
+          <p className="k-grid__lead k-grid__exercise">
+            <span className="k-grid__index" aria-hidden="true">
+              {String(row + 1).padStart(2, '0')}
+            </span>
+            <span className="k-grid__name">{exercise.name}</span>
+          </p>
+          <div className="k-grid__cells">
+            {exercise.sets.map((reps, round) => (
+              <Cell
+                key={round}
+                exercise={exercise.name}
+                round={round + 1}
+                reps={reps}
+                hintId={hintId}
+                onChange={(value) => onChange(setReps(grid, exercise.id, round, value))}
+              />
+            ))}
+          </div>
+          {sums && (
+            <p className="k-grid__total">
+              <span className="visually-hidden">{fightHallTexts.exerciseTotal(exercise.name)}: </span>
+              {totals.exercises[row]}
+            </p>
+          )}
+          <button
+            type="button"
+            className="k-grid__end k-grid__remove"
+            aria-label={fightHallTexts.removeExercise(exercise.name)}
+            onClick={() => onChange(removeExercise(grid, exercise.id))}
+          >
+            <KozakIcon name="close" className="k-grid__remove-icon" />
+          </button>
+        </div>
+      ))}
+      {grid.exercises.length > 1 && (
+        <div className="k-grid__row k-grid__row--foot">
+          <p className="k-grid__lead k-grid__caption" aria-hidden="true">
+            {fightHallTexts.roundsTotal}
+          </p>
+          <div className="k-grid__cells">
             {totals.rounds.map((total, round) => (
-              <p key={round} className="k-grid__total">
-                <span aria-hidden="true">Σ </span>
+              <p key={round} className="k-grid__sum">
                 <span className="visually-hidden">{fightHallTexts.roundTotal(round + 1)}: </span>
                 {total}
               </p>
             ))}
           </div>
+          {sums && (
+            <p className="k-grid__total k-grid__total--grand">
+              <span className="visually-hidden">{fightHallTexts.grandTotal}: </span>
+              {totals.reps}
+            </p>
+          )}
+          <span className="k-grid__end" />
         </div>
+      )}
+      <div className="k-grid__more">
+        <button type="button" className="k-grid__add" disabled={!canAddExercise(grid)} onClick={onAdd}>
+          <KozakIcon name="plus" className="k-grid__add-icon" />
+          {fightHallTexts.addExercise}
+        </button>
+        {grid.exercises.length > 0 && (
+          <p id={hintId} className="k-grid__hint">
+            {fightHallTexts.hint}
+          </p>
+        )}
       </div>
     </section>
   );
 }
 
-// A cell takes its repetitions by «−» and «+» or by a number typed in; it stays within the limits.
+// A step keeps the focus in its cell, so the field stays open and the steps in place.
+function keepFocus(event: MouseEvent) {
+  event.preventDefault();
+}
+
+/**
+ * A cell shows its repetitions; once it takes the focus, «+» opens above it and «−» below, over
+ * the rows around. A number typed in counts once the field is left; the arrows of a keyboard step
+ * by one, the keys of a page by ten. The value stays within the limits (§4.2).
+ */
 function Cell({
   exercise,
   round,
   reps,
+  hintId,
   onChange,
 }: {
   exercise: string;
   round: number;
   reps: number;
+  hintId: string;
   onChange: (reps: number) => void;
 }) {
   // What the player is typing, until the field is left.
   const [typing, setTyping] = useState<string | null>(null);
+  const current = typing === null || typing === '' ? reps : Number(typing);
+  const value = typing ?? String(reps);
 
   const commit = () => {
     if (typing !== null && typing !== '') {
@@ -126,46 +184,67 @@ function Cell({
     }
     setTyping(null);
   };
+  const step = (by: number) => {
+    setTyping(null);
+    onChange(current + by);
+  };
+  const keys = (event: KeyboardEvent<HTMLInputElement>) => {
+    const by = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[event.key];
+
+    if (by !== undefined) {
+      event.preventDefault();
+      step(by);
+    } else if (event.key === 'Enter') {
+      commit();
+    } else if (event.key === 'Escape' && typing !== null) {
+      // Escape leaves the number as it was; the next Escape is for whatever waits outside the grid.
+      event.stopPropagation();
+      setTyping(null);
+    }
+  };
 
   return (
     <div className="k-cell">
       <button
         type="button"
-        className="k-cell__step"
-        aria-label={fightHallTexts.less(exercise, round)}
-        disabled={reps <= SET_REPS_MIN}
-        onClick={() => onChange(reps - 1)}
-      >
-        −
-      </button>
-      <label className="k-cell__value">
-        <input
-          className="k-cell__input"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          aria-label={fightHallTexts.cell(exercise, round)}
-          value={typing ?? String(reps)}
-          onChange={(event) => setTyping(event.target.value.replace(/\D/g, '').slice(0, 3))}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              commit();
-            }
-          }}
-        />
-        <span className="k-cell__unit" aria-hidden="true">
-          {fightHallTexts.reps}
-        </span>
-      </label>
-      <button
-        type="button"
-        className="k-cell__step"
+        className="k-cell__step k-cell__step--more"
+        tabIndex={-1}
         aria-label={fightHallTexts.more(exercise, round)}
-        disabled={reps >= SET_REPS_MAX}
-        onClick={() => onChange(reps + 1)}
+        disabled={current >= SET_REPS_MAX}
+        onMouseDown={keepFocus}
+        onClick={() => step(1)}
       >
         +
+      </button>
+      <input
+        className="k-cell__input"
+        type="text"
+        inputMode="numeric"
+        enterKeyHint="done"
+        autoComplete="off"
+        role="spinbutton"
+        aria-valuemin={SET_REPS_MIN}
+        aria-valuemax={SET_REPS_MAX}
+        aria-valuenow={current}
+        aria-label={fightHallTexts.cell(exercise, round)}
+        aria-describedby={hintId}
+        value={value}
+        style={{ '--digits': Math.max(1, value.length) } as CSSProperties}
+        onFocus={(event) => event.target.select()}
+        onChange={(event) => setTyping(event.target.value.replace(/\D/g, '').slice(0, 3))}
+        onBlur={commit}
+        onKeyDown={keys}
+      />
+      <button
+        type="button"
+        className="k-cell__step k-cell__step--less"
+        tabIndex={-1}
+        aria-label={fightHallTexts.less(exercise, round)}
+        disabled={current <= SET_REPS_MIN}
+        onMouseDown={keepFocus}
+        onClick={() => step(-1)}
+      >
+        −
       </button>
     </div>
   );

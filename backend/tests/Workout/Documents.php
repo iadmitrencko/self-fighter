@@ -7,15 +7,16 @@ namespace App\Tests\Workout;
 use App\Workout\Domain\AttemptId;
 
 /**
- * Valid documents of format version 6 as frontend/src/domain produces them or the server stores
+ * Valid documents of format version 7 as frontend/src/domain produces them or the server stores
  * them. The server checks their structure and the energy of a battle (§24.4), so a test may set
  * any outcome.
  */
 final class Documents
 {
     /**
-     * §6: a fight of the game, put together from exercises and rounds. Every set but the last is
-     * done unless the fight is won.
+     * §6: a fight of the game, put together from exercises and rounds, every set with the
+     * repetitions planned. A loss retreats before its last set, and a draw does one repetition
+     * fewer than planned in both sets of its second round, which loses that round (§6.4).
      *
      * @param array<string, mixed> $overrides
      *
@@ -28,7 +29,7 @@ final class Documents
         array $overrides = [],
     ): array {
         return array_replace([
-            'schemaVersion' => 6,
+            'schemaVersion' => 7,
             'id' => AttemptId::generate()->value,
             'startedAt' => '2026-11-02T10:00:00.000Z',
             'finishedAt' => $finishedAt,
@@ -38,8 +39,10 @@ final class Documents
             'config' => self::fightConfig(),
             'result' => [
                 'exercises' => [
-                    ['exercise' => ['id' => 'push-ups', 'name' => 'Відтискання'], 'sets' => [['target' => 10, 'done' => true], ['target' => 12, 'done' => true]]],
-                    ['exercise' => ['id' => 'squats', 'name' => 'Присідання'], 'sets' => [['target' => 15, 'done' => true], ['target' => 20, 'done' => 'win' === $outcome]]],
+                    ['exercise' => ['id' => 'push-ups', 'name' => 'Відтискання'], 'sets' => [['target' => 10, 'reps' => 10], ['target' => 12, 'reps' => 'draw' === $outcome ? 11 : 12]]],
+                    ['exercise' => ['id' => 'squats', 'name' => 'Присідання'], 'sets' => [['target' => 15, 'reps' => 15], ['target' => 20, 'reps' => match ($outcome) {
+                        'loss' => null, 'draw' => 19, default => 20
+                    }]]],
                 ],
                 'outcome' => $outcome,
             ],
@@ -66,7 +69,7 @@ final class Documents
         $last = \count($sets) - 1;
 
         return array_replace([
-            'schemaVersion' => 6,
+            'schemaVersion' => 7,
             'id' => AttemptId::generate()->value,
             'startedAt' => '2026-11-02T10:00:00.000Z',
             'finishedAt' => '2026-11-02T10:06:00.000Z',
@@ -107,7 +110,7 @@ final class Documents
         $last = \count($sets) - 1;
 
         return array_replace([
-            'schemaVersion' => 6,
+            'schemaVersion' => 7,
             'id' => AttemptId::generate()->value,
             'startedAt' => '2026-11-02T10:00:00.000Z',
             'finishedAt' => '2026-11-02T10:10:00.000Z',

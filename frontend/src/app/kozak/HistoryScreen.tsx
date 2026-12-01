@@ -1,10 +1,9 @@
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { roundsOf } from '../../domain/config/grid';
 import type { Attempt } from '../../domain/history/attempt';
 import type { Statistics } from '../../domain/history/statistics';
 import { levelPlace } from '../../domain/kozak/place';
-import type { Outcome } from '../../domain/results/results';
+import { roundScore, type Outcome } from '../../domain/results/results';
 import { formatShortDateTime } from '../../i18n/format';
 import { gameHistoryTexts, kozakTexts } from '../../i18n/kozak';
 import { campaignName, levelName } from '../../i18n/kozak-names';
@@ -271,9 +270,8 @@ function details(attempt: Attempt): string {
 
     return gameHistoryTexts.round(levelPlace(attempt.config.round)?.number ?? 0, sets.filter(({ done }) => done).length, sets.length);
   }
-  const sets = attempt.result.exercises.flatMap((exercise) => exercise.sets);
-
-  return historyTexts.setsDetails(roundsOf(attempt.config), attempt.config.exercises.length, sets.filter(({ done }) => done).length, sets.length);
+  // §6.4: a fight by its rounds won, lost and drawn.
+  return historyTexts.fightDetails(attempt.config.exercises.length, roundScore(attempt.result.exercises));
 }
 
 // The whole card opens the result: a level and a battle of the duel have their own, a fight the

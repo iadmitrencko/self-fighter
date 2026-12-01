@@ -27,6 +27,8 @@ const JOURNEY: BattleView<JourneySession> = {
     repsLabel: session.mode === 'duel' ? (session.stages[index]?.exercise.name ?? '') : battleTexts.doReps,
   }),
   retreatText: battleTexts.retreatText,
+  rest: battleTexts.rest,
+  finished: battleTexts.allDone,
 };
 
 // §24.9: a retreat from the duel keeps the damage done.

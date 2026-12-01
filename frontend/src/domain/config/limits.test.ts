@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DONE_REPS_MAX,
+  DONE_REPS_MIN,
   EXERCISE_DESCRIPTION_MAX,
   EXERCISE_NAME_MAX,
   EXERCISES_MAX,
@@ -22,6 +24,8 @@ describe('limits', () => {
       SET_REPS_MIN,
       SET_REPS_MAX,
       SET_REPS_DEFAULT,
+      DONE_REPS_MIN,
+      DONE_REPS_MAX,
       EXERCISE_NAME_MAX,
       EXERCISE_DESCRIPTION_MAX,
     }).toEqual({
@@ -32,6 +36,8 @@ describe('limits', () => {
       SET_REPS_MIN: 1,
       SET_REPS_MAX: 999,
       SET_REPS_DEFAULT: 10,
+      DONE_REPS_MIN: 0,
+      DONE_REPS_MAX: 999,
       EXERCISE_NAME_MAX: 60,
       EXERCISE_DESCRIPTION_MAX: 200,
     });

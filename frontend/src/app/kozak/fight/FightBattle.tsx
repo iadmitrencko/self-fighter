@@ -1,5 +1,6 @@
 import { roundsOf } from '../../../domain/config/grid';
 import type { FightSession } from '../../../domain/engine/session';
+import { scoreSoFar } from '../../../domain/results/results';
 import { fightBattleTexts } from '../../../i18n/kozak';
 import { useGame } from '../../game';
 import { Battle, type BattleView } from '../battle/Battle';
@@ -22,6 +23,26 @@ const FIGHT: BattleView<FightSession> = {
     };
   },
   retreatText: fightBattleTexts.retreatText,
+  rest: fightBattleTexts.rest,
+  finished: fightBattleTexts.finished,
+  // §6.4: every set takes the repetitions done, and the rounds over so far make the score.
+  countsReps: true,
+  score: ({ stages }) => {
+    const score = scoreSoFar(stages);
+
+    return {
+      label: fightBattleTexts.score,
+      value: (
+        <>
+          <span aria-hidden="true">
+            {fightBattleTexts.scoreValue(score)}
+            {score.drawn > 0 && <span className="k-battle__drawn"> · {fightBattleTexts.scoreDrawn(score.drawn)}</span>}
+          </span>
+          <span className="visually-hidden">{fightBattleTexts.scoreSpoken(score)}</span>
+        </>
+      ),
+    };
+  },
 };
 
 // §6: a fight goes set by set, round by round, on the screen of a battle; a retreat loses it.

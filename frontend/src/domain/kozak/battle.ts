@@ -1,4 +1,5 @@
 import type { ExerciseRef } from '../catalog/exercise';
+import { DONE_REPS_MAX, DONE_REPS_MIN } from '../config/limits';
 import type { CampaignConfig } from '../config/types';
 import { markSet, type Session } from '../engine/session';
 import { spendEnergy, type EnergyPool } from './energy';
@@ -28,9 +29,18 @@ export function levelConfig(level: LevelDefinition, exercise: ExerciseRef): Camp
   };
 }
 
-// §6, §24.5: the player only says a set is done. The rest between sets takes as long as it needs.
-export function completeSet<TSession extends Session>(session: TSession): TSession {
-  return markSet(session, true);
+/**
+ * §6, §24.5: the player says a set is done. A set of a fight keeps the repetitions done as well,
+ * more or fewer than planned (§6.4), and the planned ones unless told otherwise. The rest between
+ * sets takes as long as it needs.
+ */
+export function completeSet<TSession extends Session>(session: TSession, reps?: number): TSession {
+  return markSet(session, true, reps === undefined ? undefined : clampDoneReps(reps));
+}
+
+// The repetitions done stay within the limits: none at all, or as many as a set may plan.
+export function clampDoneReps(reps: number): number {
+  return Number.isFinite(reps) ? Math.min(DONE_REPS_MAX, Math.max(DONE_REPS_MIN, Math.round(reps))) : DONE_REPS_MIN;
 }
 
 /**

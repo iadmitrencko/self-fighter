@@ -60,6 +60,17 @@ export function KozakIcon({ name, className = 'kozak-icon' }: { name: KozakIconN
   );
 }
 
+// §24.4: what a start takes, a unit of energy, with the bolt that counts the energy in the header of the game.
+export function EnergyCost() {
+  return (
+    <span className="k-cost">
+      <KozakIcon name="bolt" className="k-cost__icon" />
+      <span aria-hidden="true">{energyStatus.cost}</span>
+      <span className="visually-hidden">{energyStatus.costSpoken}</span>
+    </span>
+  );
+}
+
 // An icon after a text keeps to its last word, so it never starts a line alone where the text breaks:
 // the arrow of the way to the ranks, the small chart of an exercise.
 export function WithIcon({ text, className, children }: { text: string; className: string; children: ReactNode }) {

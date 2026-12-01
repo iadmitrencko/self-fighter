@@ -193,6 +193,8 @@
   --k-panel: rgb(29 32 35 / 96%);
   --k-scene-veil: rgb(18 20 22 / 70%);
   --k-badge-veil: rgb(18 20 22 / 75%);
+  /* A tag on a gold button, such as the energy a start takes. */
+  --k-on-gold-veil: rgb(21 23 26 / 14%);
   --k-night-veil: rgb(18 13 13 / 75%);
   --k-gold-line: rgb(201 162 74 / 50%);
   --k-gold-line-mid: rgb(201 162 74 / 45%);

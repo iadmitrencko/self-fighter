@@ -163,12 +163,13 @@ function exercisesOf(attempt: Attempt): Readonly<Record<string, ExerciseTotal>> 
   }, {});
 }
 
-// The sets of a battle done, with their exercise: in a battle won or left in the middle alike.
+// The sets of a battle done, with their exercise: in a battle won or left in the middle alike. A set
+// of a fight brings the repetitions the player did (§6.4), whatever the plan was.
 function setsDone(attempt: Attempt): readonly (readonly [exercise: string, reps: number])[] {
   switch (attempt.mode) {
     case 'fight':
       return attempt.result.exercises.flatMap(({ exercise, sets }) =>
-        sets.filter(({ done }) => done).map(({ target }) => [exercise.id, target] as const),
+        sets.flatMap(({ reps }) => (reps === null || reps === 0 ? [] : [[exercise.id, reps] as const])),
       );
     case 'campaign':
       return attempt.result.sets.filter(({ done }) => done).map(({ target }) => [attempt.config.exercise.id, target] as const);

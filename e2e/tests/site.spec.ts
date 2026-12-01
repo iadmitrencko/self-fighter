@@ -17,7 +17,7 @@ test('the landing explains the game and leads into it', async ({ page }) => {
   // §24.1: everything is made for the game, so a workout starts with the choice of a fight in it.
   await expect(page.getByRole('heading', { level: 1, name: 'Бій' })).toBeVisible();
   // §6: the hall offers a fight of the ready-made exercises at once.
-  await expect(page.getByRole('textbox', { name: 'Відтискання, раунд 1' })).toHaveValue('10');
+  await expect(page.getByRole('spinbutton', { name: 'Відтискання, раунд 1' })).toHaveValue('10');
   await expect(page.getByRole('button', { name: /^До бою/ })).toBeEnabled();
   await expectAccessible(page);
 });

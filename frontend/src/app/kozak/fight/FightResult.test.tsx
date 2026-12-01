@@ -1,7 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Attempt } from '../../../domain/history/attempt';
-import { fightConfig } from '../../../domain/testing/fixtures';
+import { createSession } from '../../../domain/engine/session';
+import { finalize } from '../../../domain/history/attempt';
+import { fightConfig, fightGame, playFight, pushUps, squats, testDeps } from '../../../domain/testing/fixtures';
+import { newId } from '../../../storage/ids';
 import { createApiStorage } from '../../../storage/api';
 import { createBrowserBuffer } from '../../../storage/buffer';
 import { createMemoryStorage } from '../../../storage/memory';
@@ -19,32 +22,80 @@ async function saved(...attempts: Attempt[]) {
   return storage;
 }
 
+// The tiles under the title: the rounds as a screen reader hears them, the repetitions and the glory.
+function tiles(): (string | null)[] {
+  return screen.getAllByRole('definition').map((value) => value.querySelector('.visually-hidden')?.textContent ?? value.textContent);
+}
+
 describe('the result of a fight', () => {
-  // §6, §24.3: every set done wins the fight and brings glory.
+  // §6.4, §24.3: every round won wins the fight and brings glory.
   it('tells a won fight with its glory and every set', async () => {
     const fight = gameFight('win', '2026-10-30T09:50:00.000Z', '2026-10-30T11:50:00.000Z');
     renderKozak(`/fight/result/${fight.id}`, { storage: await saved(fight) });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій виграно' })).toBeTruthy();
-    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['6 з 6', '82 з 82', '+1']);
+    expect(screen.getByText('Виграних раундів більше, ніж програних.')).toBeTruthy();
+    expect(tiles()).toEqual(['виграно 3, програно 0', '82 з 82', '+1']);
     const grid = within(screen.getByRole('region', { name: 'Підходи бою' }));
-    expect(grid.getAllByText(/виконано$/).map((label) => label.textContent)).toEqual([
-      'Раунд 1, виконано',
-      'Раунд 2, виконано',
-      'Раунд 3, виконано',
-      'Раунд 1, виконано',
-      'Раунд 2, виконано',
-      'Раунд 3, виконано',
+    expect(grid.getAllByText(/^Раунд \d: \d+ з \d+/).map((label) => label.textContent)).toEqual([
+      'Раунд 1: 10 з 10, за планом',
+      'Раунд 2: 12 з 12, за планом',
+      'Раунд 3: 10 з 10, за планом',
+      'Раунд 1: 15 з 15, за планом',
+      'Раунд 2: 15 з 15, за планом',
+      'Раунд 3: 20 з 20, за планом',
+    ]);
+    expect(grid.getAllByText(/^Раунд \d: (перемога|поразка)$/).map((label) => label.textContent)).toEqual([
+      'Раунд 1: перемога',
+      'Раунд 2: перемога',
+      'Раунд 3: перемога',
     ]);
   });
 
+  // §12.4: a retreat loses the fight whatever its score, and the sets after it stay undone: the last
+  // round, push-ups done and squats left, is a draw.
   it('tells a lost fight and the set left undone', async () => {
     const fight = gameFight('loss', '2026-10-30T09:50:00.000Z', '2026-10-30T11:50:00.000Z');
     renderKozak(`/fight/result/${fight.id}`, { storage: await saved(fight) });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій програно' })).toBeTruthy();
-    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['5 з 6', '62 з 82', '0']);
-    expect(within(screen.getByRole('region', { name: 'Підходи бою' })).getByText('Раунд 3, не виконано')).toBeTruthy();
+    expect(screen.getByText(/^Бій покинуто посередині, тож це поразка/)).toBeTruthy();
+    expect(tiles()).toEqual(['виграно 2, програно 0, 1 нічия', '62 з 82', '0']);
+    const grid = within(screen.getByRole('region', { name: 'Підходи бою' }));
+    expect(grid.getByText('Раунд 3: не виконано')).toBeTruthy();
+    expect(grid.getByText('Раунд 3: нічия')).toBeTruthy();
+  });
+
+  // §6.4: as many rounds won as lost; a set short of its plan loses its round.
+  it('tells a drawn fight', async () => {
+    const fight = gameFight('draw', '2026-10-30T09:50:00.000Z', '2026-10-30T11:50:00.000Z');
+    renderKozak(`/fight/result/${fight.id}`, { storage: await saved(fight) });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Сили рівні' })).toBeTruthy();
+    expect(screen.getByText('Нічия', { selector: 'p' })).toBeTruthy();
+    expect(tiles()).toEqual(['виграно 1, програно 1', '50 з 52', '0']);
+    expect(screen.getByText('Слава приходить лише з перемогою.')).toBeTruthy();
+    const grid = within(screen.getByRole('region', { name: 'Підходи бою' }));
+    expect(grid.getByText('Раунд 2: 11 з 12, менше плану')).toBeTruthy();
+    expect(grid.getAllByText(/^Раунд \d: (перемога|нічия|поразка)$/).map((label) => label.textContent)).toEqual([
+      'Раунд 1: перемога',
+      'Раунд 2: поразка',
+    ]);
+  });
+
+  // §6.4: a drawn round counts for neither side, and the score names it apart.
+  it('tells a round drawn exercise by exercise', async () => {
+    const config = fightConfig({ exercises: [{ ...pushUps, sets: [5, 5] }, { ...squats, sets: [10, 10] }] });
+    const session = playFight(createSession(config, testDeps({ newId: () => newId(Date.parse('2026-10-30T09:50:00.000Z')) })), ({ round, exercise }) =>
+      round === 0 ? (exercise.id === 'push-ups' ? 6 : 10) : exercise.id === 'push-ups' ? 6 : 9,
+    );
+    const fight = { ...finalize(session, new Date('2026-10-30T09:50:00.000Z')), game: fightGame('2026-10-30T11:50:00.000Z') };
+    renderKozak(`/fight/result/${fight.id}`, { storage: await saved(fight) });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій виграно' })).toBeTruthy();
+    expect(tiles()).toEqual(['виграно 1, програно 0, 1 нічия', '31 з 30', '+1']);
+    expect(screen.getByText('1 нічия')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Підходи бою' })).getByText('Раунд 2: нічия')).toBeTruthy();
   });
 
   // §13.4: the same fight again, as a new attempt; the old one stays as it was.

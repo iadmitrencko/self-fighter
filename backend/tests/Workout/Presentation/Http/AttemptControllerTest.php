@@ -117,14 +117,18 @@ final class AttemptControllerTest extends ApiTestCase
         // field of their ready-made challenges.
         yield 'mode of the old site' => [[...$fight, 'mode' => 'ladder']];
         yield 'field of a ready-made challenge' => [[...$fight, 'challenge' => null]];
-        yield 'unknown format version' => [[...$fight, 'schemaVersion' => 7]];
-        yield 'previous format version' => [[...$fight, 'schemaVersion' => 5]];
+        yield 'unknown format version' => [[...$fight, 'schemaVersion' => 8]];
+        yield 'previous format version' => [[...$fight, 'schemaVersion' => 6]];
         yield 'fight without a game' => [array_diff_key($fight, ['game' => true])];
         yield 'fight outside the game' => [[...$fight, 'game' => null]];
         yield 'fight that took the energy of the journey' => [[...$fight, 'game' => Documents::game('campaign')]];
         yield 'game without the time its energy is full' => [[...$fight, 'game' => ['pool' => 'fight']]];
-        // §6: a fight put together freely is won or lost.
-        yield 'fight with a draw' => [[...$fight, 'result' => [...$fight['result'], 'outcome' => 'draw']]];
+        // §6.4: a set of a fight keeps the repetitions done, which version 6 only marked done.
+        $sets = static fn (array $sets): array => [...$fight, 'result' => ['exercises' => [['exercise' => ['id' => 'squats', 'name' => 'Присідання'], 'sets' => $sets]], 'outcome' => 'win']];
+        yield 'fight set marked done' => [$sets([['target' => 10, 'done' => true]])];
+        yield 'fight set without its repetitions' => [$sets([['target' => 10]])];
+        yield 'fight set of fewer repetitions than none' => [$sets([['target' => 10, 'reps' => -1]])];
+        yield 'fight set of too many repetitions' => [$sets([['target' => 10, 'reps' => 1000]])];
         yield 'fight with a set of nothing' => [$exercises([['id' => 'squats', 'name' => 'Присідання', 'sets' => [0]]])];
         yield 'fight with too many repetitions' => [$exercises([['id' => 'squats', 'name' => 'Присідання', 'sets' => [1000]]])];
         yield 'fight of eleven rounds' => [$exercises([['id' => 'squats', 'name' => 'Присідання', 'sets' => array_fill(0, 11, 5)]])];
@@ -309,7 +313,7 @@ final class AttemptControllerTest extends ApiTestCase
             Documents::fight('win', '2026-11-02T10:40:00.000Z', '2026-11-02T15:00:00.000Z', [
                 'config' => ['mode' => 'fight', 'exercises' => [[...$crunches, 'sets' => [30, 40]]]],
                 'result' => [
-                    'exercises' => [['exercise' => $crunches, 'sets' => [['target' => 30, 'done' => true], ['target' => 40, 'done' => true]]]],
+                    'exercises' => [['exercise' => $crunches, 'sets' => [['target' => 30, 'reps' => 30], ['target' => 40, 'reps' => 40]]]],
                     'outcome' => 'win',
                 ],
             ]),
@@ -339,6 +343,45 @@ final class AttemptControllerTest extends ApiTestCase
             'push-ups' => ['best' => 15, 'total' => 42],
             'squats' => ['best' => 25, 'total' => 40],
         ], $this->responseData()['exercises'] ?? null);
+    }
+
+    // §6.4: a fight brings the repetitions the player did, more or fewer than planned, and may end in a draw.
+    public function testGameRecordCountsTheRepetitionsDoneInAFight(): void
+    {
+        $this->signUp();
+        $crunches = ['id' => '0195f2a4-6b1e-7c3d-8e9f-0a1b2c3d4e5f', 'name' => 'Скручування'];
+        $attempts = [
+            // Push-ups 10 and 11 of 10 and 12, squats 15 and 19 of 15 and 20.
+            Documents::fight('draw', '2026-11-02T10:30:00.000Z', '2026-11-02T13:00:00.000Z'),
+            // Five crunches more than planned, then none at all: as many rounds won as lost.
+            Documents::fight('draw', '2026-11-02T10:40:00.000Z', '2026-11-02T15:00:00.000Z', [
+                'config' => ['mode' => 'fight', 'exercises' => [[...$crunches, 'sets' => [30, 40]]]],
+                'result' => [
+                    'exercises' => [['exercise' => $crunches, 'sets' => [['target' => 30, 'reps' => 35], ['target' => 40, 'reps' => 0]]]],
+                    'outcome' => 'draw',
+                ],
+            ]),
+        ];
+
+        foreach ($attempts as $attempt) {
+            $this->send('PUT', '/api/v1/attempts/'.$attempt['id'], $attempt);
+            self::assertResponseStatusCodeSame(201);
+
+            $this->send('GET', '/api/v1/attempts/'.$attempt['id']);
+            self::assertEquals($attempt, $this->responseData());
+        }
+
+        $this->send('GET', '/api/v1/game');
+        self::assertSame(['wins' => 0, 'draws' => 2, 'losses' => 0], $this->responseData()['fights'] ?? null);
+        self::assertSame([
+            $crunches['id'] => ['best' => 35, 'total' => 35],
+            'push-ups' => ['best' => 11, 'total' => 21],
+            'squats' => ['best' => 19, 'total' => 34],
+        ], $this->responseData()['exercises'] ?? null);
+        self::assertSame(['2026-11-02' => [$crunches['id'] => 35, 'push-ups' => 21, 'squats' => 34]], $this->responseData()['week'] ?? null);
+
+        $this->send('GET', '/api/v1/stats?outcome=draw');
+        self::assertSame(['total' => 2, 'wins' => 0, 'draws' => 2, 'losses' => 0], $this->responseData());
     }
 
     /**

@@ -10,17 +10,18 @@ test('one history keeps every fight, a fight left in the middle as lost', async 
 
   await page.goto('/game/history');
   const stats = page.getByRole('region', { name: 'Загальна статистика' });
-  await expect(stats.locator('.k-tally__total')).toHaveText('2 тренування');
+  await expect(stats.locator('.k-tally__total')).toHaveText('2 бої');
   await expect(stats.getByRole('definition')).toHaveText(['1', '0', '1']);
   const attempts = page.getByRole('main').getByRole('listitem');
   await expect(attempts).toHaveCount(2);
-  await expect(attempts.first()).toContainText('Бій · 3 раунди · 2 вправи · 0 з 6 підходів');
+  // §6.4: the fight left at once loses all three of its rounds.
+  await expect(attempts.first()).toContainText('Бій · 2 вправи · раунди 0 : 3');
   await expectAccessible(page);
 
   await page.getByRole('radio', { name: 'Бій' }).check();
   await expect(attempts).toHaveCount(2);
   await page.getByRole('radio', { name: 'Похід' }).check();
-  await expect(page.getByText('За цим фільтром тренувань немає.')).toBeVisible();
+  await expect(page.getByText('За цим фільтром боїв немає.')).toBeVisible();
   await expect.poll(() => savedAttempts(page)).toBe(2);
 });
 
@@ -39,6 +40,6 @@ test('an account finds its history in every tab, and nobody else does', async ({
   await stranger.goto('/game/history');
   await expect(stranger.getByRole('heading', { level: 1, name: 'Увійди, щоб грати' })).toBeVisible();
   await signIn(stranger);
-  await expect(stranger.getByText('Історія ще порожня. Тут з’являться завершені бої й рівні походу.')).toBeVisible();
+  await expect(stranger.getByText('Історія ще порожня. Тут з’являться завершені бої.')).toBeVisible();
   await otherBrowser.close();
 });

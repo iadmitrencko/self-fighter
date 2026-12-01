@@ -83,7 +83,7 @@ final class AttemptTest extends TestCase
         yield 'outcome' => [['result' => []]];
         yield 'start time' => [['startedAt' => 'this morning']];
         yield 'finish time' => [['finishedAt' => '2026-02-30T10:00:00.000Z']];
-        yield 'format version' => [['schemaVersion' => '6']];
+        yield 'format version' => [['schemaVersion' => '7']];
         // Every attempt is a battle of the game and names the energy it took (§24.4).
         yield 'game' => [['game' => null]];
         yield 'pool of the game' => [['game' => ['pool' => 'arena', 'energyFullAt' => '2026-11-02T12:00:00.000Z']]];

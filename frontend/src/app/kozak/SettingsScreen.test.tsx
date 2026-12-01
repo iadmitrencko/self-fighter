@@ -131,7 +131,7 @@ describe('signing out in the settings', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Вийти' }));
     const dialog = screen.getByRole('dialog', { name: 'Вийти з облікового запису?' });
-    expect(within(dialog).getByText(/^2 тренування ще не надіслано/)).toBeTruthy();
+    expect(within(dialog).getByText('2 бої ще не надіслано на сервер. Вони зачекають у цьому браузері й надішлються, коли ти знову ввійдеш тут.')).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Скасувати' }));
 
     expect(await storage.account.current()).not.toBeNull();

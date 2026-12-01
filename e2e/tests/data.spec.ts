@@ -40,5 +40,5 @@ test('an account deletes the data', async ({ page }) => {
   // The same Google account starts anew.
   await signIn(page, account);
   await page.goto('/game/history');
-  await expect(page.getByText('Історія ще порожня. Тут з’являться завершені бої й рівні походу.')).toBeVisible();
+  await expect(page.getByText('Історія ще порожня. Тут з’являться завершені бої.')).toBeVisible();
 });

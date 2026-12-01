@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "A finished attempt, format version 6",
-  "description": "The structure and limits of an attempt: a fight of the game, a level of its journey or a battle of the duel with the King of robbers. The server also checks the energy of a battle by backend/schema/energy.json (§24.4); the other rules of the game stay in frontend/src/domain. Version 6 leaves the old modes of the site and their ready-made challenges behind, and the API accepts this version only. Section 3.7 of the plan.",
+  "title": "A finished attempt, format version 7",
+  "description": "The structure and limits of an attempt: a fight of the game, a level of its journey or a battle of the duel with the King of robbers. The server also checks the energy of a battle by backend/schema/energy.json (§24.4); the other rules of the game stay in frontend/src/domain. Version 7 keeps the repetitions the player did in every set of a fight instead of whether the set was done, so a fight may end in a draw (§6.4). The API accepts this version only. Section 3.7 of the plan.",
   "oneOf": [
     { "$ref": "#/definitions/fightAttempt" },
     { "$ref": "#/definitions/campaignAttempt" },
@@ -14,7 +14,7 @@
       "additionalProperties": false,
       "required": ["schemaVersion", "id", "startedAt", "finishedAt", "durationMs", "game", "mode", "config", "result"],
       "properties": {
-        "schemaVersion": { "const": 6 },
+        "schemaVersion": { "const": 7 },
         "id": { "$ref": "#/definitions/attemptId" },
         "startedAt": { "$ref": "#/definitions/instant" },
         "finishedAt": { "$ref": "#/definitions/instant" },
@@ -31,7 +31,7 @@
       "additionalProperties": false,
       "required": ["schemaVersion", "id", "startedAt", "finishedAt", "durationMs", "game", "mode", "config", "result"],
       "properties": {
-        "schemaVersion": { "const": 6 },
+        "schemaVersion": { "const": 7 },
         "id": { "$ref": "#/definitions/attemptId" },
         "startedAt": { "$ref": "#/definitions/instant" },
         "finishedAt": { "$ref": "#/definitions/instant" },
@@ -48,7 +48,7 @@
       "additionalProperties": false,
       "required": ["schemaVersion", "id", "startedAt", "finishedAt", "durationMs", "game", "mode", "config", "result"],
       "properties": {
-        "schemaVersion": { "const": 6 },
+        "schemaVersion": { "const": 7 },
         "id": { "$ref": "#/definitions/attemptId" },
         "startedAt": { "$ref": "#/definitions/instant" },
         "finishedAt": { "$ref": "#/definitions/instant" },
@@ -107,7 +107,7 @@
     },
 
     "fightGridResult": {
-      "description": "Every set of a fight, done or not. The fight is won when every set is done (§6).",
+      "description": "Every set of a fight with the repetitions done. A round is won when each of its sets has the repetitions planned or more, and the fight goes to the side with more rounds: as many won as lost is a draw, and a retreat loses it (§6.4).",
       "type": "object",
       "additionalProperties": false,
       "required": ["exercises", "outcome"],
@@ -131,16 +131,16 @@
             }
           }
         },
-        "outcome": { "$ref": "#/definitions/decisiveOutcome" }
+        "outcome": { "$ref": "#/definitions/outcome" }
       }
     },
     "fightSetResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["target", "done"],
+      "required": ["target", "reps"],
       "properties": {
         "target": { "$ref": "#/definitions/fightReps" },
-        "done": { "type": "boolean" }
+        "reps": { "$ref": "#/definitions/doneReps" }
       }
     },
     "campaignResult": {
@@ -272,6 +272,13 @@
     "duration": { "type": "integer", "minimum": 0, "maximum": 31536000000 },
     "setReps": { "type": "integer", "minimum": 1, "maximum": 100 },
     "fightReps": { "type": "integer", "minimum": 1, "maximum": 999 },
+    "doneReps": {
+      "description": "The repetitions the player did in a set of a fight, more or fewer than planned, or null when the player retreated before the set came (§6.4).",
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 999
+    },
+    "outcome": { "enum": ["win", "draw", "loss"] },
     "decisiveOutcome": { "enum": ["win", "loss"] }
   }
 }

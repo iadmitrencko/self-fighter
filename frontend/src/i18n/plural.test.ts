@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatDuration } from './format';
-import { counts } from './uk';
+import { accountTexts, counts } from './uk';
 
 describe('plural forms', () => {
   it.each([
@@ -15,7 +15,23 @@ describe('plural forms', () => {
   });
 
   it('agrees the rest of the words with numbers as well', () => {
-    expect([counts.exercises(3), counts.exercises(5), counts.workouts(1)]).toEqual(['3 вправи', '5 вправ', '1 тренування']);
+    expect([counts.exercises(3), counts.exercises(5), counts.fights(1), counts.fights(3), counts.fights(5)]).toEqual([
+      '3 вправи',
+      '5 вправ',
+      '1 бій',
+      '3 бої',
+      '5 боїв',
+    ]);
+  });
+
+  // One fight waits as «він», more of them as «вони», «21 бій» too.
+  it('agrees the fights that wait to be sent with their number', () => {
+    expect(accountTexts.signOutUnsent(1)).toBe(
+      '1 бій ще не надіслано на сервер. Він зачекає в цьому браузері й надішлеться, коли ти знову ввійдеш тут.',
+    );
+    expect(accountTexts.signOutUnsent(21)).toBe(
+      '21 бій ще не надіслано на сервер. Вони зачекають у цьому браузері й надішлються, коли ти знову ввійдеш тут.',
+    );
   });
 });
 

@@ -1,6 +1,6 @@
 import type { ExerciseErrorCode } from '../domain/catalog/exercise';
 import { EXERCISE_DESCRIPTION_MAX, EXERCISE_NAME_MAX } from '../domain/config/limits';
-import type { Outcome } from '../domain/results/results';
+import type { Outcome, RoundScore } from '../domain/results/results';
 import type { StorageErrorCode } from '../storage/errors';
 import { plural } from './plural';
 
@@ -21,9 +21,9 @@ export const storageMessages: Record<StorageErrorCode, string> = {
   'exercise-name-taken': validationMessages['exercise-name-taken'],
 };
 
-// Shown while the browser refuses localStorage and keeps the workout in memory only.
+// Shown while the browser refuses localStorage and keeps the fight in memory only.
 export const memoryOnlyWarning =
-  'Браузер не дає зберегти тренування на цьому пристрої. Якщо оновити сторінку, незавершена спроба зникне.';
+  'Браузер не дає зберегти бій на цьому пристрої. Якщо оновити сторінку, незавершений бій зникне.';
 
 // Results are told by a symbol and a word, never by color alone (§16.2).
 export const outcomeTexts: Record<Outcome, { symbol: string; name: string; plural: string }> = {
@@ -35,7 +35,7 @@ export const outcomeTexts: Record<Outcome, { symbol: string; name: string; plura
 export const counts = {
   rounds: (n: number) => plural(n, { one: '{n} раунд', few: '{n} раунди', many: '{n} раундів' }),
   exercises: (n: number) => plural(n, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' }),
-  workouts: (n: number) => plural(n, { one: '{n} тренування', few: '{n} тренування', many: '{n} тренувань' }),
+  fights: (n: number) => plural(n, { one: '{n} бій', few: '{n} бої', many: '{n} боїв' }),
 };
 
 // A short message that floats over the screen and goes away by itself (app/toast.ts).
@@ -67,7 +67,7 @@ export const exerciseFormTexts = {
   changeLabel: (name: string) => `Змінити вправу ${name}`,
   delete: 'Видалити',
   deleteLabel: (name: string) => `Видалити вправу ${name}`,
-  deleteQuestion: (name: string) => `Видалити вправу «${name}»? Збережені тренування не зміняться.`,
+  deleteQuestion: (name: string) => `Видалити вправу «${name}»? Збережені бої не зміняться.`,
   close: 'Закрити',
 };
 
@@ -85,10 +85,13 @@ export const historyTexts = {
   modeFilter: 'Режим',
   outcomeFilter: 'Результат',
   all: 'Усі',
-  // Non-breaking spaces keep «9 з 9» on one line.
-  setsDetails: (rounds: number, exercises: number, done: number, total: number) =>
-    `${counts.rounds(rounds)} · ${counts.exercises(exercises)} · ${done}\u00a0з\u00a0${total} підходів`,
-  emptyFiltered: 'За цим фільтром тренувань немає.',
+  // §6.4: a fight by its rounds won and lost, «раунди 2 : 1», and the drawn ones, «1 нічия»;
+  // non-breaking spaces keep the score on one line.
+  fightDetails: (exercises: number, { won, drawn, lost }: RoundScore) =>
+    `${counts.exercises(exercises)} · раунди\u00a0${won}\u00a0:\u00a0${lost}${
+      drawn > 0 ? `, ${plural(drawn, { one: '{n}\u00a0нічия', few: '{n}\u00a0нічиї', many: '{n}\u00a0нічиїх' })}` : ''
+    }`,
+  emptyFiltered: 'За цим фільтром боїв немає.',
   more: 'Показати ще',
   note: 'Історія відкривається на будь-якому пристрої після входу через Google.',
 };
@@ -118,8 +121,11 @@ export const accountTexts = {
   accountTitle: 'Обліковий запис Google',
   signOut: 'Вийти',
   signOutTitle: 'Вийти з облікового запису?',
+  // One fight waits as «він», more of them as «вони», «21 бій» too.
   signOutUnsent: (count: number) =>
-    `${counts.workouts(count)} ще не надіслано на сервер. Вони зачекають у цьому браузері й надішлються, коли ти знову ввійдеш тут.`,
+    `${counts.fights(count)} ще не надіслано на сервер. ${
+      count === 1 ? 'Він зачекає в цьому браузері й надішлеться' : 'Вони зачекають у цьому браузері й надішлються'
+    }, коли ти знову ввійдеш тут.`,
   signedOut: 'Вихід виконано: дані облікового запису в цьому браузері більше не видно.',
   deleteTitle: 'Видалити дані',
   deleteText: 'Історія, власні вправи, налаштування й сам обліковий запис зникнуть назавжди.',

@@ -2,12 +2,20 @@ import fc from 'fast-check';
 import type { ExerciseRef } from '../catalog/exercise';
 import { EXERCISES_MAX, ROUNDS_MAX, SET_REPS_MAX, SET_REPS_MIN } from '../config/limits';
 import type { FightConfig } from '../config/types';
-import { createSession, nextStageIndex, type GameMark, type Session, type SessionDeps } from '../engine/session';
+import {
+  createSession,
+  nextStageIndex,
+  type FightSession,
+  type FightStage,
+  type GameMark,
+  type Session,
+  type SessionDeps,
+} from '../engine/session';
 import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt } from '../history/attempt';
 import { completeSet, levelConfig, retreat } from '../kozak/battle';
 import { DUEL, duelConfig, duelProgress, type DuelDone } from '../kozak/duel';
 import { findLevel, SICH } from '../kozak/journey';
-import type { BattleOutcome } from '../results/results';
+import type { BattleOutcome, Outcome } from '../results/results';
 
 export const pushUps: ExerciseRef = { id: 'push-ups', name: 'Відтискання' };
 export const squats: ExerciseRef = { id: 'squats', name: 'Присідання' };
@@ -57,6 +65,43 @@ export function play<TSession extends Session>(session: TSession, retreatAt: num
   return current;
 }
 
+/**
+ * §6.4: does every set of a fight with the repetitions `reps` gives it, those planned unless it says
+ * otherwise, or retreats when the set `retreatAt` comes.
+ */
+export function playFight(
+  session: FightSession,
+  reps: (stage: FightStage) => number = ({ target }) => target,
+  retreatAt: number | null = null,
+): FightSession {
+  let current = session;
+
+  for (let step = 0; step < session.stages.length; step += 1) {
+    const index = nextStageIndex(current);
+    const stage = index === null ? undefined : current.stages[index];
+
+    if (index === null || stage === undefined) {
+      break;
+    }
+    current = index === retreatAt ? retreat(current) : completeSet(current, reps(stage));
+  }
+
+  return current;
+}
+
+/**
+ * §6.4: the repetitions that end a fight as asked. Every set as planned wins it; a draw wins the first
+ * half of its rounds and falls one repetition short in every set of the second half, so it loses those
+ * rounds, and its rounds must be even.
+ */
+export function repsFor(outcome: Exclude<Outcome, 'loss'>, rounds: number): (stage: FightStage) => number {
+  if (outcome === 'draw' && rounds % 2 !== 0) {
+    throw new Error(`A fight of ${rounds} rounds cannot end in a draw`);
+  }
+
+  return ({ round, target }) => (outcome === 'draw' && round >= rounds / 2 ? target - 1 : target);
+}
+
 // §6: push-ups and squats in three rounds.
 export function fightConfig(overrides: Partial<FightConfig> = {}): FightConfig {
   return {
@@ -86,10 +131,26 @@ export function fightGame(energyFullAt = '2026-10-30T12:00:00.000Z'): GameMark {
   return { pool: 'fight', energyFullAt };
 }
 
-// §6: a fight of the game, every set done, or left before its last set.
-export function fightAttempt(outcome: BattleOutcome, game: GameMark = fightGame()): FightAttempt {
-  const session = createSession(fightConfig(), testDeps());
-  const played = play(session, outcome === 'win' ? null : session.stages.length - 1);
+// §6: push-ups and squats in two rounds: an even fight may end in a draw (§6.4).
+export function evenFightConfig(): FightConfig {
+  return fightConfig({
+    exercises: [
+      { ...pushUps, sets: [10, 12] },
+      { ...squats, sets: [15, 15] },
+    ],
+  });
+}
+
+/**
+ * §6: a fight of the game: every set as planned, left before its last set, or drawn as `repsFor`
+ * draws it in two rounds.
+ */
+export function fightAttempt(outcome: Outcome, game: GameMark = fightGame()): FightAttempt {
+  const session = createSession(outcome === 'draw' ? evenFightConfig() : fightConfig(), testDeps());
+  const played =
+    outcome === 'loss'
+      ? playFight(session, undefined, session.stages.length - 1)
+      : playFight(session, repsFor(outcome, outcome === 'draw' ? 2 : 3));
 
   return { ...finalize(played, FINISHED_AT), game };
 }

@@ -62,7 +62,7 @@ export async function openSignedIn(page: Page, path: string, account = googleAcc
   return account;
 }
 
-// §6: says every set of the fight on the screen is done and ends it.
+// §6: does every set of the fight on the screen as planned and ends it.
 export async function finishSets(page: Page): Promise<void> {
   const battle = page.getByRole('dialog', { name: 'Бій' });
   const sets = Number(await battle.getByRole('progressbar', { name: 'Підходи' }).getAttribute('aria-valuemax'));
@@ -70,7 +70,7 @@ export async function finishSets(page: Page): Promise<void> {
   for (let set = 0; set < sets; set += 1) {
     await battle.getByRole('button', { name: 'Підхід виконано' }).click();
   }
-  await expect(battle.getByText('Усі підходи виконано')).toBeVisible();
+  await expect(battle.getByText('Бій завершено')).toBeVisible();
   await battle.getByRole('button', { name: 'Завершити бій' }).click();
 }
 

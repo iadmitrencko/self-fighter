@@ -3,6 +3,7 @@ import type { EnergyPool } from '../domain/kozak/energy';
 import type { CampaignId, LevelType } from '../domain/kozak/journey';
 import type { Status } from '../domain/kozak/progress';
 import type { Look, RankId } from '../domain/kozak/ranks';
+import type { Outcome, RoundScore } from '../domain/results/results';
 import { campaignNames } from './kozak-names';
 import { plural } from './plural';
 
@@ -88,6 +89,7 @@ export const gloryRewards = [
   ['Перемога в бою', '+1'],
   ['Рівень походу', '+2'],
   ['Бос етапу', '+5'],
+  ['Раунд фінальної битви', '+5'],
   ['Кампанію пройдено', '+10'],
   ['Похід пройдено', '+30'],
 ] as const;
@@ -117,7 +119,7 @@ export const cossackTexts = {
   physicalWeek: 'За 7 днів',
   physicalTotal: 'Усього повторень',
   // Before the first set done, one card instead of a table of zeros and an empty chart.
-  physicalEmpty: 'Після першого бою чи рівня походу тут з’являться рекорди й повторення кожної вправи, а графік покаже останні 7 днів.',
+  physicalEmpty: 'Після першого бою тут з’являться рекорди й повторення кожної вправи, а графік покаже останні 7 днів.',
   // §24.10: the repetitions of every day of the last seven, «840 повторень» over the chart.
   week: 'Останні 7 днів',
   // The exercises chosen in the table take the chart to themselves, and over it a pill with its name
@@ -127,7 +129,7 @@ export const cossackTexts = {
   weekDrop: (exercise: string) => `Прибрати вправу ${exercise} з графіка`,
   reps: (count: number) => plural(count, { one: 'повторення', few: 'повторення', many: 'повторень' }),
   dayReps: (count: number) => plural(count, { one: '{n} повторення', few: '{n} повторення', many: '{n} повторень' }),
-  weekEmpty: 'За ці дні повторень не було. Наступний бій чи рівень походу з’явиться тут.',
+  weekEmpty: 'За ці дні повторень не було. Наступний бій з’явиться тут.',
   weekNone: (exercises: number) => (exercises === 1 ? 'За ці дні цієї вправи не було.' : 'За ці дні цих вправ не було.'),
   customFailed: 'Не вдалося завантажити твої вправи, тут лише готові.',
 };
@@ -158,17 +160,18 @@ export const statusTexts = {
 // §14, §24.1: the one history of every attempt, a section of the game.
 export const gameHistoryTexts = {
   title: 'Історія',
-  lead: 'Усі завершені бої, рівні походу й бої з Королем розбійників.',
-  // The word after the number of attempts: «12 тренувань».
-  total: (count: number) => plural(count, { one: 'тренування', few: 'тренування', many: 'тренувань' }),
+  // A level of the journey and a battle of the duel are fights the game has planned, so «бої» says it all.
+  lead: 'Усі завершені бої.',
+  // The word after the number of attempts: «12 боїв».
+  total: (count: number) => plural(count, { one: 'бій', few: 'бої', many: 'боїв' }),
   // Where an attempt comes from: a fight of the game, a level of the journey or a battle of the duel (§24.1).
   kinds: { fight: 'Бій', journey: 'Похід', duel: 'Фінальна битва' },
   journey: 'Похід',
   // Non-breaking spaces keep «етап 1» and «3 з 4» on one line.
   level: (campaign: string, stage: number, done: number, total: number) =>
     `${campaign} · етап\u00a0${stage} · ${done}\u00a0з\u00a0${total} підходів`,
-  round: (number: number, done: number, total: number) => `Король розбійників · раунд\u00a0${number} · ${done}\u00a0з\u00a0${total} підходів`,
-  empty: 'Історія ще порожня. Тут з’являться завершені бої й рівні походу.',
+  round: (number: number, done: number, total: number) => `раунд\u00a0${number} · ${done}\u00a0з\u00a0${total} підходів`,
+  empty: 'Історія ще порожня. Тут з’являться завершені бої.',
   toFight: 'До бою',
   toJourney: 'У похід',
 };
@@ -203,6 +206,9 @@ export const energyStatus = {
   next: (time: string) => `+1 через ${time}`,
   empty: (time: string) => `Енергії немає. Наступна одиниця через ${time}.`,
   soon: 'менше хвилини',
+  // §24.4: what a start takes, next to its bolt: «⚡ −1»; a screen reader hears the word.
+  cost: '−1',
+  costSpoken: '−1 енергія',
 };
 
 // How long until the next unit: «1 год 5 хв», «35 хв», «менше хвилини».
@@ -220,25 +226,27 @@ export function formatWait(ms: number): string {
 
 // §6, resesign/Main.dc.html: the fight as the player puts it together, exercises by rounds.
 export const fightHallTexts = {
-  eyebrow: 'Бій',
   title: 'Бій',
-  lead: 'Склади свій бій: вправи ліворуч, раунди праворуч. Виконай кожну клітинку — і перемога твоя.',
+  lead: 'Склади бій і вигравай раунд за раундом.',
   grid: 'Сітка бою',
   exercise: 'Вправа',
   // «Р» for «раунд» in the head of a column; a screen reader hears the whole word.
   round: (round: number) => `Р${round}`,
   roundName: (round: number) => `Раунд ${round}`,
-  reps: 'повт.',
+  // The number of rounds in the corner of the grid: «Раунди − 3 +».
+  roundsLabel: 'Раунди',
+  addRound: 'Додати раунд',
+  removeRound: 'Прибрати останній раунд',
   cell: (exercise: string, round: number) => `${exercise}, раунд ${round}`,
   less: (exercise: string, round: number) => `Менше: ${exercise}, раунд ${round}`,
   more: (exercise: string, round: number) => `Більше: ${exercise}, раунд ${round}`,
-  addRound: 'Додати раунд',
-  removeRound: (round: number) => `Прибрати раунд ${round}`,
   addExercise: 'Додати вправу',
   removeExercise: (exercise: string) => `Прибрати вправу ${exercise}`,
   exerciseTotal: (exercise: string) => `Разом ${exercise}`,
   roundTotal: (round: number) => `Разом за раунд ${round}`,
-  hint: 'Порада: натисни «+» / «−» у клітинці, щоб змінити кількість повторів. Справа — сума по вправі, знизу — по раунду.',
+  roundsTotal: 'Разом',
+  grandTotal: 'Разом за бій',
+  hint: 'Натисни число, щоб змінити повтори.',
   customFailed: 'Не вдалося завантажити твої вправи, доступні лише готові.',
   pickTitle: 'Додати вправу',
   pickNone: 'Усі вправи каталогу вже в бою. Додай власну.',
@@ -248,18 +256,22 @@ export const fightHallTexts = {
   exercises: (count: number) => plural(count, { one: 'вправа', few: 'вправи', many: 'вправ' }),
   rounds: (count: number) => plural(count, { one: 'раунд', few: 'раунди', many: 'раундів' }),
   repsTotal: (count: number) => plural(count, { one: 'повтор', few: 'повтори', many: 'повторів' }),
+  // §6.4: a set is won by the plan, a round by its sets and the fight by its rounds: «Підхід твій,
+  // коли зроблено не менше плану. Раунд твій, коли твоїх підходів у ньому більше, а порівну — нічия.»
+  setWon: 'Підхід твій',
+  setRule: ', коли зроблено не менше плану. ',
+  roundWon: 'Раунд твій',
+  roundRule: ', коли твоїх підходів у ньому більше, а порівну — нічия.',
   win: 'Перемога',
-  winRule: (cells: number) =>
-    cells === 1
-      ? 'Виконано єдину клітинку.'
-      : plural(cells, { one: 'Виконано всі {n} клітинку.', few: 'Виконано всі {n} клітинки.', many: 'Виконано всі {n} клітинок.' }),
+  winRule: 'Більше виграних раундів.',
+  draw: 'Нічия',
+  drawRule: 'Рахунок рівний.',
   loss: 'Поразка',
-  lossRule: 'Хоч одна клітинка не виконана.',
+  lossRule: 'Більше програних або відступ.',
   reward: 'Нагорода',
-  rewardRule: '+1 слава козаку',
+  rewardRule: '+1 слава за перемогу',
   empty: 'Додай хоча б одну вправу.',
   start: 'До бою',
-  cost: '· −1 енергія',
   noEnergy: 'Енергія боїв вичерпалася',
   resumeTitle: 'Незавершений бій',
   resumeProgress: (done: number, total: number) => `Виконано ${done} з ${total} підходів`,
@@ -268,37 +280,50 @@ export const fightHallTexts = {
   busy: 'У тебе є незавершений бій. Продовж його або відступи, а тоді починай новий.',
 };
 
+// §6.4: the drawn rounds of a fight: «1 нічия», «2 нічиї», «5 нічиїх».
+const drawnRounds = (drawn: number) => plural(drawn, { one: '{n} нічия', few: '{n} нічиї', many: '{n} нічиїх' });
+
 // The fight itself, set by set, on the screen of a battle (§6).
 export const fightBattleTexts = {
   title: 'Бій',
   subtitle: (exercises: number, rounds: number) =>
     `${plural(exercises, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' })} · ${plural(rounds, { one: '{n} раунд', few: '{n} раунди', many: '{n} раундів' })}`,
   round: 'Раунд',
+  // §6.4: the rounds won and lost so far, «2 : 1», and the drawn ones beside them, «1 нічия»; a
+  // screen reader hears words.
+  score: 'Рахунок раундів',
+  scoreValue: ({ won, lost }: RoundScore) => `${won} : ${lost}`,
+  scoreDrawn: drawnRounds,
+  scoreSpoken: ({ won, drawn, lost }: RoundScore) => `виграно ${won}, програно ${lost}${drawn > 0 ? `, ${drawnRounds(drawn)}` : ''}`,
+  rest: 'Відпочивай скільки потрібно. Якщо повторів вийшло більше чи менше, зміни число.',
+  finished: 'Бій завершено',
   retreatText: 'Підходи, що лишилися, не буде виконано, а витрачена енергія не повернеться. У рахунку козака це поразка.',
 };
 
-// How a fight ended (§6, §24.3).
+// How a fight ended (§6.4, §24.3).
 export const fightResultTexts = {
-  winBadge: 'Перемога',
-  winTitle: 'Бій виграно',
-  winText: 'Усі підходи виконано.',
-  lossBadge: 'Поразка',
-  lossTitle: 'Бій програно',
-  lossText: 'Не всі підходи виконано. Енергія відновиться, і можна спробувати знову.',
-  sets: 'Підходів',
+  title: { win: 'Бій виграно', draw: 'Сили рівні', loss: 'Бій програно' } satisfies Record<Outcome, string>,
+  text: {
+    win: 'Виграних раундів більше, ніж програних.',
+    draw: 'Виграних і програних раундів порівну.',
+    loss: 'Програних раундів більше. Енергія відновиться, і можна спробувати знову.',
+  } satisfies Record<Outcome, string>,
+  retreat: 'Бій покинуто посередині, тож це поразка. Енергія відновиться, і можна спробувати знову.',
+  rounds: 'Раунди',
   reps: 'Повторень',
   glory: 'Слава',
-  setsOf: (done: number, total: number) => `${done} з ${total}`,
+  repsOf: (done: number, planned: number) => `${done} з ${planned}`,
   grid: 'Підходи бою',
-  done: 'виконано',
-  notDone: 'не виконано',
+  // A cell of the grid: the repetitions done over those planned, «12/10»; a screen reader hears words.
+  setSpoken: (round: number, reps: number | null, target: number) =>
+    reps === null ? `Раунд ${round}: не виконано` : `Раунд ${round}: ${reps} з ${target}, ${reps >= target ? 'за планом' : 'менше плану'}`,
+  roundOutcome: (round: number, outcome: Outcome) => `Раунд ${round}: ${{ win: 'перемога', draw: 'нічия', loss: 'поразка' }[outcome]}`,
+  roundsCaption: 'Раунд',
   gloryNote: 'Перемога в бою додає козакові славу.',
   noGlory: 'Слава приходить лише з перемогою.',
   repeat: 'Повторити',
-  repeatCost: '· −1 енергія',
   newFight: 'Новий бій',
   history: 'Історія',
-  // An attempt of a mode the site had before §6: the history keeps it as it was.
 };
 
 export const journeyTexts = {
@@ -453,8 +478,14 @@ export const battleTexts = {
   doReps: 'Виконай повторень',
   rest: 'Відпочивай між підходами стільки, скільки потрібно. Почни наступний, коли відновиш сили.',
   setDone: 'Підхід виконано',
+  // §6.4: the repetitions done in a set of a fight, the planned ones until the player changes them.
+  less: 'Менше повторів',
+  more: 'Більше повторів',
+  repsField: (exercise: string) => `${exercise}: зроблено повторів`,
+  plan: (target: number, reps: number) =>
+    reps === target ? `План: ${target}` : `План: ${target} · на ${Math.abs(reps - target)} ${reps > target ? 'більше' : 'менше'}`,
   allDone: 'Усі підходи виконано',
-  allDoneReps: (total: number) => `${total} з ${total} повторень`,
+  allDoneReps: (done: number, total: number) => `${done} з ${total} повторень`,
   finish: 'Завершити бій',
   retreatTitle: 'Відступити з бою?',
   retreatText: 'Рівень не буде пройдено, а витрачена енергія не повернеться. У рахунку козака це поразка.',

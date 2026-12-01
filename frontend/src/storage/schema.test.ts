@@ -3,19 +3,22 @@ import { resolve } from 'node:path';
 import Ajv from 'ajv';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { EXERCISE_NAME_MAX, EXERCISES_MAX, ROUNDS_MAX, SET_REPS_MAX } from '../domain/config/limits';
+import { DONE_REPS_MAX, EXERCISE_NAME_MAX, EXERCISES_MAX, ROUNDS_MAX, SET_REPS_MAX } from '../domain/config/limits';
 import type { FightConfig } from '../domain/config/types';
-import { createSession } from '../domain/engine/session';
+import { createSession, type FightStage } from '../domain/engine/session';
 import { finalize } from '../domain/history/attempt';
 import { completeSet, enterBattle, levelConfig, retreat } from '../domain/kozak/battle';
 import { DUEL, duelConfig, duelProgress, roundSets } from '../domain/kozak/duel';
 import { allLevels, SICH } from '../domain/kozak/journey';
 import {
+  evenFightConfig,
   fightConfig,
   fightConfigArbitrary,
   play,
+  playFight,
   pullUps,
   pushUps,
+  repsFor,
   squats,
   STARTED_AT,
   testDeps,
@@ -44,24 +47,39 @@ function check(definition: string | null, value: unknown): string | null {
   return validate(JSON.parse(JSON.stringify(value))) ? null : ajv.errorsText(validate.errors);
 }
 
-// A fight of the game as the player finishes it: every set done, or left before the last one.
-function fightOf(config: FightConfig, win = true) {
+// A fight of the game as the player finishes it: every set with the repetitions `reps` gives it, those
+// planned unless it says otherwise, or left before the last one (§6.4).
+function fightOf(config: FightConfig, reps?: (stage: FightStage) => number, retreat = false) {
   const start = enterBattle(createSession(config, testDeps({ newId: () => newId() })), 'fight', null);
 
   if (start === null) {
     throw new Error('A full pool refuses no fight');
   }
 
-  return finalize(play(start, win ? null : start.stages.length - 1), FINISHED_AT);
+  return finalize(playFight(start, reps, retreat ? start.stages.length - 1 : null), FINISHED_AT);
 }
 
 describe('the format of attempts', () => {
+  // §6.4: any repetitions done, more or fewer than planned, and a retreat in the middle.
   it('accepts every fight the game can finish', () => {
     fc.assert(
-      fc.property(fightConfigArbitrary, fc.boolean(), (config, win) => {
-        expect(check(null, fightOf(config, win))).toBeNull();
-      }),
+      fc.property(
+        fightConfigArbitrary,
+        fc.array(fc.integer({ min: 0, max: DONE_REPS_MAX }), { minLength: 1 }),
+        fc.boolean(),
+        (config, done, retreat) => {
+          expect(check(null, fightOf(config, ({ round }) => done[round % done.length] ?? 0, retreat))).toBeNull();
+        },
+      ),
     );
+  });
+
+  // §6.4: as many rounds won as lost.
+  it('accepts a draw', () => {
+    const draw = fightOf(evenFightConfig(), repsFor('draw', 2));
+
+    expect(draw.result.outcome).toBe('draw');
+    expect(check(null, draw)).toBeNull();
   });
 
   it('accepts every fight as the settings of the player', () => {
@@ -84,8 +102,8 @@ describe('the format of attempts', () => {
 
   it.each([
     ['an unknown field', { rating: 5 }],
-    ['an unknown format version', { schemaVersion: 7 }],
-    ['the previous version', { schemaVersion: 5 }],
+    ['an unknown format version', { schemaVersion: 8 }],
+    ['the previous version', { schemaVersion: 6 }],
     ['no game', { game: null }],
     ['the energy of the journey', { game: { pool: 'campaign', energyFullAt: '2026-11-02T12:00:00.000Z' } }],
     // The ready-made challenges of the old site are gone, and so is their field (§21.3).
@@ -94,7 +112,11 @@ describe('the format of attempts', () => {
     ['a time with an offset', { finishedAt: '2026-11-02T12:00:00.000+02:00' }],
     ['the mode of another configuration', { mode: 'campaign' }],
     ['a mode of the old site', { mode: 'target' }],
-    ['a draw', { result: { exercises: [{ exercise: pullUps, sets: [{ target: 1, done: true }] }], outcome: 'draw' } }],
+    // Version 6 knew only whether a set was done.
+    ['a set marked done', { result: { exercises: [{ exercise: pullUps, sets: [{ target: 1, done: true }] }], outcome: 'win' } }],
+    ['more repetitions done than a set takes', { result: { exercises: [{ exercise: pullUps, sets: [{ target: 1, reps: DONE_REPS_MAX + 1 }] }], outcome: 'win' } }],
+    ['fewer repetitions than none', { result: { exercises: [{ exercise: pullUps, sets: [{ target: 1, reps: -1 }] }], outcome: 'loss' } }],
+    ['a part of a repetition', { result: { exercises: [{ exercise: pullUps, sets: [{ target: 1, reps: 1.5 }] }], outcome: 'win' } }],
   ])('refuses a fight with %s', (_, change) => {
     expect(check(null, { ...fightOf(fightConfig()), ...change })).not.toBeNull();
   });
@@ -122,7 +144,7 @@ describe('the format of attempts', () => {
 
   it.each([
     ['the energy of fights', { game: { pool: 'fight', energyFullAt: '2026-11-02T12:00:00.000Z' } }],
-    ['the previous version', { schemaVersion: 5 }],
+    ['the previous version', { schemaVersion: 6 }],
     ['no place in its round', { config: { mode: 'duel', round: 'final-battle/1/1', sets: [{ exercise: pushUps, reps: 15 }] } }],
   ])('refuses a battle of the duel with %s', (_, change) => {
     const config = duelConfig(duelProgress(DUEL, {}, true).rounds[0] ?? (undefined as never), [pushUps]);
@@ -145,8 +167,10 @@ describe('the format of attempts', () => {
     ['no game', { game: null }],
     ['the energy of fights', { game: { pool: 'fight', energyFullAt: '2026-11-02T12:00:00.000Z' } }],
     ['the field of a ready-made challenge', { challenge: null }],
-    ['the previous version', { schemaVersion: 5 }],
+    ['the previous version', { schemaVersion: 6 }],
     ['a draw', { result: { sets: [{ target: 1, done: true }], outcome: 'draw' } }],
+    // A level of the journey only knows whether a set is done.
+    ['the repetitions of a set', { result: { sets: [{ target: 1, reps: 1 }], outcome: 'win' } }],
   ])('refuses a level of the journey with %s', (_, change) => {
     const level = allLevels(SICH)[0];
     const start = enterBattle(createSession(levelConfig(level ?? (undefined as never), pullUps), testDeps({ newId: () => newId() })), 'campaign', null);

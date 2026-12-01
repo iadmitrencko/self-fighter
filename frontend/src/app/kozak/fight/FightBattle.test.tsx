@@ -27,7 +27,9 @@ async function battle() {
     dialog: within(dialog),
     set: () => dialog.querySelector('.k-battle__set')?.textContent,
     exercise: () => dialog.querySelector('.k-battle__label--gold')?.textContent,
-    reps: () => dialog.querySelector('.k-battle__reps')?.textContent,
+    reps: () => dialog.querySelector<HTMLInputElement>('input.k-battle__reps')?.value,
+    score: () => dialog.querySelector('.k-battle__count--score .visually-hidden')?.textContent,
+    scoreShown: () => dialog.querySelector('.k-battle__count--score [aria-hidden="true"]')?.textContent,
   };
 }
 
@@ -58,8 +60,9 @@ describe('a fight', () => {
       ['2 / 2', 'Відтискання', '12'],
       ['2 / 2', 'Присідання', '20'],
     ]);
-    expect(await view.dialog.findByText('Усі підходи виконано')).toBeTruthy();
+    expect(await view.dialog.findByText('Бій завершено')).toBeTruthy();
     expect(view.dialog.getByText('57 з 57 повторень')).toBeTruthy();
+    expect(view.score()).toBe('виграно 2, програно 0');
 
     await user.click(view.dialog.getByRole('button', { name: 'Завершити бій' }));
 
@@ -67,6 +70,77 @@ describe('a fight', () => {
     expect(storage.gameSessions.fight.load()).toBeNull();
     expect((await storage.attempts.game('UTC')).fights).toEqual({ wins: 1, draws: 0, losses: 0 });
     expect(analytics.events).toEqual([{ name: 'workout_completed', mode: 'fight', outcome: 'win' }]);
+  });
+
+  // §6.4: a set takes the repetitions the player did; one short of the plan loses its round, and
+  // as many rounds lost as won is a draw.
+  it('counts the repetitions done and ends in a draw', async () => {
+    const { storage } = started({ mode: 'fight', exercises: [{ ...pushUps, sets: [10, 12] }] });
+    const { user, analytics } = renderKozak('/fight/battle', { storage });
+    const view = await battle();
+    const field = () => view.dialog.getByRole('spinbutton', { name: 'Відтискання: зроблено повторів' });
+
+    expect(view.score()).toBe('виграно 0, програно 0');
+    await user.click(view.dialog.getByRole('button', { name: 'Більше повторів' }));
+    await user.click(view.dialog.getByRole('button', { name: 'Більше повторів' }));
+
+    expect(view.reps()).toBe('12');
+    expect(view.dialog.getByText('План: 10 · на 2 більше')).toBeTruthy();
+
+    await user.click(view.dialog.getByRole('button', { name: 'Підхід виконано' }));
+
+    expect(view.score()).toBe('виграно 1, програно 0');
+    expect(view.dialog.getByText('12 з 22')).toBeTruthy();
+    // The next set starts from its own plan; a number typed in counts as well.
+    expect(view.reps()).toBe('12');
+    await user.clear(field());
+    await user.type(field(), '9');
+    expect(view.dialog.getByText('План: 12 · на 3 менше')).toBeTruthy();
+    await user.click(view.dialog.getByRole('button', { name: 'Підхід виконано' }));
+
+    expect(await view.dialog.findByText('Бій завершено')).toBeTruthy();
+    expect(view.dialog.getByText('21 з 22 повторень')).toBeTruthy();
+    expect(view.score()).toBe('виграно 1, програно 1');
+
+    await user.click(view.dialog.getByRole('button', { name: 'Завершити бій' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Сили рівні' })).toBeTruthy();
+    expect((await storage.attempts.game('UTC')).fights).toEqual({ wins: 0, draws: 1, losses: 0 });
+    expect(analytics.events).toEqual([{ name: 'workout_completed', mode: 'fight', outcome: 'draw' }]);
+  });
+
+  // §6.4: every exercise of a round counts apart: one set won and one short draw the round.
+  it('scores a drawn round', async () => {
+    const { storage } = started({ mode: 'fight', exercises: [{ ...pushUps, sets: [5] }, { ...squats, sets: [10] }] });
+    const { user } = renderKozak('/fight/battle', { storage });
+    const view = await battle();
+
+    await user.click(view.dialog.getByRole('button', { name: 'Більше повторів' }));
+    await user.click(view.dialog.getByRole('button', { name: 'Підхід виконано' }));
+    await user.click(view.dialog.getByRole('button', { name: 'Менше повторів' }));
+    await user.click(view.dialog.getByRole('button', { name: 'Підхід виконано' }));
+
+    expect(await view.dialog.findByText('Бій завершено')).toBeTruthy();
+    expect(view.score()).toBe('виграно 0, програно 0, 1 нічия');
+    expect(view.scoreShown()).toBe('0 : 0 · 1 нічия');
+  });
+
+  // The repetitions stay within the limits: none at all, and the arrows of a keyboard step by one.
+  it('keeps the repetitions done within the limits', async () => {
+    const { storage } = started({ mode: 'fight', exercises: [{ ...pushUps, sets: [1] }] });
+    const { user } = renderKozak('/fight/battle', { storage });
+    const view = await battle();
+    const less = view.dialog.getByRole('button', { name: 'Менше повторів' });
+
+    await user.click(less);
+
+    expect(view.reps()).toBe('0');
+    expect(less).toHaveProperty('disabled', true);
+
+    await user.click(view.dialog.getByRole('spinbutton', { name: 'Відтискання: зроблено повторів' }));
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowDown}');
+
+    expect(view.reps()).toBe('2');
   });
 
   // A reload in the middle of a fight continues it.

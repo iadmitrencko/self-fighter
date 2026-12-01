@@ -157,15 +157,20 @@ test('a retreat from a level is a defeat', async ({ page }) => {
 test('a fight of the game spends energy and brings glory', async ({ page }) => {
   await openSignedIn(page, '/game/fight');
   await expect(page.getByRole('heading', { level: 1, name: 'Бій' })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Відтискання, раунд 1' })).toHaveValue('10');
+  const first = page.getByRole('spinbutton', { name: 'Відтискання, раунд 1' });
+  await expect(first).toHaveValue('10');
   await expectAccessible(page);
 
   await page.getByRole('button', { name: 'Прибрати вправу Присідання' }).click();
-  await page.getByRole('button', { name: 'Прибрати раунд 3' }).click();
-  await page.getByRole('button', { name: 'Прибрати раунд 2' }).click();
+  await page.getByRole('button', { name: 'Прибрати останній раунд' }).click();
+  await page.getByRole('button', { name: 'Прибрати останній раунд' }).click();
+  // «+» and «−» open around a cell that takes the focus.
+  await first.click();
+  await expectAccessible(page);
   await page.getByRole('button', { name: 'Більше: Відтискання, раунд 1' }).click();
-  await expect(page.getByRole('textbox', { name: 'Відтискання, раунд 1' })).toHaveValue('11');
-  await expect(page.getByRole('region', { name: 'Твій бій' }).getByText('Виконано єдину клітинку.')).toBeVisible();
+  await expect(first).toHaveValue('11');
+  await expect(first).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Твій бій' }).getByRole('listitem')).toHaveText(['1 вправа', '1 раунд', '11 повторів']);
   await page.getByRole('button', { name: /^До бою/ }).click();
 
   const battle = page.getByRole('dialog', { name: 'Бій' });
@@ -177,4 +182,29 @@ test('a fight of the game spends energy and brings glory', async ({ page }) => {
   await expect(page.getByText('+1', { exact: true })).toBeVisible();
   await expectAccessible(page);
   await expect.poll(async () => (await gameRecord(page))?.fights).toEqual({ wins: 1, draws: 0, losses: 0 });
+});
+
+// §6.4: a set takes the repetitions done, and as many rounds won as lost is a draw.
+test('a fight with as many rounds won as lost is a draw', async ({ page }) => {
+  await openSignedIn(page, '/game/fight');
+  await page.getByRole('button', { name: 'Прибрати вправу Присідання' }).click();
+  await page.getByRole('button', { name: 'Прибрати останній раунд' }).click();
+  await page.getByRole('button', { name: /^До бою/ }).click();
+
+  const battle = page.getByRole('dialog', { name: 'Бій' });
+  await battle.getByRole('button', { name: 'Більше повторів' }).click();
+  await expect(battle.getByText('План: 10 · на 1 більше')).toBeVisible();
+  await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+  await expect(battle.getByText('виграно 1, програно 0')).toBeAttached();
+  await battle.getByRole('spinbutton', { name: 'Відтискання: зроблено повторів' }).fill('7');
+  await expect(battle.getByText('План: 10 · на 3 менше')).toBeVisible();
+  await expectAccessible(page);
+  await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+  await expect(battle.getByText('Бій завершено')).toBeVisible();
+  await battle.getByRole('button', { name: 'Завершити бій' }).click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Сили рівні');
+  await expect(page.getByRole('region', { name: 'Підходи бою' }).getByText('Раунд 2: 7 з 10, менше плану')).toBeAttached();
+  await expectAccessible(page);
+  await expect.poll(async () => (await gameRecord(page))?.fights).toEqual({ wins: 0, draws: 1, losses: 0 });
 });

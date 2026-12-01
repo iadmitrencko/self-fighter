@@ -3,9 +3,10 @@ import { roundsOf } from '../config/grid';
 import type { CampaignConfig, DuelConfig, FightConfig } from '../config/types';
 import type { EnergyPool } from '../kozak/energy';
 
-// Version 6 knows the battles of the game only: a fight (§6), a level of the journey (§24.5) and a
-// battle of the duel with the King of robbers (§24.9). Section 3.7 of the plan.
-export const SCHEMA_VERSION = 6 as const;
+// Version 7 knows the battles of the game only: a fight (§6), a level of the journey (§24.5) and a
+// battle of the duel with the King of robbers (§24.9). A set of a fight keeps the repetitions the
+// player did, so a fight may end in a draw (§6.4). Section 3.7 of the plan.
+export const SCHEMA_VERSION = 7 as const;
 
 // A battle of the game: the pool of energy it took and when that pool is full again (§24.4).
 export interface GameMark {
@@ -20,10 +21,12 @@ export interface SetStage {
   readonly done: boolean | null;
 }
 
-// A set of a fight: one exercise in one round.
+// A set of a fight: one exercise in one round, and the repetitions the player did, as many as
+// planned, more or fewer (§6.4). null while the set waits, and for good once the player retreated.
 export interface FightStage extends SetStage {
   readonly round: number;
   readonly exercise: ExerciseRef;
+  readonly reps: number | null;
 }
 
 // A set of a round of the duel and its exercise.
@@ -87,7 +90,7 @@ function fightStages(config: FightConfig): FightStage[] {
     config.exercises.flatMap(({ id, name, sets }) => {
       const target = sets[round];
 
-      return target === undefined ? [] : [{ round, exercise: { id, name }, target, done: null }];
+      return target === undefined ? [] : [{ round, exercise: { id, name }, target, done: null, reps: null }];
     }),
   ).flat();
 }
@@ -134,8 +137,11 @@ export function nextStageIndex(session: Session): number | null {
   return next === -1 ? null : next;
 }
 
-// Marks the set to do now. A battle that is over stays as it was, so a second tap records nothing.
-export function markSet<TSession extends Session>(session: TSession, done: boolean): TSession {
+/**
+ * Marks the set to do now. A set of a fight done keeps its repetitions, those planned unless the
+ * player says otherwise (§6.4). A battle that is over stays as it was, so a second tap records nothing.
+ */
+export function markSet<TSession extends Session>(session: TSession, done: boolean, reps?: number): TSession {
   const index = nextStageIndex(session);
 
   if (index === null) {
@@ -144,6 +150,19 @@ export function markSet<TSession extends Session>(session: TSession, done: boole
 
   return {
     ...session,
-    stages: session.stages.map((stage, position) => (position === index ? { ...stage, done } : stage)),
+    stages: session.stages.map((stage, position) => (position === index ? marked(stage, done, reps) : stage)),
   };
+}
+
+function marked<TStage extends SetStage>(stage: TStage, done: boolean, reps: number | undefined): TStage {
+  return 'reps' in stage ? { ...stage, done, reps: done ? (reps ?? stage.target) : null } : { ...stage, done };
+}
+
+// The repetitions a set has done: those the player said in a fight, the planned ones in the journey.
+export function doneReps(stage: SetStage | FightStage): number {
+  if (stage.done !== true) {
+    return 0;
+  }
+
+  return 'reps' in stage && stage.reps !== null ? stage.reps : stage.target;
 }
