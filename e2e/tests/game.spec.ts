@@ -156,7 +156,12 @@ test('a retreat from a level is a defeat', async ({ page }) => {
 // §6, §24.6: a fight is put together freely, takes energy and brings glory.
 test('a fight of the game spends energy and brings glory', async ({ page }) => {
   await openSignedIn(page, '/game/fight');
-  await expect(page.getByRole('heading', { level: 1, name: 'Бій' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeVisible();
+  await expectAccessible(page);
+
+  // The briefing leads to the editor, and «Готово» back.
+  await page.getByRole('link', { name: 'Змінити бій' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Склади бій' })).toBeVisible();
   const first = page.getByRole('spinbutton', { name: 'Відтискання, раунд 1' });
   await expect(first).toHaveValue('10');
   await expectAccessible(page);
@@ -170,7 +175,10 @@ test('a fight of the game spends energy and brings glory', async ({ page }) => {
   await page.getByRole('button', { name: 'Більше: Відтискання, раунд 1' }).click();
   await expect(first).toHaveValue('11');
   await expect(first).toBeFocused();
-  await expect(page.getByRole('region', { name: 'Твій бій' }).getByRole('listitem')).toHaveText(['1 вправа', '1 раунд', '11 повторів']);
+  await expect(page.getByText('1 вправа · 1 раунд · 11 повторів')).toBeVisible();
+  await page.getByRole('link', { name: 'Готово' }).click();
+
+  await expect(page.getByRole('region', { name: 'План бою' }).getByRole('listitem')).toHaveText(['Раунд 1Відтискання 11']);
   await page.getByRole('button', { name: /^До бою/ }).click();
 
   const battle = page.getByRole('dialog', { name: 'Бій' });
@@ -186,9 +194,10 @@ test('a fight of the game spends energy and brings glory', async ({ page }) => {
 
 // §6.4: a set takes the repetitions done, and as many rounds won as lost is a draw.
 test('a fight with as many rounds won as lost is a draw', async ({ page }) => {
-  await openSignedIn(page, '/game/fight');
+  await openSignedIn(page, '/game/fight/edit');
   await page.getByRole('button', { name: 'Прибрати вправу Присідання' }).click();
   await page.getByRole('button', { name: 'Прибрати останній раунд' }).click();
+  await page.getByRole('link', { name: 'Готово' }).click();
   await page.getByRole('button', { name: /^До бою/ }).click();
 
   const battle = page.getByRole('dialog', { name: 'Бій' });

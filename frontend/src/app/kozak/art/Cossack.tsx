@@ -38,6 +38,23 @@ const PORTRAITS: Readonly<Record<Look, Portrait>> = {
   hetman: portrait('hetman'),
 };
 
+// §24.6: «Бій з тінню», the cossack of a look face to face with his shadow, in the same two frames.
+function duel(look: Look): Portrait {
+  return {
+    tall: `${file(`${look}-duel-360`)} 360w, ${file(`${look}-duel-720`)} 720w`,
+    wide: `${file(`${look}-duel-wide-640`)} 640w, ${file(`${look}-duel-wide-1280`)} 1280w`,
+    src: file(`${look}-duel-wide-1280`),
+  };
+}
+
+const DUELS: Readonly<Record<Look, Portrait>> = {
+  recruit: duel('recruit'),
+  cossack: duel('cossack'),
+  officer: duel('officer'),
+  general: duel('general'),
+  hetman: duel('hetman'),
+};
+
 /**
  * §24.2: the cossack as his rank dresses him, at full height on the maidan of the Sich. Above the
  * rank the picture takes the width of the card and 26.25rem of height at most (kozak.css): the wide
@@ -55,6 +72,23 @@ export function CossackFigure({ look, label }: { look: Look; label: string }) {
       <source media="(min-width: 40rem)" srcSet={tall} sizes="18rem" />
       {/* Covering a box 26.25rem high, the wide picture is 35rem wide. */}
       <img className="k-figure" src={src} srcSet={wide} sizes="35rem" width="1280" height="960" alt={label} />
+    </picture>
+  );
+}
+
+/**
+ * §24.6: «Бій з тінню», the cossack as his rank dresses him and his shadow facing him on the maidan of
+ * the Sich. Over the briefing of a phone the wide picture covers the width of the screen; beside it,
+ * from 64rem of a window (kozak.css), the tall one fills its column. The box crops the picture around
+ * the two of them.
+ */
+export function ShadowDuel({ look, label }: { look: Look; label: string }) {
+  const { tall, wide, src } = DUELS[look];
+
+  return (
+    <picture>
+      <source media="(min-width: 64rem)" srcSet={tall} sizes="30rem" />
+      <img className="k-duel__art" src={src} srcSet={wide} sizes="100vw" width="1280" height="960" alt={label} />
     </picture>
   );
 }

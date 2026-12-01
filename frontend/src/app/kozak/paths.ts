@@ -7,6 +7,8 @@ export const kozakPaths = {
   history: '/history',
   settings: '/settings',
   fight: '/fight',
+  // §6.2: the editor of the fight the briefing at /fight shows.
+  fightEdit: '/fight/edit',
   fightBattle: '/fight/battle',
   fightResult: (id: string) => `/fight/result/${id}`,
   journey: '/journey',

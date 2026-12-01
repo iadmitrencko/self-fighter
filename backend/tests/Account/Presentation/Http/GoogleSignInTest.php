@@ -247,7 +247,8 @@ final class GoogleSignInTest extends ApiTestCase
      */
     public static function screens(): iterable
     {
-        yield 'the hall of fights' => ['/game/fight'];
+        yield 'the briefing of a fight' => ['/game/fight'];
+        yield 'the editor of a fight' => ['/game/fight/edit'];
         yield 'the history in the game' => ['/game/history'];
         yield 'the settings of the game' => ['/game/settings'];
         yield 'the result of a fight of the game' => ['/game/fight/result/019a3b2c-1d2e-7f30-8a41-b52c63d74e85'];

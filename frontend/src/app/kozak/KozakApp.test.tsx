@@ -4,20 +4,20 @@ import { createMemoryStorage } from '../../storage/memory';
 import { renderKozak } from '../testing/render';
 
 describe('the game', () => {
-  // The hall shows the fight after the cossack has loaded: its heading takes the focus then.
+  // The briefing shows the fight after the cossack has loaded: its heading takes the focus then.
   it('puts the focus on the heading of a new screen', async () => {
     renderKozak('/fight');
     await screen.findByRole('button', { name: /^До бою/ });
 
     await waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Бій' }));
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Бій з тінню' }));
     });
   });
 
-  it('returns to the hall when no fight is in progress', async () => {
+  it('returns to the briefing when no fight is in progress', async () => {
     renderKozak('/fight/battle');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
   });
 });
 

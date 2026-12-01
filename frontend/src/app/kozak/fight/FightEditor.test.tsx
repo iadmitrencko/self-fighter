@@ -1,27 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createSession } from '../../../domain/engine/session';
-import { fightConfig, pullUps, pushUps, squats, testDeps } from '../../../domain/testing/fixtures';
+import { fightConfig, pullUps, pushUps, squats } from '../../../domain/testing/fixtures';
 import { createMemoryStorage } from '../../../storage/memory';
-import { gameFight } from '../../../storage/testing/attempts';
 import { renderKozak } from '../../testing/render';
 
-// Ten fights the hour before the clock of the tests (10:00): the first unit comes back at 11:00.
-async function spentFights() {
-  const storage = createMemoryStorage();
-
-  for (let fight = 0; fight < 10; fight += 1) {
-    const minute = String(fight).padStart(2, '0');
-    const fullAt = new Date(Date.parse('2026-10-30T11:00:00.000Z') + fight * 2 * 3_600_000).toISOString();
-    await storage.attempts.save(gameFight('loss', `2026-10-30T09:${minute}:00.000Z`, fullAt));
-  }
-
-  return storage;
-}
-
-// The hall once the fight it puts together is on the screen.
-async function hall() {
-  await screen.findByRole('button', { name: /^До бою/ });
+// The editor once the fight it puts together is on the screen.
+async function editor() {
+  await screen.findByRole('heading', { level: 1, name: 'Склади бій' });
 
   return within(screen.getByRole('region', { name: 'Сітка бою' }));
 }
@@ -30,41 +15,29 @@ function cell(name: string): HTMLInputElement {
   return screen.getByRole<HTMLInputElement>('spinbutton', { name });
 }
 
-describe('the hall of fights', () => {
-  // §6: a new player starts with the first ready-made exercises in three rounds.
-  it('puts a new player in front of a fight of the ready-made exercises', async () => {
-    renderKozak('/fight');
+// The sums of the fight in the bar under the grid.
+function totals(): string | null | undefined {
+  return document.querySelector('.k-editor__totals')?.textContent;
+}
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій' })).toBeTruthy();
-    expect(screen.getByText('Склади бій і вигравай раунд за раундом.')).toBeTruthy();
-    const grid = await hall();
+describe('the editor of a fight', () => {
+  // §6.2: a new player starts with the first ready-made exercises in three rounds.
+  it('puts the fight of the ready-made exercises on the grid', async () => {
+    renderKozak('/fight/edit');
+    const grid = await editor();
+
+    expect(document.title).toBe('Склади бій — Self-Fighter');
     expect(grid.getAllByRole('spinbutton').map((field) => (field as HTMLInputElement).value)).toEqual(['10', '10', '10', '10', '10', '10']);
     expect(cell('Відтискання, раунд 1').getAttribute('aria-valuenow')).toBe('10');
-    expect(cell('Присідання, раунд 3')).toBeTruthy();
     expect(grid.getByRole('group', { name: 'Раунди' }).querySelector('output')?.textContent).toBe('3');
-    const summary = within(screen.getByRole('region', { name: 'Твій бій' }));
-    expect(summary.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['2 вправи', '3 раунди', '60 повторів']);
-    // §6.4: a set is won by the plan, a round by its sets, the fight by its rounds.
-    expect(summary.getByText(', коли зроблено не менше плану.', { exact: false }).textContent).toBe(
-      'Підхід твій, коли зроблено не менше плану. Раунд твій, коли твоїх підходів у ньому більше, а порівну — нічия.',
-    );
-    expect(summary.getAllByRole('term').map((term) => term.textContent)).toEqual(['Перемога', 'Нічия', 'Поразка', 'Нагорода']);
-    expect(summary.getAllByRole('definition').map((rule) => rule.textContent)).toEqual([
-      'Більше виграних раундів.',
-      'Рахунок рівний.',
-      'Більше програних або відступ.',
-      '+1 слава за перемогу',
-    ]);
-    // §24.4: the start names the energy it takes.
-    expect(screen.getByRole('button', { name: 'До бою −1 енергія' })).toBeTruthy();
-    // §24.1: the energy of fights stands in the header of the game, over every screen.
-    expect(screen.getByRole('link', { name: 'Енергія боїв: 10 з 10' }).getAttribute('href')).toBe('/fight');
+    expect(totals()).toBe('2 вправи · 3 раунди · 60 повторів');
+    expect(screen.getByRole('link', { name: 'Готово' }).getAttribute('href')).toBe('/fight');
   });
 
   // §6: the rounds and the repetitions change freely, within the limits.
   it('lets the player put the fight together', async () => {
-    const { user } = renderKozak('/fight');
-    const grid = await hall();
+    const { user } = renderKozak('/fight/edit');
+    const grid = await editor();
 
     await user.click(grid.getByRole('button', { name: 'Більше: Відтискання, раунд 1' }));
     await user.click(grid.getByRole('button', { name: 'Менше: Присідання, раунд 3' }));
@@ -100,17 +73,13 @@ describe('the hall of fights', () => {
     expect(grid.queryByRole('spinbutton', { name: /^Присідання/ })).toBeNull();
     // One exercise: the sums of the rounds would only repeat its cells.
     expect(grid.queryByText(/^Разом за раунд/)).toBeNull();
-    expect(within(screen.getByRole('region', { name: 'Твій бій' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      '1 вправа',
-      '3 раунди',
-      '46 повторів',
-    ]);
+    expect(totals()).toBe('1 вправа · 3 раунди · 46 повторів');
   });
 
   // The arrows of a keyboard step by one, the keys of a page by ten; Escape leaves the number as it was.
   it('changes a number from the keyboard', async () => {
-    const { user } = renderKozak('/fight');
-    await hall();
+    const { user } = renderKozak('/fight/edit');
+    await editor();
 
     await user.click(cell('Відтискання, раунд 1'));
     await user.keyboard('{ArrowUp}{ArrowUp}{PageUp}{ArrowDown}');
@@ -128,8 +97,8 @@ describe('the hall of fights', () => {
 
   // §6.2: a single round needs no sums of the exercises, and the rounds stay between one and ten.
   it('keeps the rounds within the limits', async () => {
-    const { user } = renderKozak('/fight');
-    const grid = await hall();
+    const { user } = renderKozak('/fight/edit');
+    const grid = await editor();
     const fewer = grid.getByRole('button', { name: 'Прибрати останній раунд' });
 
     await user.click(fewer);
@@ -149,8 +118,8 @@ describe('the hall of fights', () => {
 
   // §5: the catalog and the custom exercises give the rows of the fight.
   it('adds an exercise of the catalog and a custom one', async () => {
-    const { user, storage } = renderKozak('/fight');
-    await hall();
+    const { user, storage } = renderKozak('/fight/edit');
+    await editor();
 
     await user.click(screen.getByRole('button', { name: 'Додати вправу' }));
     const pick = within(screen.getByRole('dialog', { name: 'Додати вправу' }));
@@ -176,80 +145,86 @@ describe('the hall of fights', () => {
     expect(await storage.exercises.list()).toMatchObject([{ name: 'Бурпі' }]);
   });
 
-  // §6, §24.4: the start takes a unit of energy, and the next fight starts from this one.
-  it('starts the fight and keeps it for the next time', async () => {
-    const { user, storage, analytics } = renderKozak('/fight');
-    await hall();
+  // §6.2: «Готово» leads back to the briefing, which shows the fight as it is now and keeps it.
+  it('brings the fight back to the briefing', async () => {
+    const { user, storage } = renderKozak('/fight/edit');
+    const grid = await editor();
 
-    await user.click(screen.getByRole('button', { name: /^До бою/ }));
+    await user.click(grid.getByRole('button', { name: 'Прибрати вправу Присідання' }));
+    await user.click(grid.getByRole('button', { name: 'Прибрати останній раунд' }));
+    await user.click(screen.getByRole('link', { name: 'Готово' }));
 
-    expect(await screen.findByRole('dialog', { name: 'Бій' })).toBeTruthy();
-    const session = storage.gameSessions.fight.load();
-    const config = {
-      mode: 'fight',
-      exercises: [
-        { ...pushUps, sets: [10, 10, 10] },
-        { ...squats, sets: [10, 10, 10] },
-      ],
-    };
-    expect(session?.game?.pool).toBe('fight');
-    expect(session?.config).toEqual(config);
-    expect(analytics.events).toEqual([{ name: 'workout_started', mode: 'fight' }]);
-    expect(await storage.settings.get('fight')).toEqual(config);
+    const card = within(await screen.findByRole('region', { name: 'План бою' }));
+    expect(card.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Раунди 1–2Відтискання 10']);
+    expect(await storage.settings.get('fight')).toEqual(fightConfig({ exercises: [{ ...pushUps, sets: [10, 10] }] }));
+
+    // The briefing leads back to the same fight.
+    await user.click(card.getByRole('link', { name: 'Змінити бій' }));
+
+    expect((await editor()).getAllByRole('spinbutton')).toHaveLength(2);
+  });
+
+  // The fight is kept however the player leaves the editor, a section of the game too.
+  it('keeps the fight when the player leaves the editor', async () => {
+    const { user, storage } = renderKozak('/fight/edit');
+    const grid = await editor();
+
+    await user.click(grid.getByRole('button', { name: 'Більше: Присідання, раунд 1' }));
+    await user.click(screen.getByRole('navigation', { name: 'Розділи гри' }).querySelector('a') ?? document.body);
+
+    expect(await storage.settings.get('fight')).toEqual(
+      fightConfig({
+        exercises: [
+          { ...pushUps, sets: [10, 10, 10] },
+          { ...squats, sets: [11, 10, 10] },
+        ],
+      }),
+    );
+  });
+
+  // §6.2: a fight without exercises does not start; the briefing sends the player back to the editor.
+  it('leaves the briefing without a fight to start when every exercise is gone', async () => {
+    const { user } = renderKozak('/fight/edit');
+    const grid = await editor();
+
+    await user.click(grid.getByRole('button', { name: 'Прибрати вправу Відтискання' }));
+    await user.click(grid.getByRole('button', { name: 'Прибрати вправу Присідання' }));
+
+    // The rounds stay for the next exercise.
+    expect(grid.getByRole('group', { name: 'Раунди' }).querySelector('output')?.textContent).toBe('3');
+    expect(totals()).toBe('0 вправ · 3 раунди · 0 повторів');
+
+    await user.click(screen.getByRole('link', { name: 'Готово' }));
+
+    expect(await screen.findByText('У бою ще немає вправ.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^До бою/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Скласти бій' }).getAttribute('href')).toBe('/fight/edit');
   });
 
   it('brings the last fight back', async () => {
     const storage = createMemoryStorage();
     await storage.settings.save(fightConfig({ exercises: [{ ...pullUps, sets: [3, 5] }] }));
-    renderKozak('/fight', { storage });
-    await hall();
+    renderKozak('/fight/edit', { storage });
+    await editor();
 
     expect([cell('Підтягування, раунд 1').value, cell('Підтягування, раунд 2').value]).toEqual(['3', '5']);
     expect(screen.queryByRole('spinbutton', { name: /^Відтискання/ })).toBeNull();
   });
 
-  it('starts no fight without an exercise', async () => {
-    const { user } = renderKozak('/fight');
-    const grid = await hall();
-
-    await user.click(grid.getByRole('button', { name: 'Прибрати вправу Відтискання' }));
-    await user.click(grid.getByRole('button', { name: 'Прибрати вправу Присідання' }));
-
-    expect(screen.getByText('Додай хоча б одну вправу.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^До бою/ })).toHaveProperty('disabled', true);
-    // The rounds stay for the next exercise.
-    expect(grid.getByRole('group', { name: 'Раунди' }).querySelector('output')?.textContent).toBe('3');
-  });
-
-  // §24.4: without energy the hall waits.
-  it('waits for the energy to come back', async () => {
-    renderKozak('/fight', { storage: await spentFights() });
-
-    expect(await screen.findByRole('button', { name: 'Енергія боїв вичерпалася' })).toHaveProperty('disabled', true);
-    expect(screen.getByText('Енергії немає. Наступна одиниця через 1 год.')).toBeTruthy();
-  });
-
-  it('offers the fight in progress back and starts no second one', async () => {
+  // The screen waiting for the fight already has the title of the editor.
+  it('names the editor while the fight loads', async () => {
     const storage = createMemoryStorage();
-    const first = createSession(fightConfig(), testDeps());
-    storage.gameSessions.fight.save(first);
-    const { user } = renderKozak('/fight', { storage });
-    await hall();
+    storage.settings.get = () => new Promise(() => undefined);
+    renderKozak('/fight/edit', { storage });
 
-    expect(screen.getByRole('heading', { name: 'Незавершений бій' })).toBeTruthy();
-    expect(screen.getByText('Виконано 0 з 6 підходів')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Продовжити бій' }).getAttribute('href')).toBe('/fight/battle');
-
-    await user.click(screen.getByRole('button', { name: /^До бою/ }));
-
-    expect(screen.getByRole('alert').textContent).toContain('незавершений бій');
-    expect(storage.gameSessions.fight.load()).toEqual(first);
+    expect(await screen.findByRole('status')).toBeTruthy();
+    expect(document.title).toBe('Склади бій — Self-Fighter');
   });
 
   it('keeps the ready-made exercises when custom ones fail to load', async () => {
     const storage = createMemoryStorage();
     storage.exercises.list = () => Promise.reject(new Error('offline'));
-    renderKozak('/fight', { storage });
+    renderKozak('/fight/edit', { storage });
 
     expect(await screen.findByText('Не вдалося завантажити твої вправи, доступні лише готові.')).toBeTruthy();
     expect(cell('Відтискання, раунд 1')).toBeTruthy();

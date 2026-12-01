@@ -4,7 +4,7 @@ import { finishSets, openSignedIn } from './helpers';
 // §18 «Продукт»: one catalog for every fight, custom exercises are created and edited;
 // §5.3: the history and «Повторити» keep the name an exercise had.
 test('custom exercises are created, used, renamed and deleted', async ({ page }) => {
-  await openSignedIn(page, '/game/fight');
+  await openSignedIn(page, '/game/fight/edit');
   await page.getByRole('button', { name: 'Додати вправу' }).click();
   await page.getByRole('dialog', { name: 'Додати вправу' }).getByRole('button', { name: 'Власна вправа' }).click();
   const create = page.getByRole('dialog', { name: 'Власна вправа' });
@@ -15,12 +15,13 @@ test('custom exercises are created, used, renamed and deleted', async ({ page })
   await expect(page.getByRole('spinbutton', { name: 'Бурпі, раунд 1' })).toHaveValue('10');
   await page.getByRole('button', { name: 'Прибрати вправу Відтискання' }).click();
   await page.getByRole('button', { name: 'Прибрати вправу Присідання' }).click();
+  await page.getByRole('link', { name: 'Готово' }).click();
   await page.getByRole('button', { name: /^До бою/ }).click();
   await finishSets(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
 
-  // The hall brings the last fight back, and the catalog changes it.
-  await page.goto('/game/fight');
+  // The editor brings the last fight back, and the catalog changes it.
+  await page.goto('/game/fight/edit');
   await expect(page.getByRole('spinbutton', { name: 'Бурпі, раунд 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Додати вправу' }).click();
   await page.getByRole('dialog', { name: 'Додати вправу' }).getByRole('button', { name: 'Мої вправи' }).click();

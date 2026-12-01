@@ -274,10 +274,10 @@ describe('the cossack', () => {
     expect(screen.queryByRole('link', { name: /Історія боїв/ })).toBeNull();
 
     await user.click(fight);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
   });
 
-  // §24.4: with no energy the hall of fights closes the start itself and says when a unit comes back.
+  // §24.4: with no energy the briefing of a fight closes the start itself and says when a unit comes back.
   it('keeps the way to a fight open without energy', async () => {
     const storage = createMemoryStorage();
     // The clock of the test stands at 10:00: ten units of fights are spent until 6:00 tomorrow.
@@ -423,7 +423,7 @@ describe('the sections of the game', () => {
     expect(sections.getByRole('link', { name: 'Похід' }).getAttribute('aria-current')).toBe('page');
 
     await user.click(sections.getByRole('link', { name: 'Бій' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
 
     await user.click(sections.getByRole('link', { name: 'Звання' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Звання' })).toBeTruthy();

@@ -92,7 +92,7 @@ og: ## Перемалювати favicon, іконку iOS і og.png у коль�
 		sh -c 'npm ci --no-audit --no-fund && node og.mjs'
 
 # The browser of Playwright draws the Sich and stands the cossack of every look on it.
-portraits: ## Перемалювати портрети козака на тлі Січі
+portraits: ## Перемалювати портрети козака й сцени «Бій з тінню» на тлі Січі
 	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
 		sh -c 'npm ci --no-audit --no-fund && node portraits.mjs'
 

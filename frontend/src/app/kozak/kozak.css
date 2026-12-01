@@ -2468,33 +2468,90 @@
 
 /* The fights */
 
-/* §6, resesign/Main.dc.html: the hall of fights, the grid of the fight beside its summary. */
+/* §6.2: the editor of a fight, the grid across the whole width with a bar under it. The grid is as
+   wide as its rounds need, and a phone gives it the whole width. */
 
-.k-hall__body {
-  display: grid;
-  gap: var(--space-xl);
-  align-items: start;
-}
-
-.k-hall__main,
-.k-hall__side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-l);
-  min-width: 0;
-}
-
-/* The grid is as wide as its rounds need, and a phone gives it the whole width. */
-.k-hall__main,
+.k-editor,
 .k-fight-result {
   container: k-grid-room / inline-size;
 }
 
-/* The summary stays as narrow as in the mockup, so the grid gets the room. */
+/* The sums of the fight and the way back to the briefing, at the bottom of the window over a long grid. */
+.k-editor__bar {
+  position: sticky;
+  bottom: var(--k-bottom);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s) var(--space-m);
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding: var(--space-s) var(--page-gutter);
+  border-top: 1px solid var(--k-line);
+  background: color-mix(in srgb, var(--k-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.k-editor__totals {
+  color: var(--k-parchment-dim);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+/* Under the sums on a phone, «Готово» takes the whole width where the thumb rests. */
+.k-editor__done {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 40rem) {
+  .k-editor__done {
+    flex: none;
+    min-width: 9rem;
+  }
+}
+
 @media (min-width: 64rem) {
-  .k-hall__body {
-    grid-template-columns: minmax(0, 1fr) 18.75rem;
-    gap: 1.75rem;
+  .k-editor__bar {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+/* A wide editor has the room the summary of the fight took before: bigger cells and numbers. The
+   narrowest cell stays the same, so the widths below which the rounds stack stay as they are. */
+@container k-grid-room (width >= 40rem) {
+  .k-editor .k-grid {
+    --k-grid-cell: 4.5rem;
+    --k-grid-pad: 1.125rem;
+  }
+
+  .k-editor .k-grid__row {
+    row-gap: 0.375rem;
+  }
+
+  .k-editor .k-cell {
+    height: 3.25rem;
+  }
+
+  .k-editor .k-cell__input {
+    font-size: min(1.375rem, 100cqi / var(--digits, 2) * 1.4);
+  }
+
+  .k-editor .k-cell__step {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.25rem;
+  }
+
+  .k-editor .k-grid__name {
+    font-size: 1.0625rem;
+  }
+
+  .k-editor .k-grid__total,
+  .k-editor .k-grid__sum {
+    font-size: var(--text-m);
   }
 }
 
@@ -3010,101 +3067,189 @@
   color: var(--k-ember);
 }
 
-/* The summary of the fight: what it holds, how it is won and the way into it. */
+/* §24.6: «Бій з тінню», the fight before it starts, in the layout of the task of a level (.k-prep). The
+   cossack and his shadow are one picture (make portraits); the plates under them and «проти» between
+   them stand where the frames put the two: at 37 % and 64 % of the wide frame, 29 % and 72 % of the
+   tall one. */
 
-.k-summary {
-  gap: 1.125rem;
-  padding: 1.375rem;
+.k-prep__scene.k-duel {
+  height: 17.5rem;
+  background: var(--k-surface);
 }
 
-.k-summary__title {
-  font-family: var(--k-font-display);
-  font-size: 1.625rem;
-  font-weight: 700;
-  line-height: 1.1;
+.k-duel__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 80%;
 }
 
-.k-summary__stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.625rem;
-  padding: 0;
-  list-style: none;
-}
+.k-duel__plate {
+  --k-duel-at: 37%;
 
-/* The numbers stand in the middle of their tiles in one gold, as on the screen of the cossack. */
-.k-summary__stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.875rem 0.5rem;
-  border-radius: var(--k-r-btn);
-  background: var(--k-surface-raised);
-  text-align: center;
-}
-
-.k-summary__stat b {
-  color: var(--k-gold-light);
-  font-size: 1.625rem;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.k-summary__stat span {
-  color: var(--k-ash);
+  position: absolute;
+  bottom: var(--space-s);
+  left: var(--k-duel-at);
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--k-line-strong);
+  border-radius: var(--k-r-pill);
+  background: var(--k-scene-veil);
+  color: var(--k-parchment);
   font-size: var(--text-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
-/* §6.4: how a round is won, then how the fight ends. */
-.k-summary__round {
-  color: var(--k-parchment-dim);
-  font-size: var(--text-s);
-  line-height: 1.5;
-}
-
-.k-summary__round b {
+.k-duel__plate b {
   color: var(--k-parchment-bright);
   font-weight: 800;
 }
 
-.k-summary__rules {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  font-size: var(--text-s);
-  line-height: 1.5;
+.k-duel__plate--shadow {
+  --k-duel-at: 64%;
+
+  border-color: var(--k-ember-line);
 }
 
-.k-summary__rule {
-  display: flex;
-  gap: 0.625rem;
+.k-duel__versus {
+  position: absolute;
+  top: 18%;
+  left: 50.5%;
+  padding: 0.125rem 0.75rem 0.25rem;
+  border: 1px solid var(--k-gold-line);
+  border-radius: var(--k-r-pill);
+  background: var(--k-scene-veil);
+  color: var(--k-gold-light);
+  font-family: var(--k-font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+  transform: translateX(-50%);
 }
 
-.k-summary__rule dt {
-  flex: none;
-  min-width: 5.25rem;
+@media (min-width: 64rem) {
+  .k-prep__scene.k-duel {
+    height: auto;
+    min-height: 34rem;
+  }
+
+  .k-duel__art {
+    position: absolute;
+    inset: 0;
+  }
+
+  .k-duel__plate {
+    --k-duel-at: 29%;
+
+    bottom: var(--space-m);
+    font-size: var(--text-s);
+  }
+
+  .k-duel__plate--shadow {
+    --k-duel-at: 72%;
+  }
+
+  .k-duel__versus {
+    top: 14%;
+    font-size: 1.75rem;
+  }
+}
+
+.k-brief__rules {
   color: var(--k-parchment-dim);
+  font-size: var(--text-s);
+  line-height: 1.55;
+}
+
+.k-brief__rules b {
+  color: var(--k-parchment-bright);
   font-weight: 800;
 }
 
-.k-summary__rule dd {
-  margin: 0;
-  color: var(--k-parchment-dim);
-}
-
-.k-summary__rule--win dt {
-  color: var(--k-gold-light);
-}
-
-.k-summary__rule--loss dt {
-  color: var(--k-ember);
-}
-
-.k-summary__empty {
+.k-brief__empty {
   color: var(--k-ember-soft);
+  font-size: var(--text-m);
+}
+
+
+/* The plan of the fight: what the shadow does, round by round. */
+.k-plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-m);
+  border: 1px solid var(--k-line-soft);
+  border-radius: var(--k-r-card);
+  background: var(--k-surface);
+}
+
+.k-plan__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  color: var(--k-ash);
   font-size: var(--text-s);
+}
+
+.k-plan__head b {
+  color: var(--k-gold-light);
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.k-plan__rounds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.k-plan__round {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-xs) 0;
+  border-top: 1px solid var(--k-line-soft);
+}
+
+.k-plan__name {
+  color: var(--k-ash);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: var(--k-tracking-label);
+  text-transform: uppercase;
+}
+
+.k-plan__sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.k-plan__set {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.625rem;
+  border-radius: var(--k-r-tile);
+  background: var(--k-surface-raised);
+  color: var(--k-parchment-dim);
+  font-size: var(--text-s);
+}
+
+.k-plan__set b {
+  color: var(--k-parchment-bright);
+  font-size: var(--text-base);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.k-plan__edit {
+  margin-top: var(--space-xs);
 }
 
 /* §24.4: what a start takes, «⚡ −1», a tag on the button. */

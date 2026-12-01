@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ExerciseRef } from '../../../domain/catalog/exercise';
-import { fightHallTexts } from '../../../i18n/kozak';
+import { fightEditorTexts } from '../../../i18n/kozak';
 import { exerciseFormTexts } from '../../../i18n/uk';
 import type { CustomExercise } from '../../../storage/contract';
 import { Dialog } from '../../components/Dialog';
@@ -74,9 +74,9 @@ export function AddExerciseDialog({
   }
 
   return (
-    <Dialog title={fightHallTexts.pickTitle} onClose={onClose}>
+    <Dialog title={fightEditorTexts.pickTitle} onClose={onClose}>
       {free.length === 0 ? (
-        <p className="dialog__text">{fightHallTexts.pickNone}</p>
+        <p className="dialog__text">{fightEditorTexts.pickNone}</p>
       ) : (
         <ul className="k-pick" role="list">
           {free.map((exercise) => (
@@ -91,11 +91,11 @@ export function AddExerciseDialog({
       )}
       <div className="dialog__actions">
         <button type="button" className="button button--outline" onClick={() => setStep({ kind: 'create' })}>
-          {fightHallTexts.custom}
+          {fightEditorTexts.custom}
         </button>
         {custom.length > 0 && (
           <button type="button" className="button button--outline" onClick={() => setStep({ kind: 'manage' })}>
-            {fightHallTexts.manage}
+            {fightEditorTexts.manage}
           </button>
         )}
         <button type="button" className="button button--quiet" onClick={onClose}>

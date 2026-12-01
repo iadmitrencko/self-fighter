@@ -180,6 +180,7 @@ final class PagesTest extends WebTestCase
             '/game/history',
             '/game/settings',
             '/game/fight',
+            '/game/fight/edit',
             '/game/fight/battle',
             '/game/fight/result/019a3b2c-1d2e-7f30-8a41-b52c63d74e85',
             '/game/journey',

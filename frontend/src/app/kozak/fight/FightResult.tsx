@@ -12,7 +12,7 @@ import {
   type FightResult as Result,
 } from '../../../domain/results/results';
 import { formatDateTime, formatDuration } from '../../../i18n/format';
-import { fightBattleTexts, fightHallTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
+import { fightBattleTexts, fightBriefingTexts, fightEditorTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
 import { outcomeTexts, resultTexts } from '../../../i18n/uk';
 import type { AttemptStatus } from '../../../storage/contract';
 import { Title } from '../../components/Screen';
@@ -149,14 +149,14 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
         </p>
         {refusal !== null && (
           <p className="notice notice--warning" role="alert">
-            {refusal === 'busy' ? fightHallTexts.busy : fightHallTexts.refusal}
+            {refusal === 'busy' ? fightBriefingTexts.busy : fightBriefingTexts.refusal}
           </p>
         )}
         <div className="k-actions k-actions--stack">
           <button type="button" className="k-button k-button--primary k-button--large" onClick={repeat}>
             {fightResultTexts.repeat} <EnergyCost />
           </button>
-          <Link className="k-button k-button--secondary" to={kozakPaths.fight}>
+          <Link className="k-button k-button--secondary" to={kozakPaths.fightEdit}>
             {fightResultTexts.newFight}
           </Link>
           <Link className="k-button k-button--text" to={kozakPaths.history}>
@@ -170,7 +170,7 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
 
 /**
  * Every set of the fight in the grid it was put together in: the repetitions done over those
- * planned, and below every round whether it was won, drawn or lost (§6.4). The rows wrap as in the hall.
+ * planned, and below every round whether it was won, drawn or lost (§6.4). The rows wrap as in the editor.
  */
 function ResultGrid({ result }: { result: Result }) {
   const titleId = useId();
@@ -188,11 +188,11 @@ function ResultGrid({ result }: { result: Result }) {
         {fightResultTexts.grid}
       </h2>
       <div className="k-grid__row k-grid__row--head" aria-hidden="true">
-        <span className="k-grid__lead k-grid__caption">{fightHallTexts.exercise}</span>
+        <span className="k-grid__lead k-grid__caption">{fightEditorTexts.exercise}</span>
         <div className="k-grid__cells">
           {outcomes.map((_, round) => (
             <span key={round} className="k-grid__round">
-              {fightHallTexts.round(round + 1)}
+              {fightEditorTexts.round(round + 1)}
             </span>
           ))}
         </div>
@@ -226,7 +226,7 @@ function ResultGrid({ result }: { result: Result }) {
           </div>
           {sums && (
             <p className="k-grid__total">
-              <span className="visually-hidden">{fightHallTexts.exerciseTotal(exercise.name)}: </span>
+              <span className="visually-hidden">{fightEditorTexts.exerciseTotal(exercise.name)}: </span>
               {fightReps([{ exercise, sets }]).done}
             </p>
           )}

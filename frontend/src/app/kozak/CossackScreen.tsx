@@ -5,7 +5,6 @@ import { dayStreak, localDate } from '../../domain/kozak/calendar';
 import { totalTally, weekDays, weekTotals, type DayReps, type GameRecord } from '../../domain/kozak/record';
 import { formatCount, formatDay, formatWeekday } from '../../i18n/format';
 import { cossackTexts, lookTexts, rankNames } from '../../i18n/kozak';
-import type { CurrentUser } from '../../storage/contract';
 import { Title } from '../components/Screen';
 import { useGame } from '../game';
 import { useLoad } from '../useLoad';
@@ -13,7 +12,7 @@ import { CossackFigure } from './art/Cossack';
 import { Glory } from './Glory';
 import { Legend } from './Legend';
 import { kozakPaths } from './paths';
-import { KozakIcon, KozakScreen, WithCossack, WithIcon } from './parts';
+import { cossackName, KozakIcon, KozakScreen, WithCossack, WithIcon } from './parts';
 import { useNow } from './record';
 
 /**
@@ -32,7 +31,7 @@ export function CossackScreen() {
   const [user] = useLoad(loadUser);
   // Until the exercises of the player arrive, the ready-made ones show alone.
   const exercises: readonly ExerciseRef[] = custom.status === 'ready' ? [...readyMade, ...custom.value] : readyMade;
-  const name = user.status === 'ready' ? nameOf(user.value) : null;
+  const name = user.status === 'ready' ? cossackName(user.value) : null;
   // Nothing until the player is known, so the question does not flash for an account with a name.
   const nameless = user.status === 'ready' && name === null;
 
@@ -68,8 +67,8 @@ export function CossackScreen() {
                 </div>
                 <Glory glory={glory} standing={standing} to={kozakPaths.ranks} />
                 <Score record={record} />
-                {/* §24.1: «Грати» of the site leads here. With no energy the hall of fights and the
-                    level close the start themselves and say when a unit comes back. */}
+                {/* §24.1: «Грати» of the site leads here. With no energy the briefing of a fight and
+                    the level close the start themselves and say when a unit comes back. */}
                 <div className="k-hero__actions">
                   <Link className="k-button k-button--primary k-button--large" to={kozakPaths.fight}>
                     {cossackTexts.toFight}
@@ -87,11 +86,6 @@ export function CossackScreen() {
       </WithCossack>
     </KozakScreen>
   );
-}
-
-// §24.11: the name the player gave the cossack, or else the one Google gave.
-function nameOf(user: CurrentUser | null): string | null {
-  return user === null ? null : (user.nickname ?? user.name);
 }
 
 // §24.11: over the rank of a cossack without a name, «Як звати тебе, козаче? Напиши своє ім’я.»: the

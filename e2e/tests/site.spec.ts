@@ -11,13 +11,13 @@ test('the landing explains the game and leads into it', async ({ page }) => {
 
   await page.getByRole('main').getByRole('link', { name: 'Почати бій' }).first().click();
 
-  // §23.1: the game needs an account; Google brings the browser back to the hall of fights.
+  // §23.1: the game needs an account; Google brings the browser back to the briefing of a fight.
   await expect(page).toHaveURL('/game/fight');
   await signIn(page);
-  // §24.1: everything is made for the game, so a workout starts with the choice of a fight in it.
-  await expect(page.getByRole('heading', { level: 1, name: 'Бій' })).toBeVisible();
-  // §6: the hall offers a fight of the ready-made exercises at once.
-  await expect(page.getByRole('spinbutton', { name: 'Відтискання, раунд 1' })).toHaveValue('10');
+  // §24.1, §24.6: everything is made for the game, so a workout starts with «Бій з тінню» in it.
+  await expect(page.getByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeVisible();
+  // §6: the briefing offers a fight of the ready-made exercises at once.
+  await expect(page.getByRole('region', { name: 'План бою' }).getByRole('listitem')).toHaveText(['Раунди 1–3Відтискання 10Присідання 10']);
   await expect(page.getByRole('button', { name: /^До бою/ })).toBeEnabled();
   await expectAccessible(page);
 });

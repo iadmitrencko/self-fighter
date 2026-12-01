@@ -224,10 +224,10 @@ export function formatWait(ms: number): string {
   return [hours > 0 ? `${hours} год` : null, rest > 0 ? `${rest} хв` : null].filter(Boolean).join(' ');
 }
 
-// §6, resesign/Main.dc.html: the fight as the player puts it together, exercises by rounds.
-export const fightHallTexts = {
-  title: 'Бій',
-  lead: 'Склади бій і вигравай раунд за раундом.',
+// §6.2: the editor of a fight, exercises by rounds.
+export const fightEditorTexts = {
+  title: 'Склади бій',
+  lead: 'Вправи в рядках, раунди в стовпцях.',
   grid: 'Сітка бою',
   exercise: 'Вправа',
   // «Р» for «раунд» in the head of a column; a screen reader hears the whole word.
@@ -252,26 +252,46 @@ export const fightHallTexts = {
   pickNone: 'Усі вправи каталогу вже в бою. Додай власну.',
   custom: 'Власна вправа',
   manage: 'Мої вправи',
-  summary: 'Твій бій',
-  exercises: (count: number) => plural(count, { one: 'вправа', few: 'вправи', many: 'вправ' }),
-  rounds: (count: number) => plural(count, { one: 'раунд', few: 'раунди', many: 'раундів' }),
-  repsTotal: (count: number) => plural(count, { one: 'повтор', few: 'повтори', many: 'повторів' }),
-  // §6.4: a set is won by the plan, a round by its sets and the fight by its rounds: «Підхід твій,
-  // коли зроблено не менше плану. Раунд твій, коли твоїх підходів у ньому більше, а порівну — нічия.»
-  setWon: 'Підхід твій',
-  setRule: ', коли зроблено не менше плану. ',
+  // The bar at the bottom of the editor: «2 вправи · 3 раунди · 60 повторів» and the way back to the briefing.
+  totals: (exercises: number, rounds: number, reps: number) =>
+    [
+      plural(exercises, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' }),
+      plural(rounds, { one: '{n} раунд', few: '{n} раунди', many: '{n} раундів' }),
+      plural(reps, { one: '{n} повтор', few: '{n} повтори', many: '{n} повторів' }),
+    ].join(' · '),
+  done: 'Готово',
+};
+
+// §6, §24.6: «Бій з тінню», the fight before it starts: the cossack face to face with his shadow,
+// which does the plan, and the plan round by round.
+export const fightBriefingTexts = {
+  title: 'Бій з тінню',
+  lead: 'Тінь робить рівно твій план. Зроби не менше — і підхід твій.',
+  // The picture: the cossack as his look shows him, and his shadow facing him.
+  scene: (figure: string) => `${figure} Навпроти стоїть його тінь.`,
+  shadow: 'Тінь',
+  shadowRole: 'твій план',
+  versus: 'проти',
+  plan: 'План бою',
+  // «2 вправи · 3 раунди» over the plan, «60 повторень» beside it.
+  summary: (exercises: number, rounds: number) =>
+    `${plural(exercises, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' })} · ${plural(rounds, { one: '{n} раунд', few: '{n} раунди', many: '{n} раундів' })}`,
+  reps: (reps: number) => plural(reps, { one: 'повторення', few: 'повторення', many: 'повторень' }),
+  // Rounds that repeat the one before them go together: «Раунди 1–3».
+  round: (round: number) => `Раунд ${round}`,
+  rounds: (from: number, to: number) => `Раунди ${from}–${to}`,
+  // §6.4: «Раунд твій, коли твоїх підходів у ньому більше, а порівну — нічия. Бій так само вирішують
+  // раунди, а відступ — це поразка.»
   roundWon: 'Раунд твій',
-  roundRule: ', коли твоїх підходів у ньому більше, а порівну — нічия.',
-  win: 'Перемога',
-  winRule: 'Більше виграних раундів.',
-  draw: 'Нічия',
-  drawRule: 'Рахунок рівний.',
-  loss: 'Поразка',
-  lossRule: 'Більше програних або відступ.',
-  reward: 'Нагорода',
-  rewardRule: '+1 слава за перемогу',
-  empty: 'Додай хоча б одну вправу.',
+  roundRule: ', коли твоїх підходів у ньому більше, а порівну — нічия. ',
+  fightWon: 'Бій',
+  fightRule: ' так само вирішують раунди, а відступ — це поразка.',
+  reward: (glory: number) => `За перемогу: +${glory} слава`,
   start: 'До бою',
+  edit: 'Змінити бій',
+  // A fight without exercises starts in the editor.
+  empty: 'У бою ще немає вправ.',
+  compose: 'Скласти бій',
   noEnergy: 'Енергія боїв вичерпалася',
   resumeTitle: 'Незавершений бій',
   resumeProgress: (done: number, total: number) => `Виконано ${done} з ${total} підходів`,

@@ -11,7 +11,7 @@ import {
   type FightGrid as Grid,
 } from '../../../domain/config/grid';
 import { SET_REPS_MAX, SET_REPS_MIN } from '../../../domain/config/limits';
-import { fightHallTexts } from '../../../i18n/kozak';
+import { fightEditorTexts } from '../../../i18n/kozak';
 import { KozakIcon } from '../parts';
 
 /**
@@ -32,20 +32,20 @@ export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (gr
   return (
     <section
       className={sums ? 'k-grid k-grid--sums' : 'k-grid'}
-      aria-label={fightHallTexts.grid}
+      aria-label={fightEditorTexts.grid}
       data-rounds={grid.rounds}
       style={{ '--rounds': grid.rounds } as CSSProperties}
     >
       <div className="k-grid__row k-grid__row--head">
         <div className="k-grid__lead" role="group" aria-labelledby={roundsId}>
           <span id={roundsId} className="k-grid__caption">
-            {fightHallTexts.roundsLabel}
+            {fightEditorTexts.roundsLabel}
           </span>
           <span className="k-rounds">
             <button
               type="button"
               className="k-rounds__step"
-              aria-label={fightHallTexts.removeRound}
+              aria-label={fightEditorTexts.removeRound}
               disabled={!canRemoveRound(grid)}
               onClick={() => onChange(removeRound(grid, grid.rounds - 1))}
             >
@@ -55,7 +55,7 @@ export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (gr
             <button
               type="button"
               className="k-rounds__step"
-              aria-label={fightHallTexts.addRound}
+              aria-label={fightEditorTexts.addRound}
               disabled={!canAddRound(grid)}
               onClick={() => onChange(addRound(grid))}
             >
@@ -66,7 +66,7 @@ export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (gr
         <div className="k-grid__cells" aria-hidden="true">
           {rounds.map((round) => (
             <span key={round} className="k-grid__round">
-              {fightHallTexts.round(round + 1)}
+              {fightEditorTexts.round(round + 1)}
             </span>
           ))}
         </div>
@@ -99,14 +99,14 @@ export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (gr
           </div>
           {sums && (
             <p className="k-grid__total">
-              <span className="visually-hidden">{fightHallTexts.exerciseTotal(exercise.name)}: </span>
+              <span className="visually-hidden">{fightEditorTexts.exerciseTotal(exercise.name)}: </span>
               {totals.exercises[row]}
             </p>
           )}
           <button
             type="button"
             className="k-grid__end k-grid__remove"
-            aria-label={fightHallTexts.removeExercise(exercise.name)}
+            aria-label={fightEditorTexts.removeExercise(exercise.name)}
             onClick={() => onChange(removeExercise(grid, exercise.id))}
           >
             <KozakIcon name="close" className="k-grid__remove-icon" />
@@ -116,19 +116,19 @@ export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (gr
       {grid.exercises.length > 1 && (
         <div className="k-grid__row k-grid__row--foot">
           <p className="k-grid__lead k-grid__caption" aria-hidden="true">
-            {fightHallTexts.roundsTotal}
+            {fightEditorTexts.roundsTotal}
           </p>
           <div className="k-grid__cells">
             {totals.rounds.map((total, round) => (
               <p key={round} className="k-grid__sum">
-                <span className="visually-hidden">{fightHallTexts.roundTotal(round + 1)}: </span>
+                <span className="visually-hidden">{fightEditorTexts.roundTotal(round + 1)}: </span>
                 {total}
               </p>
             ))}
           </div>
           {sums && (
             <p className="k-grid__total k-grid__total--grand">
-              <span className="visually-hidden">{fightHallTexts.grandTotal}: </span>
+              <span className="visually-hidden">{fightEditorTexts.grandTotal}: </span>
               {totals.reps}
             </p>
           )}
@@ -138,11 +138,11 @@ export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (gr
       <div className="k-grid__more">
         <button type="button" className="k-grid__add" disabled={!canAddExercise(grid)} onClick={onAdd}>
           <KozakIcon name="plus" className="k-grid__add-icon" />
-          {fightHallTexts.addExercise}
+          {fightEditorTexts.addExercise}
         </button>
         {grid.exercises.length > 0 && (
           <p id={hintId} className="k-grid__hint">
-            {fightHallTexts.hint}
+            {fightEditorTexts.hint}
           </p>
         )}
       </div>
@@ -209,7 +209,7 @@ function Cell({
         type="button"
         className="k-cell__step k-cell__step--more"
         tabIndex={-1}
-        aria-label={fightHallTexts.more(exercise, round)}
+        aria-label={fightEditorTexts.more(exercise, round)}
         disabled={current >= SET_REPS_MAX}
         onMouseDown={keepFocus}
         onClick={() => step(1)}
@@ -226,7 +226,7 @@ function Cell({
         aria-valuemin={SET_REPS_MIN}
         aria-valuemax={SET_REPS_MAX}
         aria-valuenow={current}
-        aria-label={fightHallTexts.cell(exercise, round)}
+        aria-label={fightEditorTexts.cell(exercise, round)}
         aria-describedby={hintId}
         value={value}
         style={{ '--digits': Math.max(1, value.length) } as CSSProperties}
@@ -239,7 +239,7 @@ function Cell({
         type="button"
         className="k-cell__step k-cell__step--less"
         tabIndex={-1}
-        aria-label={fightHallTexts.less(exercise, round)}
+        aria-label={fightEditorTexts.less(exercise, round)}
         disabled={current <= SET_REPS_MIN}
         onMouseDown={keepFocus}
         onClick={() => step(-1)}

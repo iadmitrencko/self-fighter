@@ -4,6 +4,7 @@ import type { Status } from '../../domain/kozak/progress';
 import { energyStatus, energyTexts, formatWait, kozakTexts, statusNames } from '../../i18n/kozak';
 import { Screen } from '../components/Screen';
 import { ErrorNotice } from '../components/notices';
+import type { CurrentUser } from '../../storage/contract';
 import { useCossack, type Cossack } from './record';
 
 // Line icons of the game. They are decoration: a text next to them says the same.
@@ -58,6 +59,11 @@ export function KozakIcon({ name, className = 'kozak-icon' }: { name: KozakIconN
       <path d={ICONS[name]} />
     </svg>
   );
+}
+
+// §24.11: the name the player gave the cossack, or else the one Google gave.
+export function cossackName(user: CurrentUser | null): string | null {
+  return user === null ? null : (user.nickname ?? user.name);
 }
 
 // §24.4: what a start takes, a unit of energy, with the bolt that counts the energy in the header of the game.

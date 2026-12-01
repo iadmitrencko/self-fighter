@@ -8,7 +8,9 @@ import { GameProvider, type Game } from '../game';
 import { CossackScreen } from './CossackScreen';
 import { FightArena } from './fight/FightArena';
 import { FightBattle } from './fight/FightBattle';
-import { FightHall } from './fight/FightHall';
+import { FightBriefing } from './fight/FightBriefing';
+import { FightEditor } from './fight/FightEditor';
+import { FightPlanRoute } from './fight/FightPlan';
 import { FightResult } from './fight/FightResult';
 import { GameStatus, PlayerMenu } from './GameHeader';
 import { HistoryScreen } from './HistoryScreen';
@@ -74,7 +76,11 @@ function KozakRoutes() {
         <Route path="history" element={<HistoryScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
         <Route path="fight" element={<FightArena />}>
-          <Route index element={<FightHall />} />
+          {/* The briefing and the editor share the fight the player is putting together. */}
+          <Route element={<FightPlanRoute />}>
+            <Route index element={<FightBriefing />} />
+            <Route path="edit" element={<FightEditor />} />
+          </Route>
           <Route path="result/:id" element={<FightResult />} />
         </Route>
         <Route path="journey">
