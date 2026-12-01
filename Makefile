@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down kill logs ps sh test test-backend test-frontend lint lint-backend lint-frontend lint-infra audit audit-backend audit-frontend bundle e2e og portraits fix migrate content metrics
+.PHONY: help up down kill logs ps sh test test-backend test-frontend lint lint-backend lint-frontend lint-infra audit audit-backend audit-frontend bundle e2e og portraits campaigns fix migrate content metrics
 
 COMPOSE := docker compose
 APP := $(COMPOSE) exec -T app
@@ -95,6 +95,11 @@ og: ## Перемалювати favicon, іконку iOS і og.png у коль�
 portraits: ## Перемалювати портрети козака й сцени «Бій з тінню» на тлі Січі
 	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
 		sh -c 'npm ci --no-audit --no-fund && node portraits.mjs'
+
+# The browser of Playwright draws the scenes of the campaigns of the journey.
+campaigns: ## Перемалювати сцени кампаній походу
+	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
+		sh -c 'npm ci --no-audit --no-fund && node campaigns.mjs'
 
 fix: ## Виправити стиль коду
 	$(APP) vendor/bin/php-cs-fixer fix

@@ -13,7 +13,6 @@ export function JourneyScreen() {
     <KozakScreen title={journeyTexts.title} className="k-journey">
       <header className="k-head k-head--wide">
         <div className="k-head__titles">
-          <p className="k-eyebrow k-eyebrow--gold">{journeyTexts.eyebrow}</p>
           <Title className="k-title k-title--display">{journeyTexts.title}</Title>
         </div>
         <p className="k-lead">{journeyTexts.lead}</p>

@@ -3,7 +3,8 @@ import { useSvgId } from './svgId';
 
 /*
  * The scenes of kozak_design/screens. They are pictures, not styles: layered silhouettes in the
- * palette of the game that an illustrator replaces with drawings (DESIGN_SPEC.md, section 6).
+ * palette of the game that an illustrator replaces with drawings (DESIGN_SPEC.md, section 6). The
+ * campaigns have pictures of their own already, which `make campaigns` draws.
  */
 
 // A small flock of ravens: [x, y, size].
@@ -20,95 +21,48 @@ function Ravens({ birds, color = '#0E1210' }: { birds: readonly (readonly [numbe
   );
 }
 
-// The picture of a campaign on its card. `crop` frames the middle for a small square.
-export function CampaignArt({ campaign, label, crop = false }: { campaign: CampaignId; label: string; crop?: boolean }) {
-  const id = useSvgId('campaign');
-  const viewBox = crop ? CROPS[campaign] : '0 0 440 300';
+// The scenes of the campaigns by the names `make campaigns` gives them (e2e/campaigns.mjs); the landing
+// shows the same files.
+const CAMPAIGNS = import.meta.glob<string>('./campaign/*.webp', { eager: true, import: 'default' });
 
-  return (
-    <svg className="k-art" viewBox={viewBox} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
-      {campaign === 'forest-ravens' && (
-        <>
-          <defs>
-            <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1E2B26" />
-              <stop offset=".65" stopColor="#4B5A3E" />
-              <stop offset="1" stopColor="#8B7444" />
-            </linearGradient>
-          </defs>
-          <rect width="440" height="300" fill={`url(#${id('sky')})`} />
-          <circle cx="300" cy="190" r="54" fill="#D8B868" opacity=".45" />
-          <path d="M0 210 L22 160 L40 200 L66 140 L92 205 L118 150 L140 200 L170 130 L198 205 L226 160 L250 205 L280 150 L310 205 L340 155 L370 205 L400 145 L440 200 V300 H0Z" fill="#2D4337" />
-          <rect x="318" y="96" width="24" height="112" fill="#17211C" />
-          <path d="M308 98 L330 66 L352 98Z" fill="#17211C" />
-          <rect x="312" y="108" width="36" height="7" fill="#17211C" />
-          <path d="M0 250 L18 190 L38 240 L60 170 L86 250 L110 180 L136 250 L160 190 L188 255 L216 175 L244 255 L270 195 L300 255 L330 185 L360 255 L390 190 L420 255 L440 220 V300 H0Z" fill="#18241E" />
-          <Ravens birds={[[150, 70, 8], [200, 46, 6], [118, 104, 5], [236, 90, 5], [258, 124, 4]]} />
-          <path d="M0 300 V268 Q110 252 220 270 T440 262 V300Z" fill="#0F1512" />
-        </>
-      )}
-      {campaign === 'black-flag' && (
-        <>
-          <defs>
-            <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1F1A1C" />
-              <stop offset=".7" stopColor="#5A2A22" />
-              <stop offset="1" stopColor="#8A4A2C" />
-            </linearGradient>
-          </defs>
-          <rect width="440" height="300" fill={`url(#${id('sky')})`} />
-          <path d="M0 230 Q120 170 230 190 T440 210 V300 H0Z" fill="#2A1E1C" />
-          <rect x="226" y="70" width="5" height="128" fill="#0F0D0E" />
-          <path d="M231 74 Q270 66 300 82 Q280 92 302 112 Q268 104 231 116Z" fill="#0F0D0E" />
-          <path d="M206 198 L216 186 L222 196 L228 182 L236 196 L242 188 L250 198Z" fill="#E08A3C" opacity=".85" />
-          <path d="M0 300 V250 Q120 230 260 252 T440 246 V300Z" fill="#141012" />
-        </>
-      )}
-      {campaign === 'steppe-wolves' && (
-        <>
-          <defs>
-            <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#171C24" />
-              <stop offset=".75" stopColor="#3A4250" />
-              <stop offset="1" stopColor="#6A6450" />
-            </linearGradient>
-          </defs>
-          <rect width="440" height="300" fill={`url(#${id('sky')})`} />
-          <circle cx="300" cy="96" r="40" fill="#E9DEC3" opacity=".8" />
-          <path d="M0 240 Q90 214 170 222 Q240 170 300 222 Q380 216 440 230 V300 H0Z" fill="#2B2F2A" />
-          <path d="M236 190 l6 -18 l4 -14 l6 -10 l3 9 l7 3 l-4 6 l-4 2 l2 16 l14 10 l20 2 l4 8 l-58 0z" fill="#121416" />
-          <path d="M0 300 V262 Q140 246 280 262 T440 258 V300Z" fill="#14161A" />
-          <path d="M30 262 l4 -16 M38 262 l-2 -14 M70 260 l3 -12 M120 256 l-3 -14 M128 256 l4 -12 M380 258 l3 -14 M410 260 l-3 -12" stroke="#14161A" strokeWidth="2" />
-        </>
-      )}
-      {campaign === 'final-battle' && (
-        <>
-          <defs>
-            <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1A1213" />
-              <stop offset=".6" stopColor="#4A1E1A" />
-              <stop offset="1" stopColor="#7A3A24" />
-            </linearGradient>
-          </defs>
-          <rect width="440" height="300" fill={`url(#${id('sky')})`} />
-          <path d="M0 236 Q110 206 220 216 T440 226 V300 H0Z" fill="#241615" />
-          {/* The king of the robbers in a fur cloak, a heavy saber at his side */}
-          <path d="M190 236 C190 176 204 150 220 142 C206 128 206 104 220 92 C234 104 234 128 220 142 C236 150 250 176 250 236Z" fill="#0D0909" />
-          <path d="M206 92 l4 -12 l5 8 l5 -10 l5 10 l5 -8 l4 12z" fill="#C9A24A" />
-          <path d="M248 182 L282 236" stroke="#0D0909" strokeWidth="5" strokeLinecap="round" />
-          <path d="M0 300 V256 Q120 240 260 258 T440 250 V300Z" fill="#120C0C" />
-        </>
-      )}
-    </svg>
-  );
+function scene(name: string): string {
+  const url = CAMPAIGNS[`./campaign/${name}.webp`];
+
+  if (url === undefined) {
+    throw new Error(`campaign/${name}.webp is missing: make campaigns draws it.`);
+  }
+
+  return url;
 }
 
-const CROPS: Readonly<Record<CampaignId, string>> = {
-  'forest-ravens': '200 40 220 220',
-  'black-flag': '120 40 220 220',
-  'steppe-wolves': '170 60 200 200',
-  'final-battle': '110 60 220 220',
+// Where a small square of a scene looks: its band, its wolf, its nest, its King.
+const FOCUS: Readonly<Record<CampaignId, string>> = {
+  'black-flag': '50% 50%',
+  'steppe-wolves': '62% 50%',
+  'forest-ravens': '73% 50%',
+  'final-battle': '50% 50%',
 };
+
+/**
+ * §24.5: the scene of a campaign on its card, a picture of 3 : 2 the card covers: a band 2 : 1 on a
+ * phone, near a square beside the others on a wide screen. `crop` keeps a small square on what the
+ * scene is about.
+ */
+export function CampaignArt({ campaign, label, crop = false }: { campaign: CampaignId; label: string; crop?: boolean }) {
+  return (
+    <img
+      className="k-art"
+      src={scene(`${campaign}-1200`)}
+      srcSet={`${scene(`${campaign}-600`)} 600w, ${scene(`${campaign}-1200`)} 1200w`}
+      sizes={crop ? '10rem' : '(min-width: 64rem) 24rem, 100vw'}
+      width="1200"
+      height="800"
+      alt={label}
+      decoding="async"
+      style={crop ? { objectPosition: FOCUS[campaign] } : undefined}
+    />
+  );
+}
 
 // Screen 5: on a forest road the cossack blocks the way of a fleeing robber.
 export function PrepScene({ label }: { label: string }) {

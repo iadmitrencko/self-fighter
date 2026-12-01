@@ -1,0 +1,5 @@
+{#- A campaign of the journey «Січ» (§24.5): its scene of the game (frontend/src/app/kozak/art/campaign),
+    which Vite serves. The text beside it names the campaign, so the picture is decoration here.
+    Expects campaign and sizes. #}
+{%- set scene = 'src/app/kozak/art/campaign/' ~ campaign %}
+<img class="k-art" src="{{ asset(scene ~ '-1200.webp', 'vite') }}" srcset="{{ asset(scene ~ '-600.webp', 'vite') }} 600w, {{ asset(scene ~ '-1200.webp', 'vite') }} 1200w" sizes="{{ sizes }}" width="1200" height="800" alt="" loading="lazy" decoding="async">

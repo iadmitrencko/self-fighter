@@ -121,7 +121,7 @@
         <ul class="landing-campaigns" role="list">
             {%- for campaign in campaigns %}
             <li class="landing-campaign">
-                <div class="landing-campaign__art" aria-hidden="true">{{ include('home/art/campaign-' ~ campaign ~ '.svg.twig') }}</div>
+                <div class="landing-campaign__art">{{ include('home/_campaign.html.twig', { campaign: campaign, sizes: '(min-width: 48rem) 24rem, 100vw' }) }}</div>
                 <div class="landing-campaign__body">
                     <h3 class="landing-campaign__name">{{ ('home.journey.' ~ campaign ~ '.name')|trans }}</h3>
                     <p class="landing-campaign__exercise">{{ ('home.journey.' ~ campaign ~ '.exercise')|trans }}</p>
@@ -130,7 +130,7 @@
             </li>
             {%- endfor %}
             <li class="landing-campaign landing-campaign--final">
-                <div class="landing-campaign__art" aria-hidden="true">{{ include('home/art/campaign-final-battle.svg.twig') }}</div>
+                <div class="landing-campaign__art">{{ include('home/_campaign.html.twig', { campaign: 'final-battle', sizes: '(min-width: 48rem) 24rem, 100vw' }) }}</div>
                 <div class="landing-campaign__body">
                     <h3 class="landing-campaign__name">{{ 'home.journey.final-battle.name'|trans }}</h3>
                     <p class="landing-campaign__exercise landing-campaign__exercise--boss">{{ 'home.journey.final-battle.exercise'|trans }}</p>
