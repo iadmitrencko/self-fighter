@@ -2035,8 +2035,7 @@
   grid-template-areas:
     'tally'
     'filters'
-    'list'
-    'aside';
+    'list';
   align-items: start;
   gap: 1.25rem;
 }
@@ -2359,32 +2358,13 @@
   color: var(--k-parchment-dim);
 }
 
-.k-history-aside {
-  display: flex;
-  grid-area: aside;
-  flex-direction: column;
-  gap: var(--space-m);
-}
-
-.k-history-aside__note {
-  color: var(--k-ash);
-  font-size: var(--text-s);
-  line-height: 1.5;
-}
-
-.k-history-aside__note a {
-  color: var(--k-gold-light);
-  white-space: nowrap;
-}
-
 @container k-history (min-width: 46rem) {
   .k-history-layout {
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
     grid-template-areas:
       'list tally'
-      'list filters'
-      'list aside';
+      'list filters';
     column-gap: var(--space-l);
   }
 }

@@ -94,7 +94,6 @@ export const historyTexts = {
     }`,
   emptyFiltered: 'За цим фільтром боїв немає.',
   more: 'Показати ще',
-  note: 'Історія відкривається на будь-якому пристрої після входу через Google.',
 };
 
 // §23: signing in with Google. The texts do not guess the gender of the person: «Вхід виконано», not «Ти ввійшов».

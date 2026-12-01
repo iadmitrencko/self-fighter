@@ -270,11 +270,11 @@ describe('the history of the game', () => {
 
 // §23.1: every player has signed in, so the history opens on any device.
 describe('the note of the history', () => {
-  it('tells that the history opens on any device', async () => {
+  // The account keeps the history, and signing in says so (§23); the history does not repeat it.
+  it('keeps no note of the account', async () => {
     renderKozak('/history');
 
-    expect(await screen.findByText(/^Історія відкривається на будь-якому пристрої/)).toBeTruthy();
-    // The data of the player waits in the settings of the game; the sections do not list them.
-    expect(screen.getAllByRole('link', { name: 'Налаштування' }).map((link) => link.getAttribute('href'))).toEqual(['/settings']);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Історія' })).toBeTruthy();
+    expect(screen.queryByText(/на будь-якому пристрої/)).toBeNull();
   });
 });

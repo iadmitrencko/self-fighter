@@ -7,7 +7,7 @@ import type { EnergyPool } from '../../domain/kozak/energy';
 import { levelPlace } from '../../domain/kozak/place';
 import { roundScore, type Outcome } from '../../domain/results/results';
 import { formatShortDateTime } from '../../i18n/format';
-import { gameHistoryTexts, kozakTexts } from '../../i18n/kozak';
+import { gameHistoryTexts } from '../../i18n/kozak';
 import { campaignName, levelName } from '../../i18n/kozak-names';
 import { commonTexts, historyTexts, outcomeTexts } from '../../i18n/uk';
 import type { AttemptFilter, StoredAttempt } from '../../storage/contract';
@@ -257,11 +257,6 @@ export function HistoryScreen() {
               )}
             </>
           )}
-        </div>
-        <div className="k-history-aside">
-          <p className="k-history-aside__note">
-            {historyTexts.note} <Link to={kozakPaths.settings}>{kozakTexts.nav.settings}</Link>
-          </p>
         </div>
       </div>
     </KozakScreen>

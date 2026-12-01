@@ -181,10 +181,6 @@ body {
   cursor: pointer;
 }
 
-.site-footer__note {
-  max-width: 40rem;
-}
-
 @media (min-width: 48rem) {
   .site-footer {
     margin-top: var(--space-2xl);
