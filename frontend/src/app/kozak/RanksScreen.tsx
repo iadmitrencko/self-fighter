@@ -1,8 +1,10 @@
 import { useId } from 'react';
 import { Link } from 'react-router';
-import { rankGroups, type RankGroup, type Standing } from '../../domain/kozak/ranks';
-import { gloryRewards, lookTexts, rankNames, ranksTexts } from '../../i18n/kozak';
+import { foeOfRank } from '../../domain/kozak/foes';
+import { RANKS, rankGroups, type RankGroup, type Standing } from '../../domain/kozak/ranks';
+import { foeTexts, gloryRewards, lookTexts, rankNames, ranksTexts } from '../../i18n/kozak';
 import { Title } from '../components/Screen';
+import { FoePortrait } from './art/Versus';
 import { Glory } from './Glory';
 import { kozakPaths } from './paths';
 import { KozakIcon, KozakScreen, WithCossack } from './parts';
@@ -40,6 +42,7 @@ export function RanksScreen() {
                 <RankGroupCard key={group.look} group={group} glory={glory} standing={standing} />
               ))}
             </section>
+            <FoeList standing={standing} />
             <section className="k-card k-rewards" aria-labelledby={howId}>
               <h2 id={howId} className="k-card__title">
                 {ranksTexts.howTitle}
@@ -50,6 +53,49 @@ export function RanksScreen() {
         )}
       </WithCossack>
     </KozakScreen>
+  );
+}
+
+/**
+ * §24.6: the foe of every rank, the one the cossack fights while he holds it: those of the ranks he
+ * has had as they look, his foe now in gold, the others still dark, each with his rank.
+ */
+function FoeList({ standing }: { standing: Standing }) {
+  const titleId = useId();
+
+  return (
+    <section className="k-card k-foes" aria-labelledby={titleId}>
+      <h2 id={titleId} className="k-card__title">
+        {ranksTexts.foesTitle}
+      </h2>
+      <p className="k-card__text">{ranksTexts.foesLead}</p>
+      {/* list-style: none takes the list away from VoiceOver in Safari; the role brings it back. */}
+      <ol className="k-foes__list" role="list">
+        {RANKS.map((rank, index) => {
+          const foe = foeOfRank(index + 1);
+          const state = stateOf(index + 1, standing);
+          const ahead = state === 'next' || state === 'later';
+
+          return (
+            <li key={foe} className={ahead ? 'k-foe k-foe--ahead' : state === 'current' ? 'k-foe k-foe--current' : 'k-foe'}>
+              <span className="k-foe__art">
+                <FoePortrait foe={foe} />
+                {ahead && <KozakIcon name="lock" className="k-foe__lock" />}
+              </span>
+              <span className="k-foe__name">
+                {foeTexts[foe].name}
+                {state === 'current' && <span className="visually-hidden">, {ranksTexts.foeNow}</span>}
+                {ahead && <span className="visually-hidden">, {ranksTexts.foeAhead}</span>}
+              </span>
+              <span className="k-foe__rank">
+                <span className="visually-hidden">{ranksTexts.foeRank} </span>
+                {rankNames[rank.id]}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 

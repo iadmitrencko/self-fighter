@@ -33,6 +33,26 @@ function Fighter({ name, side }: { name: Look | Foe; side: 'hero' | 'foe' }) {
 }
 
 /**
+ * §24.6: the head and shoulders of a foe, cut from his figure in the scene (make portraits), for the
+ * list of the foes every rank brings. A foe not met yet is the same picture gone dark (kozak.css).
+ */
+export function FoePortrait({ foe }: { foe: Foe }) {
+  return (
+    <img
+      className="k-foe__portrait"
+      src={file(`${foe}-head-160`)}
+      srcSet={`${file(`${foe}-head-160`)} 160w, ${file(`${foe}-head-320`)} 320w`}
+      sizes="7rem"
+      width="160"
+      height="160"
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
+
+/**
  * §24.6: the scene of a fight of the player: the cossack as his rank dresses him, and a foe of the era
  * facing him, on the maidan of the Sich on a clear day. The Sich and the two are pictures of their own
  * laid over one another, every figure as tall from its eyes to its soles; kozak.css stands them on the

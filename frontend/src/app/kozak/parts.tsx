@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Energy, EnergyPool } from '../../domain/kozak/energy';
+import { foeOfRank } from '../../domain/kozak/foes';
 import type { Status } from '../../domain/kozak/progress';
-import { energyStatus, energyTexts, formatWait, kozakTexts, statusNames } from '../../i18n/kozak';
+import { energyStatus, energyTexts, foeTexts, formatWait, kozakTexts, statusNames, victoryTexts } from '../../i18n/kozak';
 import { Screen } from '../components/Screen';
 import { ErrorNotice } from '../components/notices';
 import type { CurrentUser } from '../../storage/contract';
@@ -193,6 +194,15 @@ function EnergyCells({ energy }: { energy: Energy }) {
 }
 
 // While the record of the game loads or fails, a screen says so instead of guessing.
+/** §24.6: the foe a new rank brings into the fights, told with the rank on the screen of a result. */
+export function NewFoe({ rank }: { rank: number }) {
+  return (
+    <span className="k-outcome__foe">
+      {victoryTexts.newFoe}: <b>{foeTexts[foeOfRank(rank)].name}</b>
+    </span>
+  );
+}
+
 export function WithCossack({ children }: { children: (cossack: Cossack) => ReactNode }) {
   const { cossack, reload } = useCossack();
 

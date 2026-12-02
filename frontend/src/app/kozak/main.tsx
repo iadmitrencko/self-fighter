@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { createApiAnalytics } from '../../analytics/api';
 import { createConsent, initConsentBanner } from '../../consent/consent';
-import { foeSequence } from '../../domain/kozak/foes';
 import { createBrowserStorage } from '../../storage/api';
 import { browserLocalStorage } from '../../storage/buffer';
 import { newId } from '../../storage/ids';
@@ -39,7 +38,6 @@ createRoot(root).render(
           analytics,
           ...readPage(root),
           deps: { now: () => new Date(), newId },
-          nextFoe: foeSequence(() => Math.random()),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }}
       />

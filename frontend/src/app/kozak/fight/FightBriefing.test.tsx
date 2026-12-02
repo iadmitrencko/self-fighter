@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createSession } from '../../../domain/engine/session';
 import { fightConfig, pullUps, pushUps, squats, testDeps } from '../../../domain/testing/fixtures';
@@ -14,6 +14,19 @@ async function spentFights() {
     const minute = String(fight).padStart(2, '0');
     const fullAt = new Date(Date.parse('2026-10-30T11:00:00.000Z') + fight * 2 * 3_600_000).toISOString();
     await storage.attempts.save(gameFight('loss', `2026-10-30T09:${minute}:00.000Z`, fullAt));
+  }
+
+  return storage;
+}
+
+// A cossack of the second rank, a zastavnyi: twelve fights won the day before the clock of the tests
+// bring him 12 glory, so the nogai is his foe (§24.6).
+async function seasoned() {
+  const storage = createMemoryStorage();
+
+  for (let fight = 0; fight < 12; fight += 1) {
+    const minute = String(fight).padStart(2, '0');
+    await storage.attempts.save(gameFight('win', `2026-10-29T10:${minute}:00.000Z`, `2026-10-29T12:${minute}:00.000Z`));
   }
 
   return storage;
@@ -46,9 +59,10 @@ describe('the briefing of a fight', () => {
     renderKozak('/fight');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій із розбійником' })).toBeTruthy();
-    expect(document.title).toBe('Бій із розбійником — Self-Fighter');
+    // The tab takes the title once the record of the cossack tells the foe.
+    await waitFor(() => expect(document.title).toBe('Бій із розбійником — Self-Fighter'));
     expect(screen.getByText('Виконай план — забери раунд. Зробиш менше — програєш.')).toBeTruthy();
-    const scene = screen.getByRole('img', { name: /^Джура у вишиванці.* Навпроти стоїть розбійник у пошарпаній шкіряній одежі/ });
+    const scene = screen.getByRole('img', { name: /^Джура у вишиванці.* Навпроти стоїть розбійник у пошарпаному каптані/ });
     expect(scene.querySelector('.k-versus__fighter--hero')?.getAttribute('src')).toMatch(/recruit-760\.webp$/);
     expect(scene.querySelector('.k-versus__fighter--foe')?.getAttribute('src')).toMatch(/robber-760\.webp$/);
     // A cossack without a name stands without one, and so does the foe: «VS» alone stands between them.
@@ -78,30 +92,30 @@ describe('the briefing of a fight', () => {
     expect(await versus()).toEqual({ shown: ['Іван Сірко', 'VS', 'Розбійник'], spoken: 'Іван Сірко проти розбійника' });
   });
 
-  // §24.6: any foe of the era may come, and the title of the briefing names him.
-  it('brings a foe by chance', async () => {
-    const storage = createMemoryStorage();
+  // §24.6: every rank has its foe, a zastavnyi the nogai, and the title of the briefing names him.
+  it('brings the foe of the rank', async () => {
+    const storage = await seasoned();
     await storage.account.rename('Іван Сірко');
-    renderKozak('/fight', { storage, random: () => 0.9 });
+    renderKozak('/fight', { storage });
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із гусаром' })).toBeTruthy();
-    expect(document.title).toBe('Бій із гусаром — Self-Fighter');
-    expect(await screen.findByText('Іван Сірко проти гусара')).toBeTruthy();
-    expect(screen.getByText('Гусар').className).toBe('k-versus__name k-versus__name--foe');
-    expect(screen.getByRole('img', { name: /Навпроти стоїть польський гусар у латах/ }).querySelector('.k-versus__fighter--foe')?.getAttribute('src')).toMatch(
-      /hussar-760\.webp$/,
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із ногайцем' })).toBeTruthy();
+    await waitFor(() => expect(document.title).toBe('Бій із ногайцем — Self-Fighter'));
+    expect(await screen.findByText('Іван Сірко проти ногайця')).toBeTruthy();
+    expect(screen.getByText('Ногаєць').className).toBe('k-versus__name k-versus__name--foe');
+    expect(screen.getByRole('img', { name: /Навпроти стоїть ногаєць у гостроверхій шапці/ }).querySelector('.k-versus__fighter--foe')?.getAttribute('src')).toMatch(
+      /nogai-760\.webp$/,
     );
   });
 
-  // §24.6: the foe stays while the player changes the fight in the editor and comes back to it.
-  it('keeps the foe while the fight is changed', async () => {
-    const { user } = renderKozak('/fight', { random: () => 0.5 });
+  // §24.6: the foe is the one of the rank, whatever fights came before: the briefing never changes him.
+  it('keeps the foe of the rank from fight to fight', async () => {
+    const { user } = renderKozak('/fight', { storage: await seasoned() });
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із татарином' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із ногайцем' })).toBeTruthy();
     await user.click(screen.getByRole('link', { name: 'Змінити бій' }));
     await user.click(await screen.findByRole('link', { name: 'Готово' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із татарином' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із ногайцем' })).toBeTruthy();
   });
 
   // §24.11: the longest name the player may give the cossack stays whole, in a smaller size.

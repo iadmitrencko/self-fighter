@@ -3,8 +3,8 @@ import { Outlet, useLocation, useMatch } from 'react-router';
 import type { ExerciseRef } from '../../../domain/catalog/exercise';
 import { restoreGrid, toConfig, type FightGrid } from '../../../domain/config/grid';
 import type { FightConfig } from '../../../domain/config/types';
-import type { Foe } from '../../../domain/kozak/foes';
-import { fightEditorTexts, foeTexts } from '../../../i18n/kozak';
+import { foeOfRank, type Foe } from '../../../domain/kozak/foes';
+import { fightBattleTexts, fightEditorTexts, foeTexts } from '../../../i18n/kozak';
 import type { CustomExercise } from '../../../storage/contract';
 import type { StorageErrorCode } from '../../../storage/errors';
 import { Loading } from '../../components/notices';
@@ -12,6 +12,7 @@ import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
 import { kozakPaths } from '../paths';
 import { KozakScreen } from '../parts';
+import { useCossack } from '../record';
 
 // The fight the player is putting together, shared by the briefing and the editor (§6.2).
 interface FightPlan {
@@ -27,7 +28,7 @@ interface FightPlan {
   readonly keep: () => void;
   // The plan came from «Повторити» of a past fight (§13.4): §19 counts its start as a repeat.
   readonly repeated: boolean;
-  // §24.6: the foe of the era who faces the cossack in this fight.
+  // §24.6: the foe of the rank of the cossack, who faces him in this fight.
   readonly foe: Foe;
 }
 
@@ -76,10 +77,8 @@ function repeatOf(state: unknown): FightConfig | null {
  * is done with the editor or starts the fight.
  */
 export function FightPlanRoute() {
-  const { storage, nextFoe } = useGame();
-  // §24.6: a foe of the era by chance, the same while the player goes between the briefing and the
-  // editor; coming back to fight brings another.
-  const [foe] = useState(nextFoe);
+  const { storage } = useGame();
+  const { cossack } = useCossack();
   // React Router gives the state as any; it is read as unknown, with care.
   const state: unknown = useLocation().state;
   const [repeat] = useState(() => repeatOf(state));
@@ -90,10 +89,14 @@ export function FightPlanRoute() {
   // Without a fight of the player the plan starts from the ready-made exercises.
   const loadSaved = useCallback(() => storage.settings.get('fight').catch(() => null), [storage]);
   const [saved] = useLoad(loadSaved);
+  // §24.6: the foe of the rank of the cossack, the robber of the first when his record fails.
+  const foe = foeOfRank(cossack.status === 'ready' ? cossack.value.standing.number : 1);
 
-  if (saved.status !== 'ready' || custom.status === 'loading') {
+  // The foe comes from the rank, so the record of the cossack is waited for too. The briefing takes
+  // the title of the foe as soon as the record tells him, usually already known from the screen before.
+  if (saved.status !== 'ready' || custom.status === 'loading' || cossack.status === 'loading') {
     return (
-      <KozakScreen title={editing ? fightEditorTexts.title : foeTexts[foe].title}>
+      <KozakScreen title={editing ? fightEditorTexts.title : cossack.status === 'ready' ? foeTexts[foe].title : fightBattleTexts.title}>
         <Loading />
       </KozakScreen>
     );
@@ -121,6 +124,7 @@ function Plan({
 }: {
   saved: FightConfig | null;
   repeat: FightConfig | null;
+  // §24.6: the foe of the rank of the cossack, the robber of the first while his record does not come.
   foe: Foe;
   custom: readonly CustomExercise[];
   customError: StorageErrorCode | null;

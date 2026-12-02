@@ -20,7 +20,7 @@ import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
 import { BossVictoryScene, DefeatScene, VictoryScene } from '../art/Scenes';
 import { kozakPaths } from '../paths';
-import { KozakScreen, WithCossack } from '../parts';
+import { KozakScreen, NewFoe, WithCossack } from '../parts';
 import { useCossack, useFresh, type Cossack } from '../record';
 import { KozakNotFound, Pending } from './common';
 import { DuelOutcome } from './DuelOutcome';
@@ -125,6 +125,7 @@ function Victory({
       {promoted !== null && (
         <p className="k-outcome__rank" role="status">
           {victoryTexts.newRank}: <b>{promoted}</b>
+          <NewFoe rank={cossack.standing.number} />
         </p>
       )}
       <Pending status={status} />

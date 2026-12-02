@@ -8,8 +8,10 @@
 //
 // It draws the parts of the scene of a fight of the player too (§24.6), which the game lays over
 // one another: the Sich on a clear day in the frames of the scene, and every cossack and every foe
-// of the era (foes/*.png, cut out of the sheet of foes the same way) as a figure of its own on a
-// clear ground, all of one height, with its shadow, into frontend/src/app/kozak/art/versus.
+// of the era (foes/*.png, cut out of the sheet of the twenty foes the same way after Real-ESRGAN drew
+// it four times larger, their faces drawn anew by GFPGAN and their eyes painted over it, alike and
+// looking at the player) as a figure of its own on a clear ground, all of one height, with its shadow,
+// into frontend/src/app/kozak/art/versus.
 // `node portraits.mjs versus` draws only those. It is no test: like og.mjs, it lives next to the
 // end-to-end tests for the browser of Playwright.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -179,13 +181,22 @@ const VERSUS = 'frontend/src/app/kozak/art/versus';
 // Where the eyes of every figure are in its cut-out, y from its top: every figure of the scene stands
 // as tall from its eyes to its soles, whatever its hat, plume or wings.
 const LOOK_EYES = { recruit: 52, cossack: 51, officer: 52.5, general: 52.5, hetman: 115 };
-const FOES = ['robber', 'janissary', 'mamluk', 'tatar', 'muscovite', 'hussar'];
-const FOE_EYES = { robber: 63, janissary: 77, mamluk: 62, tatar: 63, muscovite: 59, hussar: 67 };
+// The foes in the order the ranks bring them (domain/kozak/foes.ts).
+const FOES = [
+  'robber', 'nogai', 'tatar', 'corsair', 'muscovite', 'sipahi', 'landsknecht', 'janissary', 'hussar', 'mamluk',
+  'reiter', 'szlachcic', 'boyar', 'murza', 'magnate', 'pasha', 'voivode', 'crown-hetman', 'khan', 'sultan',
+];
+const FOE_EYES = {
+  robber: 257, nogai: 220, tatar: 242, corsair: 221, muscovite: 227, sipahi: 212, landsknecht: 217, janissary: 225, hussar: 216, mamluk: 237,
+  reiter: 151, szlachcic: 136, boyar: 142, murza: 149, magnate: 143, pasha: 144, voivode: 141, 'crown-hetman': 150, khan: 150, sultan: 148,
+};
 
-// The frame of a figure: its soles at y = 960, the middle of its feet at x = 330, 744 from its eyes to
+// The frame of a figure: its soles at y = 960, the middle of its body at x = 330, 744 from its eyes to
 // its soles. kozak.css stands the frame on the ground of the scene by these numbers; the room on the
-// right takes the shadow, which the sun high on the left lays there.
-const FIGURE = { width: 760, height: 1000, feet: 960, middle: 330, tall: 744 };
+// right takes the shadow, which the sun high on the left lays there. The head and the shoulders of a
+// foe, for the list of the foes on the page of the ranks, are a square of 300 from y = 100 round the
+// middle of his head.
+const FIGURE = { width: 760, height: 1000, feet: 960, middle: 330, tall: 744, head: [100, 300] };
 
 /**
  * Runs in the browser: the Sich of a clear day in a frame of the scene, a little out of focus, darker
@@ -252,11 +263,11 @@ async function composeArena({ backdrop, frame }) {
  * Runs in the browser: a figure of the scene on a clear ground, in the frame of a figure. It stands
  * as tall as every other, warmed a little by the day, the sun high on the left lighting its left edge
  * and laying its shadow on the ground behind it to the right; a dark pool lies right under its boots.
- * A foe, cut out of a smaller picture, is drawn larger and sharpened back; a cossack, whose photo has
- * the light of an evening, is brought up by `exposure` to the day of the foes.
+ * A foe, drawn a little larger than his cut-out, is sharpened back; a cossack, whose photo has the
+ * light of an evening, is brought up by `exposure` to the day of the foes.
  */
-async function composeFigure({ data, eyes, sharpen, exposure, frame }) {
-  const { width: W, height: H, feet: FEET, middle: MIDDLE, tall: TALL } = frame;
+async function composeFigure({ data, eyes, sharpen, exposure, heads, frame }) {
+  const { width: W, height: H, feet: FEET, middle: MIDDLE, tall: TALL, head: HEAD } = frame;
   const image = await new Promise((resolve, reject) => {
     const element = new Image();
     element.onload = () => resolve(element);
@@ -281,7 +292,7 @@ async function composeFigure({ data, eyes, sharpen, exposure, frame }) {
     return pixels(context);
   };
 
-  // The soles of the figure and the middle of its feet in its cut-out.
+  // The soles of the figure and the middle of its body in its cut-out.
   const [, source] = canvas(image.width, image.height);
   source.drawImage(image, 0, 0);
   const own = source.getImageData(0, 0, image.width, image.height).data;
@@ -294,20 +305,34 @@ async function composeFigure({ data, eyes, sharpen, exposure, frame }) {
       }
     }
   }
-  let left = image.width;
-  let right = 0;
+  // The middle of the body: in every row from the shoulders to the knees the middle of the widest
+  // piece of the figure, the trunk rather than a spear beside it, and the median of those. The middle
+  // of the feet would not do: a saber or a scabbard touching the ground beside the boots puts it off
+  // the man, and he would stand aside of his place and of his name.
+  const trunk = [];
 
-  for (let y = bottom - 14; y <= bottom; y += 1) {
-    for (let x = 0; x < image.width; x += 1) {
-      if (own[(y * image.width + x) * 4 + 3] > 127) {
-        left = Math.min(left, x);
-        right = Math.max(right, x);
+  for (let y = Math.round(eyes + (bottom - eyes) * 0.12); y < eyes + (bottom - eyes) * 0.62; y += 3) {
+    let widest = [0, 0];
+    let start = -1;
+
+    for (let x = 0; x <= image.width; x += 1) {
+      const inside = x < image.width && own[(y * image.width + x) * 4 + 3] > 127;
+
+      if (inside && start < 0) {
+        start = x;
+      }
+      if (!inside && start >= 0) {
+        widest = x - start > widest[1] - widest[0] ? [start, x] : widest;
+        start = -1;
       }
     }
+    trunk.push((widest[0] + widest[1]) / 2);
   }
+  trunk.sort((a, b) => a - b);
+  const middle = trunk[Math.floor(trunk.length / 2)];
   const scale = TALL / (bottom - eyes);
   const [placed, figure] = canvas();
-  figure.setTransform(new DOMMatrix().translate(MIDDLE, FEET).scale(scale, scale).translate(-(left + right) / 2, -bottom));
+  figure.setTransform(new DOMMatrix().translate(MIDDLE, FEET).scale(scale, scale).translate(-middle, -bottom));
   figure.drawImage(image, 0, 0);
   const F = pixels(figure);
   // Drawn larger, a foe gets its edges back: the picture plus a part of its difference from itself
@@ -380,6 +405,48 @@ async function composeFigure({ data, eyes, sharpen, exposure, frame }) {
   small.drawImage(result, 0, 0, W / 2, H / 2);
   pictures[W / 2] = half.toDataURL('image/webp', 0.84);
 
+  if (heads) {
+    const [y, side] = HEAD;
+    // The middle of the head across the rows of the face: in every row the piece of the figure nearest
+    // to the middle of the head so far, as wide as a head is, so that neither a spear nor wings beside
+    // it move the middle. A figure leaning to a side has its head off the middle of its body.
+    const middles = [];
+    let guess = MIDDLE;
+
+    for (let row = FEET - TALL - 30; row <= FEET - TALL + 10; row += 2) {
+      const pieces = [];
+      let start = -1;
+
+      for (let x = 0; x <= W; x += 1) {
+        const inside = x < W && F[(row * W + x) * 4 + 3] > 127;
+
+        if (inside && start < 0) {
+          start = x;
+        }
+        if (!inside && start >= 0) {
+          pieces.push([start, x - 1]);
+          start = -1;
+        }
+      }
+      const heads = pieces.filter(([a, b]) => b - a > 30 && b - a < 190 && Math.abs((a + b) / 2 - guess) < 150);
+
+      if (heads.length > 0) {
+        const [a, b] = heads.reduce((best, piece) => (Math.abs((piece[0] + piece[1]) / 2 - guess) < Math.abs((best[0] + best[1]) / 2 - guess) ? piece : best));
+        middles.push((a + b) / 2);
+        guess = (a + b) / 2;
+      }
+    }
+    middles.sort((a, b) => a - b);
+    const head = middles.length > 0 ? middles[Math.floor(middles.length / 2)] : MIDDLE;
+    const x = Math.round(Math.min(W - side, Math.max(0, head - side / 2)));
+
+    for (const size of [320, 160]) {
+      const [square, crop] = canvas(size, size);
+      crop.drawImage(result, x, y, side, side, 0, 0, size, size);
+      pictures[`head-${size}`] = square.toDataURL('image/webp', 0.84);
+    }
+  }
+
   return pictures;
 }
 
@@ -422,12 +489,12 @@ try {
   }
 
   const fighters = [
-    ...LOOKS.map((look) => [look, figures[look], LOOK_EYES[look], 0, 1.06]),
-    ...FOES.map((foe) => [foe, readFileSync(new URL(`foes/${foe}.png`, import.meta.url), 'base64'), FOE_EYES[foe], 0.6, 1]),
+    ...LOOKS.map((look) => [look, figures[look], LOOK_EYES[look], 0, 1.06, false]),
+    ...FOES.map((foe) => [foe, readFileSync(new URL(`foes/${foe}.png`, import.meta.url), 'base64'), FOE_EYES[foe], 0.3, 1, true]),
   ];
 
-  for (const [name, data, eyes, sharpen, exposure] of fighters) {
-    const pictures = await page.evaluate(composeFigure, { data, eyes, sharpen, exposure, frame: FIGURE });
+  for (const [name, data, eyes, sharpen, exposure, heads] of fighters) {
+    const pictures = await page.evaluate(composeFigure, { data, eyes, sharpen, exposure, heads, frame: FIGURE });
     write(VERSUS, Object.fromEntries(Object.entries(pictures).map(([width, url]) => [`${name}-${width}`, url])));
   }
 } finally {
@@ -436,5 +503,6 @@ try {
 
 console.log(
   `${only === 'versus' ? '' : `Drawn: ${OUT}/{${LOOKS.join(',')}}-{360,720}.webp and {${LOOKS.join(',')}}-wide-{640,1280}.webp\n`}` +
-    `Drawn: ${VERSUS}/sich-tall-{360,720}.webp, sich-wide-{640,1280}.webp and {${[...LOOKS, ...FOES].join(',')}}-{380,760}.webp`,
+    `Drawn: ${VERSUS}/sich-tall-{360,720}.webp, sich-wide-{640,1280}.webp, {${[...LOOKS, ...FOES].join(',')}}-{380,760}.webp ` +
+      `and {${FOES.join(',')}}-head-{160,320}.webp`,
 );

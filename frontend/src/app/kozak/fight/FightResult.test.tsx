@@ -28,6 +28,19 @@ function tiles(): (string | null)[] {
 }
 
 describe('the result of a fight', () => {
+  // §24.2, §24.6: right after the fight that brings a new rank the result tells it and the foe it brings.
+  it('tells the new rank and the foe it brings', async () => {
+    const wins = Array.from({ length: 10 }, (_, fight) => {
+      const minute = String(fight).padStart(2, '0');
+
+      return gameFight('win', `2026-10-29T10:${minute}:00.000Z`, `2026-10-29T12:${minute}:00.000Z`);
+    });
+    const [last] = wins.slice(-1);
+    renderKozak({ pathname: `/fight/result/${last?.id ?? ''}`, state: { fresh: true } }, { storage: await saved(...wins) });
+
+    expect((await screen.findByText(/Нове звання/)).textContent).toBe('Нове звання: ЗаставнийНовий суперник: Ногаєць');
+  });
+
   // §6.4, §24.3: every round won wins the fight and brings glory.
   it('tells a won fight with its glory and every set', async () => {
     const fight = gameFight('win', '2026-10-30T09:50:00.000Z', '2026-10-30T11:50:00.000Z');

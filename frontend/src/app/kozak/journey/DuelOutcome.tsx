@@ -12,7 +12,7 @@ import { Title } from '../../components/Screen';
 import { KingPortrait } from '../art/King';
 import { BossVictoryScene } from '../art/Scenes';
 import { kozakPaths } from '../paths';
-import { Bar, KozakScreen } from '../parts';
+import { Bar, KozakScreen, NewFoe } from '../parts';
 import { useCossack, useFresh, type Cossack } from '../record';
 import { Pending } from './common';
 import { Legend } from '../Legend';
@@ -69,6 +69,7 @@ export function DuelOutcome({ attempt, cossack, status }: { attempt: DuelAttempt
       {promoted !== null && (
         <p className="k-outcome__rank" role="status">
           {victoryTexts.newRank}: <b>{promoted}</b>
+          <NewFoe rank={cossack.standing.number} />
         </p>
       )}
       <Pending status={status} />

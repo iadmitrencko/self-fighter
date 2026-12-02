@@ -1862,6 +1862,7 @@
   grid-template-areas:
     'progress'
     'ladder'
+    'foes'
     'how';
   align-items: start;
   gap: 1.25rem;
@@ -1878,6 +1879,97 @@
   flex-direction: column;
   gap: 1.25rem;
   min-width: 0;
+}
+
+/* §24.6: the foes every rank brings, their heads and shoulders out of their figures in the scene of a
+   fight (make portraits), three in a row on a phone. */
+.k-foes {
+  grid-area: foes;
+  gap: var(--space-xs);
+  padding: 1.25rem;
+}
+
+.k-foes__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--space-s);
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.k-foe {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.k-foe__art {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--k-gold-line-soft);
+  border-radius: var(--k-r-tile);
+  background: radial-gradient(circle at 50% 35%, var(--k-surface-raised), var(--k-surface));
+}
+
+.k-foe__portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.k-foe__name {
+  color: var(--k-parchment);
+  font-family: var(--k-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.k-foe__rank {
+  color: var(--k-ash);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+/* The lock of a foe not met yet stands in a corner of his picture. */
+.k-foe__lock {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--k-ash);
+}
+
+/* The foe of the rank the cossack holds stands in gold, as the rank does in the ladder. */
+.k-foe--current .k-foe__art {
+  border-color: var(--k-gold);
+  box-shadow: var(--k-gold-glow);
+}
+
+.k-foe--current .k-foe__name,
+.k-foe--current .k-foe__rank {
+  color: var(--k-gold-light);
+}
+
+/* A foe not met yet is his figure gone dark against the light of the tile. */
+.k-foe--ahead .k-foe__art {
+  border-color: var(--k-line-soft);
+}
+
+.k-foe--ahead .k-foe__portrait {
+  filter: brightness(0);
+  opacity: 0.6;
+}
+
+.k-foe--ahead .k-foe__name {
+  color: var(--k-ash);
 }
 
 .k-rewards {
@@ -2006,11 +2098,12 @@
 
 @container k-ranks (min-width: 46rem) {
   .k-ranks-layout {
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
     grid-template-areas:
       'ladder progress'
-      'ladder how';
+      'ladder how'
+      'foes foes';
     column-gap: var(--space-l);
   }
 
@@ -3050,7 +3143,7 @@
 /* §24.6: the fight before it starts, in the layout of the task of a level (.k-prep). The Sich and the
    two figures are pictures of their own (make portraits), laid over one another. The box keeps the
    proportions of the Sich, 3 : 2 over the briefing and 4 : 5 beside it. A figure stands in a frame of
-   760 × 1000 with its soles at 96 % of its height and the middle of its feet at 43.4 % of its width,
+   760 × 1000 with its soles at 96 % of its height and the middle of its body at 43.4 % of its width,
    every figure as tall from its eyes to its soles (portraits.mjs): a frame `--k-versus-tall` of the
    height of the box, its bottom 4 % of that below the ground, stands the soles on the ground at 88 %
    of the box, the cossack at `--k-versus-at` 31 % of its width and the foe at 69 %, the names right
@@ -4934,6 +5027,12 @@ button.k-marker::before {
   color: var(--k-gold-light);
   font-family: var(--k-font-display);
   font-size: 1.5rem;
+}
+
+/* §24.6: the foe the new rank brings, a line of its own under the rank. */
+.k-outcome__foe {
+  display: block;
+  margin-top: var(--space-2xs);
 }
 
 .k-unlocked {

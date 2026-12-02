@@ -147,6 +147,15 @@ export const ranksTexts = {
   progress: 'Твій поступ',
   toCossack: 'До козака',
   howTitle: 'Як здобути славу',
+  // §24.6: the foe of every rank, the one the cossack fights while he holds it.
+  foesTitle: 'Суперники',
+  foesLead: 'На кожному званні ти б’єшся зі своїм суперником.',
+  // Under the name of a foe stands the rank that brings him; a screen reader hears the word first.
+  foeRank: 'Звання',
+  // The foe of the rank the cossack holds, and the ones not met yet, which stand dark; a screen
+  // reader hears it.
+  foeNow: 'зараз',
+  foeAhead: 'ще попереду',
 };
 
 // §24.1: the header of the game tells the state of the cossack instead of repeating its sections.
@@ -263,8 +272,9 @@ export const fightEditorTexts = {
   done: 'Готово',
 };
 
-// §24.6: the foes of the era by name: under the foe in the picture, in the title of the briefing, in
-// «Іван Сірко проти яничара» as a screen reader says the two, and what the picture shows of him.
+// §24.6: the foes of the era by name, one for every rank (domain/kozak/foes.ts): under the foe in
+// the picture, in the title of the briefing, in «Іван Сірко проти яничара» as a screen reader says the
+// two, and what the picture shows of him.
 export const foeTexts: Readonly<
   Record<Foe, { readonly name: string; readonly title: string; readonly against: string; readonly figure: string }>
 > = {
@@ -272,37 +282,121 @@ export const foeTexts: Readonly<
     name: 'Розбійник',
     title: 'Бій із розбійником',
     against: 'проти розбійника',
-    figure: 'розбійник у пошарпаній шкіряній одежі й пов’язці на голові, із шаблею в руці.',
+    figure: 'розбійник у пошарпаному каптані й білій пов’язці з пером, із шаблею в руці.',
   },
-  janissary: {
-    name: 'Яничар',
-    title: 'Бій із яничаром',
-    against: 'проти яничара',
-    figure: 'яничар у червоному каптані й білому тюрбані з червоним пером, із мушкетом і шаблею.',
-  },
-  mamluk: {
-    name: 'Мамлюк',
-    title: 'Бій із мамлюком',
-    against: 'проти мамлюка',
-    figure: 'мамлюк у синьому халаті й білому тюрбані, з круглим золоченим щитом і шаблею.',
+  nogai: {
+    name: 'Ногаєць',
+    title: 'Бій із ногайцем',
+    against: 'проти ногайця',
+    figure: 'ногаєць у гостроверхій шапці й оливковому каптані, із сагайдаком стріл за спиною й шаблею.',
   },
   tatar: {
     name: 'Татарин',
     title: 'Бій із татарином',
     against: 'проти татарина',
-    figure: 'татарин у зеленому каптані й хутряній шапці, з луком у руці й сагайдаком стріл за спиною.',
+    figure: 'татарин у шоломі з пером і синьому каптані, з луком і шаблею.',
+  },
+  corsair: {
+    name: 'Корсар',
+    title: 'Бій із корсаром',
+    against: 'проти корсара',
+    figure: 'корсар у червоній пов’язці, білій сорочці й шкіряному жилеті, із шаблею.',
   },
   muscovite: {
     name: 'Московит',
     title: 'Бій із московитом',
     against: 'проти московита',
-    figure: 'московський стрілець у червоному каптані й хутряній шапці, з мушкетом і шаблею.',
+    figure: 'московит у хутряній шапці й довгому синьому каптані, зі списом.',
+  },
+  sipahi: {
+    name: 'Сипаг',
+    title: 'Бій із сипагом',
+    against: 'проти сипага',
+    figure: 'сипаг у білому тюрбані й золотавому каптані, зі списом і круглим щитом.',
+  },
+  landsknecht: {
+    name: 'Ландскнехт',
+    title: 'Бій із ландскнехтом',
+    against: 'проти ландскнехта',
+    figure: 'ландскнехт у капелюсі з пером і смугастому червоно-синьо-жовтому вбранні, з алебардою.',
+  },
+  janissary: {
+    name: 'Яничар',
+    title: 'Бій із яничаром',
+    against: 'проти яничара',
+    figure: 'яничар у високому білому ковпаку й червоному каптані, зі списом.',
   },
   hussar: {
     name: 'Гусар',
     title: 'Бій із гусаром',
     against: 'проти гусара',
-    figure: 'польський гусар у латах і червоному плащі, з крилами за спиною й шаблею.',
+    figure: 'польський гусар у шоломі й латах, із крилами за спиною, червоним плащем і шаблею.',
+  },
+  mamluk: {
+    name: 'Мамлюк',
+    title: 'Бій із мамлюком',
+    against: 'проти мамлюка',
+    figure: 'мамлюк у білому тюрбані й зеленому халаті, із шаблею.',
+  },
+  reiter: {
+    name: 'Рейтар',
+    title: 'Бій із рейтаром',
+    against: 'проти рейтара',
+    figure: 'рейтар у чорних латах і шоломі, з палашем.',
+  },
+  szlachcic: {
+    name: 'Шляхтич',
+    title: 'Бій зі шляхтичем',
+    against: 'проти шляхтича',
+    figure: 'шляхтич у хутряній шапці й червоному кунтуші, із шаблею.',
+  },
+  boyar: {
+    name: 'Боярин',
+    title: 'Бій із боярином',
+    against: 'проти боярина',
+    figure: 'боярин у шоломі й довгій парчевій шубі.',
+  },
+  murza: {
+    name: 'Мурза',
+    title: 'Бій із мурзою',
+    against: 'проти мурзи',
+    figure: 'мурза в білому тюрбані й парчевому халаті, із шаблею.',
+  },
+  magnate: {
+    name: 'Магнат',
+    title: 'Бій із магнатом',
+    against: 'проти магната',
+    figure: 'магнат у хутряній шапці з червоним пером і парчевому жупані, із шаблею.',
+  },
+  pasha: {
+    name: 'Паша',
+    title: 'Бій із пашею',
+    against: 'проти паші',
+    figure: 'паша в білому тюрбані й бірюзовому халаті, з булавою.',
+  },
+  voivode: {
+    name: 'Воєвода',
+    title: 'Бій із воєводою',
+    against: 'проти воєводи',
+    figure: 'воєвода в шоломі й хутряній шубі, з булавою.',
+  },
+  'crown-hetman': {
+    name: 'Коронний гетьман',
+    title: 'Бій із коронним гетьманом',
+    against: 'проти коронного гетьмана',
+    figure: 'коронний гетьман у високій шапці з пером, латах і червоному плащі, із шаблею.',
+  },
+  khan: {
+    name: 'Хан',
+    title: 'Бій із ханом',
+    against: 'проти хана',
+    figure: 'хан у шоломі й синьому парчевому халаті, із шаблею.',
+  },
+  sultan: {
+    name: 'Султан',
+    title: 'Бій із султаном',
+    against: 'проти султана',
+    figure: 'султан із сивою бородою, у великому білому тюрбані з коштовним пером і червоно-золотому каптані, із шаблею.',
   },
 };
 
@@ -568,6 +662,8 @@ export const victoryTexts = {
   campaignBonus: (glory: number) => `+${glory} слави за кампанію`,
   journeyBonus: (glory: number) => `+${glory} слави за похід`,
   newRank: 'Нове звання',
+  // §24.6: the foe the new rank brings into the fights.
+  newFoe: 'Новий суперник',
   next: 'Далі',
   toStage: 'До карти етапу',
   toCampaign: 'Далі — до карти кампанії',

@@ -79,6 +79,52 @@ describe('the ranks', () => {
     ]);
   });
 
+  // §24.6: every rank has its foe: those of the ranks passed stand as they look, the foe of the rank
+  // held in gold, the others dark.
+  it('have a foe each', async () => {
+    const storage = createMemoryStorage();
+
+    for (let fight = 0; fight < 12; fight += 1) {
+      const minute = String(fight).padStart(2, '0');
+      await storage.attempts.save(gameFight('win', `2026-10-29T10:${minute}:00.000Z`, `2026-10-29T12:${minute}:00.000Z`));
+    }
+    renderKozak('/ranks', { storage });
+
+    const foes = within(await screen.findByRole('region', { name: 'Суперники' }));
+    const items = foes.getAllByRole('listitem');
+
+    expect(items.map((item) => item.querySelector('.k-foe__name')?.firstChild?.textContent)).toEqual([
+      'Розбійник',
+      'Ногаєць',
+      'Татарин',
+      'Корсар',
+      'Московит',
+      'Сипаг',
+      'Ландскнехт',
+      'Яничар',
+      'Гусар',
+      'Мамлюк',
+      'Рейтар',
+      'Шляхтич',
+      'Боярин',
+      'Мурза',
+      'Магнат',
+      'Паша',
+      'Воєвода',
+      'Коронний гетьман',
+      'Хан',
+      'Султан',
+    ]);
+    expect(items[0]?.textContent).toBe('РозбійникЗвання Джура');
+    expect(items[0]?.className).toBe('k-foe');
+    expect(items[1]?.textContent).toBe('Ногаєць, заразЗвання Заставний');
+    expect(items[1]?.className).toBe('k-foe k-foe--current');
+    expect(items[2]?.textContent).toBe('Татарин, ще попередуЗвання Ройовий');
+    expect(items[2]?.className).toBe('k-foe k-foe--ahead');
+    expect(items[19]?.textContent).toBe('Султан, ще попередуЗвання Гетьман');
+    expect(items[0]?.querySelector('img')?.getAttribute('srcset')).toMatch(/\/robber-head-160\.webp 160w, \S+\/robber-head-320\.webp 320w$/);
+  });
+
   it('follow the glory of the cossack', async () => {
     const storage = createMemoryStorage();
 

@@ -20,7 +20,7 @@ import { ErrorNotice, Loading } from '../../components/notices';
 import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
 import { kozakPaths } from '../paths';
-import { KozakScreen } from '../parts';
+import { KozakScreen, NewFoe } from '../parts';
 import { HistoryLink } from '../historyReturn';
 import { useCossack, useFresh } from '../record';
 import { repeatState } from './FightPlan';
@@ -80,9 +80,7 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
   // A new rank is told right after the fight, when the record already counts it.
   const glory = cossack.status === 'ready' && current ? cossack.value.glory : null;
   const promoted =
-    won && fresh && glory !== null && standingOf(glory - FIGHT_GLORY).rank.id !== standingOf(glory).rank.id
-      ? standingOf(glory).rank.id
-      : null;
+    won && fresh && glory !== null && standingOf(glory - FIGHT_GLORY).rank.id !== standingOf(glory).rank.id ? standingOf(glory) : null;
 
   const title = fightResultTexts.title[outcome];
 
@@ -116,7 +114,8 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
         <p className="k-outcome__sub">{won ? fightResultTexts.gloryNote : fightResultTexts.noGlory}</p>
         {promoted !== null && (
           <p className="k-outcome__rank" role="status">
-            {victoryTexts.newRank}: <b>{rankNames[promoted]}</b>
+            {victoryTexts.newRank}: <b>{rankNames[promoted.rank.id]}</b>
+            <NewFoe rank={promoted.number} />
           </p>
         )}
         {status !== 'saved' && (

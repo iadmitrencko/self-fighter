@@ -346,7 +346,8 @@ describe('the victories over a boss', () => {
     expect(screen.getByText('+5')).toBeTruthy();
     expect(screen.getByText('Етап «Перші сліди» пройдено')).toBeTruthy();
     expect(screen.getByText('Відкрито етап 2')).toBeTruthy();
-    expect((await screen.findByText(/Нове звання/)).textContent).toBe('Нове звання: Заставний');
+    // §24.6: the new rank brings its foe into the fights.
+    expect((await screen.findByText(/Нове звання/)).textContent).toBe('Нове звання: ЗаставнийНовий суперник: Ногаєць');
     expect(screen.getByRole('link', { name: 'Далі — до карти кампанії' }).getAttribute('href')).toBe('/journey/forest-ravens');
   });
 
