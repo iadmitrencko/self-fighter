@@ -130,7 +130,7 @@ function LevelCard({
 
   return (
     <section className={level.boss ? 'k-level k-level--boss' : 'k-level'} aria-live="polite">
-      {level.boss && <BossPortrait label={stageMapTexts.portrait(name)} className="k-level__portrait" />}
+      {level.boss && <BossPortrait campaign={campaign.id} label={stageMapTexts.portrait(name)} className="k-level__portrait" />}
       <p className={level.boss ? 'k-eyebrow k-eyebrow--ember' : 'k-eyebrow k-eyebrow--gold'}>
         {level.boss ? stageMapTexts.bossEyebrow(level.number) : stageMapTexts.levelEyebrow(level.number, levelTypeNames[level.type])}
       </p>

@@ -135,7 +135,7 @@ function Victory({
     return (
       <KozakScreen title={victoryTexts.title} className="k-outcome">
         <div className="k-outcome__scene">
-          <VictoryScene label={victoryTexts.scene} />
+          <VictoryScene campaign={level.campaign} label={victoryTexts.scene} />
           <p className="k-outcome__badge">{victoryTexts.badge}</p>
         </div>
         <div className="k-outcome__body">
@@ -175,7 +175,7 @@ function Victory({
 
   return (
     <KozakScreen title={victoryTexts.bossTitle(accusative)} className="k-outcome k-outcome--boss">
-      <BossVictoryScene label={victoryTexts.bossScene} />
+      <BossVictoryScene campaign={level.campaign} label={victoryTexts.bossScene} />
       <div className="k-outcome__boss">
         <p className="k-outcome__badge k-outcome__badge--boss">{victoryTexts.bossBadge}</p>
         <div className="k-outcome__body">
@@ -234,7 +234,7 @@ function Defeat({ attempt, level, status }: { attempt: CampaignAttempt; level: L
   return (
     <KozakScreen title={defeatTexts.title} className="k-outcome k-outcome--defeat">
       <div className="k-outcome__scene">
-        <DefeatScene label={defeatTexts.scene} />
+        <DefeatScene campaign={level.campaign} label={defeatTexts.scene} />
         <p className="k-outcome__badge k-outcome__badge--muted">{defeatTexts.badge}</p>
       </div>
       <div className="k-outcome__body">

@@ -1,280 +1,45 @@
-// Draws the campaigns of the journey «Січ» (§24.5): `make campaigns`. Each campaign is a scene of
-// its band in the light of fire, moon or dusk: layered ridges and forests, smoke, mist, banners,
-// birds and the people of the band. The people are the photos of the ranks cut out of their studio
-// (cossacks/*.png) turned into silhouettes lit from behind: the robbers were cossacks once. The
-// browser of Playwright draws every scene as SVG twice the size of the picture; the canvas brings it
-// down, adds a little grain and writes WebP in two widths for srcset into
-// frontend/src/app/kozak/art/campaign, which the journey and the landing show. Like portraits.mjs it
-// is no test: it only lives next to the end-to-end tests for their browser.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { chromium } from '@playwright/test';
-
-const root = new URL('../', import.meta.url);
-const OUT = 'frontend/src/app/kozak/art/campaign';
-// 3 : 2. A card shows anything from a band 2 : 1 on a phone to a square on a wide screen, so what
-// matters stands in the middle.
-const W = 1200;
-const H = 800;
-const LOOKS = ['recruit', 'cossack', 'officer', 'general', 'hetman'];
-const figures = Object.fromEntries(
-  LOOKS.map((look) => [look, `data:image/png;base64,${readFileSync(new URL(`cossacks/${look}.png`, import.meta.url), 'base64')}`]),
-);
-// The size of every cut-out, to stand it on its soles.
-const SIZES = { recruit: [286, 783], cossack: [298, 792], officer: [286, 797], general: [304, 799], hetman: [358, 870] };
-
-// A seeded random: every run draws the same scenes.
-function random(seed) {
-  let s = seed >>> 0;
-
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const f = (n) => Math.round(n * 10) / 10;
-const between = (rnd, a, b) => a + (b - a) * rnd();
-
-// A ridge of hills or a line of the horizon, uneven as land is: midpoint displacement from one side
-// to the other, filled down to the bottom of the picture.
-function ridge(rnd, { y, amp, rough = 0.52, step = 10, from = -40, to = W + 40, bottom = H + 40 }) {
-  let points = [
-    [from, y + (rnd() - 0.5) * amp],
-    [to, y + (rnd() - 0.5) * amp],
-  ];
-  let reach = amp;
-
-  while ((to - from) / (points.length - 1) > step) {
-    const next = [];
-
-    for (let i = 0; i < points.length - 1; i += 1) {
-      const [x1, y1] = points[i];
-      const [x2, y2] = points[i + 1];
-      next.push(points[i], [(x1 + x2) / 2, (y1 + y2) / 2 + (rnd() - 0.5) * reach]);
-    }
-    next.push(points.at(-1));
-    points = next;
-    reach *= rough;
-  }
-
-  return `M${from} ${bottom} ${points.map(([x, py]) => `L${f(x)} ${f(py)}`).join(' ')} L${to} ${bottom}Z`;
-}
-
-// A hill as a smooth curve through the given points, filled down.
-function hill(points, bottom = H + 40) {
-  const [first, ...rest] = points;
-  let d = `M${first[0]} ${bottom} L${first[0]} ${first[1]}`;
-
-  for (let i = 0; i < rest.length; i += 1) {
-    const [x0, y0] = i === 0 ? first : rest[i - 1];
-    const [x1, y1] = rest[i];
-    const mx = (x0 + x1) / 2;
-    d += ` C${f(mx)} ${f(y0)} ${f(mx)} ${f(y1)} ${f(x1)} ${f(y1)}`;
-  }
-
-  return `${d} L${rest.at(-1)[0]} ${bottom}Z`;
-}
-
-// A spruce of the forest: tiers of ragged boughs narrowing to its tip.
-function spruce(rnd, x, base, height, width) {
-  const levels = 10 + Math.floor(rnd() * 5);
-  const left = [];
-  const right = [];
-
-  for (let i = 0; i <= levels; i += 1) {
-    const t = i / levels;
-    const py = base - height * 0.06 - t * height * 0.9;
-    const half = width * (1 - t) ** 1.05;
-    const droop = height * 0.022;
-    left.push(`L${f(x - half * between(rnd, 0.8, 1.08))} ${f(py + droop)} L${f(x - half * 0.38)} ${f(py - height * 0.028)}`);
-    right.unshift(`L${f(x + half * 0.38)} ${f(py - height * 0.028)} L${f(x + half * between(rnd, 0.8, 1.08))} ${f(py + droop)}`);
-  }
-
-  return `M${f(x - width * 0.06)} ${base} ${left.join(' ')} L${f(x)} ${f(base - height)} ${right.join(' ')} L${f(x + width * 0.06)} ${base}Z`;
-}
-
-// A bird of the band: a raven in flight, wings up or down.
-function raven(x, y, size, up) {
-  const s = size;
-  const wing = up ? -0.55 : 0.25;
-
-  return (
-    `M${f(x)} ${f(y)} ` +
-    `C${f(x - s * 0.35)} ${f(y + s * wing * 0.6)} ${f(x - s * 0.75)} ${f(y + s * wing)} ${f(x - s)} ${f(y + s * wing * 0.7)} ` +
-    `C${f(x - s * 0.62)} ${f(y + s * wing * 0.35 + s * 0.12)} ${f(x - s * 0.3)} ${f(y + s * 0.14)} ${f(x - s * 0.08)} ${f(y + s * 0.2)} ` +
-    `L${f(x - s * 0.2)} ${f(y + s * 0.42)} L${f(x)} ${f(y + s * 0.3)} L${f(x + s * 0.2)} ${f(y + s * 0.42)} L${f(x + s * 0.08)} ${f(y + s * 0.2)} ` +
-    `C${f(x + s * 0.3)} ${f(y + s * 0.14)} ${f(x + s * 0.62)} ${f(y + s * wing * 0.35 + s * 0.12)} ${f(x + s)} ${f(y + s * wing * 0.7)} ` +
-    `C${f(x + s * 0.75)} ${f(y + s * wing)} ${f(x + s * 0.35)} ${f(y + s * wing * 0.6)} ${f(x)} ${f(y)}Z`
-  );
-}
-
-// A banner on its pole, blown to one side: its far edge torn when `torn`.
-function banner(rnd, { x, top, pole, length, depth, wind = 1, torn = false }) {
-  const end = x + length * wind;
-  const sag = depth * 0.18;
-  const tears = [];
-  const steps = torn ? 7 : 1;
-
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    const py = top + sag + t * depth;
-    const cut = torn && i > 0 && i < steps ? between(rnd, 0.06, 0.24) * length * wind : 0;
-    tears.push(`L${f(end - cut)} ${f(py + (i % 2 === 0 ? 0 : between(rnd, -6, 6)))}`);
-  }
-
-  return {
-    pole: `M${x} ${top - 8} L${x} ${top + pole}`,
-    cloth:
-      `M${x} ${top} C${f(x + length * 0.3 * wind)} ${f(top - depth * 0.16)} ${f(x + length * 0.62 * wind)} ${f(top + depth * 0.2)} ${f(end)} ${f(top + sag)} ` +
-      `${tears.join(' ')} ` +
-      `C${f(x + length * 0.62 * wind)} ${f(top + depth * 1.18)} ${f(x + length * 0.3 * wind)} ${f(top + depth * 0.82)} ${x} ${f(top + depth)}Z`,
-  };
-}
-
-// Flames of a fire: tongues of a gradient from white heat to red, under a wide glow.
-function fire(rnd, id, { x, y, size, glow = 1 }) {
-  const tongues = [];
-
-  for (let i = 0; i < 9; i += 1) {
-    const dx = between(rnd, -0.55, 0.55) * size;
-    const h = size * between(rnd, 0.9, 2.1) * (1 - Math.abs(dx) / size * 0.6);
-    const w = size * between(rnd, 0.22, 0.36);
-    const lean = between(rnd, -0.25, 0.25) * h;
-    tongues.push(
-      `<path d="M${f(x + dx - w)} ${f(y)} C${f(x + dx - w)} ${f(y - h * 0.45)} ${f(x + dx + lean - w * 0.2)} ${f(y - h * 0.7)} ${f(x + dx + lean)} ${f(y - h)} ` +
-        `C${f(x + dx + lean + w * 0.2)} ${f(y - h * 0.7)} ${f(x + dx + w)} ${f(y - h * 0.45)} ${f(x + dx + w)} ${f(y)}Z" fill="url(#${id}-flame)" opacity="${f(between(rnd, 0.75, 1))}"/>`,
-    );
-  }
-
-  return (
-    `<circle cx="${x}" cy="${f(y - size * 0.6)}" r="${f(size * 6 * glow)}" fill="url(#${id}-glow)" style="mix-blend-mode:screen"/>` +
-    `<circle cx="${x}" cy="${f(y - size * 0.6)}" r="${f(size * 2.2 * glow)}" fill="url(#${id}-glow)" style="mix-blend-mode:screen"/>` +
-    tongues.join('')
-  );
-}
-
-// The defs of fire every scene with flames shares.
-function fireDefs(id) {
-  return (
-    `<linearGradient id="${id}-flame" x1="0" y1="1" x2="0" y2="0">` +
-    `<stop offset="0" stop-color="#fff3c4"/><stop offset=".3" stop-color="#ffc35a"/><stop offset=".65" stop-color="#ef6a1f"/><stop offset="1" stop-color="#b3261a" stop-opacity="0"/>` +
-    `</linearGradient>` +
-    `<radialGradient id="${id}-glow"><stop offset="0" stop-color="#ffb352" stop-opacity=".55"/><stop offset=".4" stop-color="#e8622a" stop-opacity=".22"/><stop offset="1" stop-color="#e8622a" stop-opacity="0"/></radialGradient>`
-  );
-}
-
-// Embers carried up by the heat of a fire.
-function embers(rnd, { x, y, spread, rise, count }) {
-  const sparks = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const px = x + between(rnd, -spread, spread) * (0.4 + rnd());
-    const py = y - rnd() ** 0.7 * rise;
-    const r = between(rnd, 0.8, 2.6);
-    sparks.push(`<circle cx="${f(px)}" cy="${f(py)}" r="${f(r)}" fill="#ffcf7a" opacity="${f(between(rnd, 0.35, 0.95))}"/>`);
-  }
-
-  return `<g filter="url(#soft-glow)">${sparks.join('')}</g>`;
-}
-
-// Filters every scene shares: clouds and smoke of noise, a soft glow, and the people of the band as
-// silhouettes, lit at one edge by the light behind them.
-function sharedDefs({ rim, rimLeft = false }) {
-  const [r, g, b] = rim;
-  const dx = rimLeft ? 3 : -3;
-
-  return (
-    `<filter id="soft-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
-    `<filter id="blur-2"><feGaussianBlur stdDeviation="2"/></filter>` +
-    `<filter id="blur-6" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>` +
-    `<filter id="blur-16" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>` +
-    silhouetteFilter('silhouette', { rim, dx, strength: 0.95 }) +
-    silhouetteFilter('crowd', { rim, dx, strength: 0.5 })
-  );
-}
-
-// A cut-out as a dark silhouette with the light behind it on the edge it turns to: the alpha is made
-// hard first, so the soft edge of the cut-out leaves no outline all around.
-function silhouetteFilter(id, { rim: [r, g, b], dx, strength }) {
-  return (
-    `<filter id="${id}" color-interpolation-filters="sRGB">` +
-    `<feComponentTransfer in="SourceAlpha" result="hard"><feFuncA type="linear" slope="2.2" intercept="-0.6"/></feComponentTransfer>` +
-    `<feColorMatrix in="hard" type="matrix" values="0 0 0 0 0.035  0 0 0 0 0.03  0 0 0 0 0.032  0 0 0 1 0" result="dark"/>` +
-    `<feOffset in="hard" dx="${dx}" dy="-1.5" result="shifted"/>` +
-    `<feComposite in="hard" in2="shifted" operator="out" result="edge"/>` +
-    `<feColorMatrix in="edge" type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 ${strength} 0" result="lit"/>` +
-    `<feGaussianBlur in="lit" stdDeviation="0.7" result="rim"/>` +
-    `<feComposite in="rim" in2="hard" operator="in" result="inside"/>` +
-    `<feMerge><feMergeNode in="dark"/><feMergeNode in="inside"/></feMerge>` +
-    `</filter>`
-  );
-}
-
-// Clouds or smoke of fractal noise, in a colour, shaped by a mask.
-function noiseLayer({ id, seed, frequency, octaves = 4, color, opacity, mask, contrast = 2.2 }) {
-  return (
-    `<filter id="${id}-f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="${octaves}" seed="${seed}" result="n"/>` +
-    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${contrast} 0 0 0 ${f(-contrast * 0.42)}" result="a"/>` +
-    `<feFlood flood-color="${color}" result="c"/><feComposite in="c" in2="a" operator="in"/>` +
-    `</filter>` +
-    `<rect x="0" y="0" width="${W}" height="${H}" filter="url(#${id}-f)" mask="url(#${mask})" opacity="${opacity}"/>`
-  );
-}
-
-// A person of the band: a cut-out of a look, `height` tall, its soles at x, y, turned when `flip`.
-function person(look, { x, y, height, flip = false, filter = 'silhouette' }) {
-  const [w, h] = SIZES[look];
-  const width = (w * height) / h;
-  const place = flip ? `translate(${f(x + width / 2)} ${f(y - height)}) scale(-1 1)` : `translate(${f(x - width / 2)} ${f(y - height)})`;
-
-  return `<g transform="${place}" filter="url(#${filter})"><use href="#${look}" width="${f(width)}" height="${f(height)}"/></g>`;
-}
-
-// The cut-outs once in the defs, so every person uses them.
-function people() {
-  return LOOKS.map((look) => {
-    const [w, h] = SIZES[look];
-
-    return `<symbol id="${look}" viewBox="0 0 ${w} ${h}"><image href="${figures[look]}" width="${w}" height="${h}"/></symbol>`;
-  }).join('');
-}
-
-// The lumps and streaks of earth, grass or bark over a shape: noise laid over it, lighter and darker.
-function texture({ id, seed, frequency, shape, opacity = 0.35, octaves = 3 }) {
-  return (
-    `<filter id="${id}-t" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="${octaves}" seed="${seed}"/>` +
-    `<feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="base"/>` +
-    `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="${octaves}" seed="${seed}"/>` +
-    `<feColorMatrix type="saturate" values="0"/>` +
-    `</filter>` +
-    `<clipPath id="${id}-clip"><path d="${shape}"/></clipPath>` +
-    `<rect width="${W}" height="${H}" filter="url(#${id}-t)" clip-path="url(#${id}-clip)" style="mix-blend-mode:overlay" opacity="${opacity}"/>`
-  );
-}
-
-// Tufts of dry grass along the edge of the near ground.
-function tufts(rnd, { from, to, y, height, count, color }) {
-  const blades = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const x = between(rnd, from, to);
-    const base = y + between(rnd, -6, 10);
-    const h = height * between(rnd, 0.5, 1.2);
-
-    for (let b = 0; b < 4; b += 1) {
-      const lean = between(rnd, -0.5, 0.5) * h;
-      blades.push(`M${f(x + b * 2)} ${f(base)} q${f(lean * 0.3)} ${f(-h * 0.6)} ${f(lean)} ${f(-h)}`);
-    }
-  }
-
-  return `<path d="${blades.join(' ')}" stroke="${color}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
-}
+// The scenes of the campaigns on their cards (§24.5): each band in the light of fire, moon or dusk.
+import {
+  EYES,
+  H,
+  HORSE,
+  HORSE_HAIR,
+  LOOKS,
+  RIDER,
+  SIZES,
+  W,
+  WOLF_BODY,
+  WOLF_EAR,
+  WOLF_HEAD,
+  banner,
+  between,
+  bunchuk,
+  embers,
+  f,
+  featherGrass,
+  fire,
+  fireDefs,
+  forest,
+  hill,
+  horseman,
+  limb,
+  noiseLayer,
+  oval,
+  parts,
+  people,
+  person,
+  random,
+  raven,
+  ridge,
+  sharedDefs,
+  silhouetteFilter,
+  spruce,
+  standingWolf,
+  texture,
+  tufts,
+  wolf,
+  wolfDefs,
+} from './kit.mjs';
 
 /**
  * «Чорний прапор»: a big, bold band holds the roads around the Sich in fear. At dusk a khutir burns
@@ -369,152 +134,6 @@ function blackFlag() {
 </svg>`;
 }
 
-// A horseman of the steppe at a gallop, facing left: the horse, the rider and his spear. Its hooves at
-// x, y, `size` the height of the horse.
-function horseman(x, y, size, { spear = true, flip = false } = {}) {
-  const s = size / 60;
-  const turn = flip ? -1 : 1;
-
-  return (
-    `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s * turn)} ${f(s)})" fill="#090b10" stroke="#090b10" stroke-linecap="round" stroke-linejoin="round">` +
-    `<path d="M-30 -38 C-26 -48 -8 -50 10 -48 C24 -47 32 -44 34 -36 C35 -28 26 -24 10 -24 C-8 -24 -24 -26 -30 -38Z"/>` +
-    `<path d="M-24 -44 L-40 -62 L-50 -64 L-56 -58 L-50 -54 L-42 -54 L-28 -32Z"/>` +
-    `<path d="M-44 -64 L-42 -71 L-38 -64Z M-40 -63 L-37 -70 L-34 -62Z"/>` +
-    `<path d="M-22 -30 L-36 -18 L-48 -14 M-16 -28 L-24 -14 L-32 -4 M22 -30 L34 -18 L48 -16 M18 -28 L22 -14 L30 -4" fill="none" stroke-width="4.5"/>` +
-    `<path d="M32 -42 C44 -46 52 -38 58 -30 C50 -34 44 -36 34 -36Z"/>` +
-    `<path d="M-4 -48 L6 -48 L8 -68 L-2 -70Z"/>` +
-    `<circle cx="3" cy="-75" r="5.2"/>` +
-    `<path d="M-2 -79 Q4 -88 12 -84 L10 -78Z"/>` +
-    `<path d="M2 -62 L-14 -54" fill="none" stroke-width="3.5"/>` +
-    (spear ? `<path d="M10 -40 L-52 -104" fill="none" stroke-width="2.2"/><path d="M-52 -104 l-3 -9 l7 5z"/>` : '') +
-    `</g>`
-  );
-}
-
-// The grey standard of the band: a pole with a horse tail and a crescent over it.
-function bunchuk(x, y, height) {
-  return (
-    `<g fill="#0b0d12" stroke="#0b0d12">` +
-    `<path d="M${x} ${y} L${x} ${f(y - height)}" stroke-width="4"/>` +
-    `<path d="M${f(x - 9)} ${f(y - height - 6)} a9 9 0 1 0 18 0 a7 7 0 1 1 -18 0Z" stroke="none"/>` +
-    `<path d="M${x} ${f(y - height * 0.9)} C${f(x - 16)} ${f(y - height * 0.8)} ${f(x - 14)} ${f(y - height * 0.6)} ${f(x - 30)} ${f(y - height * 0.42)} C${f(x - 10)} ${f(y - height * 0.56)} ${f(x + 6)} ${f(y - height * 0.7)} ${x} ${f(y - height * 0.9)}Z" stroke="none"/>` +
-    `</g>`
-  );
-}
-
-// The body of a wolf on its haunches, facing right, its front paws at 0, 0: the ruff under the jaw,
-// the deep chest, the long front legs, the hind leg folded with its paw forward, the bushy tail along
-// the ground, the round haunch and the back sloping up to the nape.
-const WOLF_BODY = [
-  'M74 -300',
-  'C92 -286 102 -266 104 -244',
-  'C112 -232 112 -214 110 -200',
-  'C116 -186 116 -168 108 -152',
-  'C104 -144 100 -138 98 -132',
-  'C96 -100 96 -60 96 -24',
-  'C100 -16 108 -10 110 -4 C111 0 108 2 104 2 L74 2',
-  'C72 -6 74 -14 78 -20',
-  'C78 -60 76 -96 74 -122',
-  'L70 -122 C70 -90 70 -52 70 -20',
-  'C72 -12 74 -4 72 2 L42 2',
-  'C40 -6 46 -14 54 -20',
-  'C56 -60 56 -98 56 -124',
-  'C44 -122 32 -114 24 -98',
-  'C16 -80 16 -54 26 -36',
-  'C32 -24 38 -12 32 -4 C30 0 28 2 24 2 L-4 2',
-  'C-6 -6 -2 -12 2 -16',
-  'C-16 -16 -36 -14 -56 -16',
-  'C-74 -26 -94 -36 -118 -38',
-  'C-150 -40 -184 -34 -212 -22',
-  'C-224 -18 -234 -20 -240 -26',
-  'C-238 -12 -226 -2 -206 2',
-  'C-176 8 -136 6 -104 4',
-  'C-88 4 -76 4 -64 2',
-  'C-88 -14 -104 -50 -102 -90',
-  'C-100 -126 -86 -152 -64 -172',
-  'C-42 -192 -18 -216 0 -244',
-  'C12 -262 22 -280 30 -300',
-  'C40 -322 60 -326 74 -300Z',
-].join(' ');
-
-// Its head in profile, the muzzle to the right and the nape at 0, 0: the ruff of the cheek, the skull,
-// the stop, the long muzzle and the jaws a little open.
-const WOLF_HEAD = [
-  'M-6 6',
-  'C-8 -10 2 -24 18 -30',
-  'C32 -34 46 -32 58 -24',
-  'C66 -18 76 -14 92 -12',
-  'C102 -11 110 -8 114 -3',
-  'C117 2 114 8 108 9',
-  'L76 14',
-  'L104 22 C107 24 106 30 100 31',
-  'C86 34 70 38 58 42',
-  'C44 48 28 50 14 46',
-  'C4 44 -4 30 -6 6Z',
-].join(' ');
-
-// An ear, broad at its base.
-const WOLF_EAR = 'M6 -22 C8 -34 10 -44 14 -56 C22 -46 30 -36 34 -26Z';
-
-/**
- * A wolf of the steppe on its haunches, its muzzle raised to the moon: `size` tall from its paws to
- * the tip of its nose, its front paws at x, y, facing right or, with `flip`, left. Its edges are
- * shaggy with fur, and the moon behind it lights them silver.
- */
-function wolf(x, y, size, flip = false) {
-  const s = size / 405;
-
-  return (
-    `<g transform="translate(${f(x)} ${f(y)}) scale(${f(flip ? -s : s)} ${f(s)})">` +
-    `<g filter="url(#moonrim)"><g filter="url(#fur)" fill="#06080c">` +
-    `<path d="${WOLF_BODY}"/>` +
-    `<ellipse cx="34" cy="-296" rx="30" ry="34" transform="rotate(-28 34 -296)"/>` +
-    `<g transform="translate(40 -306) rotate(-58) scale(1.18)"><path d="${WOLF_HEAD}"/>` +
-    `<path d="${WOLF_EAR}" transform="rotate(26 20 -24)"/><path d="${WOLF_EAR}" transform="translate(12 4) rotate(26 20 -24)"/></g>` +
-    `</g></g></g>`
-  );
-}
-
-// The fur on the edge of a wolf, and the moon on its edge: what the wolves of the steppe need.
-function wolfDefs() {
-  return (
-    `<filter id="fur" x="-10%" y="-10%" width="120%" height="120%">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="0.32" numOctaves="3" seed="3" result="n"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G"/>` +
-    `</filter>` +
-    `<filter id="moonrim" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
-    `<feComponentTransfer in="SourceAlpha" result="hard"><feFuncA type="linear" slope="2.2" intercept="-0.6"/></feComponentTransfer>` +
-    `<feOffset in="hard" dx="-4" dy="4" result="shifted"/>` +
-    `<feComposite in="hard" in2="shifted" operator="out" result="edge"/>` +
-    `<feColorMatrix in="edge" type="matrix" values="0 0 0 0 0.88  0 0 0 0 0.92  0 0 0 0 1  0 0 0 0.85 0"/>` +
-    `<feGaussianBlur stdDeviation="1" result="rim"/>` +
-    `<feComposite in="rim" in2="hard" operator="in" result="inside"/>` +
-    `<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="inside"/></feMerge>` +
-    `</filter>`
-  );
-}
-
-// Feather grass of the steppe, its plumes silver in the moonlight and bent by the wind.
-function featherGrass(rnd, { from, to, y, height, count }) {
-  const stems = [];
-  const plumes = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const x = between(rnd, from, to);
-    const base = y + between(rnd, 0, 60);
-    const h = height * between(rnd, 0.55, 1.2);
-    const bend = between(rnd, 0.25, 0.65) * h;
-    stems.push(`M${f(x)} ${f(base)} Q${f(x + bend * 0.2)} ${f(base - h * 0.7)} ${f(x + bend)} ${f(base - h)}`);
-    plumes.push(`M${f(x + bend * 0.86)} ${f(base - h * 0.96)} q${f(h * 0.06)} ${f(h * 0.02)} ${f(h * 0.16)} ${f(h * 0.12)}`);
-  }
-
-  return (
-    `<path d="${stems.join(' ')}" stroke="#0a0e14" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
-    `<path d="${plumes.join(' ')}" stroke="#a9b8cc" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".22" filter="url(#blur-2)"/>` +
-    `<path d="${plumes.join(' ')}" stroke="#d4deec" stroke-width="1" fill="none" stroke-linecap="round" opacity=".35"/>`
-  );
-}
-
 /**
  * «Степові вовки»: riders hold the roads of the steppe, raid fast and lie in ambush. Under a full
  * moon the grey wolf of the band howls on a burial mound beside its stone idol and the horse-tail
@@ -570,15 +189,13 @@ function steppeWolves() {
   <path d="${horizon}" fill="#323e4e"/>
   ${noiseLayer({ id: 'sw-dust', seed: 17, frequency: '0.01 0.03', color: '#9aa8bc', opacity: 0.55, mask: 'sw-dust', contrast: 2 })}
   ${[
-    [150, 524, 60],
-    [222, 527, 66],
-    [300, 523, 72],
-    [380, 526, 66],
-    [452, 524, 58],
+    [112, 526, 92, false],
+    [222, 530, 104, false],
+    [330, 524, 98, true],
+    [426, 527, 88, false],
   ]
-    .map(([x, y, size]) => horseman(x, y, size))
+    .map(([x, y, height, standard]) => horseman(x, y, height, { standard }))
     .join('')}
-  ${bunchuk(318, 456, 92)}
   <path d="${mounds}" fill="url(#sw-plain)"/>
   ${texture({ id: 'sw-plain-tex', seed: 21, frequency: '0.008 0.05', shape: mounds, opacity: 0.35 })}
   ${noiseLayer({ id: 'sw-fog', seed: 27, frequency: '0.004 0.03', color: '#93a4bc', opacity: 0.3, mask: 'sw-fog', contrast: 2 })}
@@ -588,27 +205,14 @@ function steppeWolves() {
   <path d="M808 528 L810 470 Q804 458 812 452 L816 448 Q808 428 827 424 Q846 428 838 448 L842 452 Q850 458 844 470 L846 528Z M814 476 Q827 486 840 476" fill="#090c12" stroke="#090c12"/>
   <path d="M838 448 Q846 428 827 424 M842 454 Q850 460 844 472 L846 526" fill="none" stroke="#d8e2f2" stroke-width="2" opacity=".5"/>
   ${bunchuk(880, 548, 150)}
+  ${standingWolf(586, 590, 118, false)}
   ${wolf(704, 530, 252)}
-  ${wolf(548, 594, 134, true)}
   <path d="${near}" fill="#070a0f"/>
   ${featherGrass(rnd, { from: -20, to: W + 20, y: 668, height: 92, count: 170 })}
   ${featherGrass(rnd, { from: -20, to: 260, y: 640, height: 170, count: 40 })}
   ${featherGrass(rnd, { from: 1000, to: W + 20, y: 640, height: 170, count: 34 })}
   <rect width="${W}" height="${H}" fill="url(#sw-vignette)"/>
 </svg>`;
-}
-
-// A pine of the dark forest with its ragged tiers: `spruce` in a colour.
-function forest(rnd, { from, to, base, height, width, count, color, jitter = 30 }) {
-  const trees = [];
-
-  for (let i = 0; i < count; i += 1) {
-    const x = from + ((to - from) * (i + rnd() * 0.8)) / count;
-    const h = height * between(rnd, 0.7, 1.25);
-    trees.push(spruce(rnd, x, base + between(rnd, -jitter, jitter) * 0.3, h, width * between(rnd, 0.75, 1.2)));
-  }
-
-  return `<path d="${trees.join(' ')}" fill="${color}"/>`;
 }
 
 /**
@@ -781,74 +385,11 @@ function finalBattle() {
 </svg>`;
 }
 
-const SCENES = { 'black-flag': blackFlag, 'steppe-wolves': steppeWolves, 'forest-ravens': forestRavens, 'final-battle': finalBattle };
-
-// Runs in the browser: the scene brought down to the picture, with a little grain over it.
-async function finish({ shot, name }) {
-  const image = await new Promise((resolve, reject) => {
-    const element = new Image();
-    element.onload = () => resolve(element);
-    element.onerror = () => reject(new Error(`${name} does not load.`));
-    element.src = `data:image/png;base64,${shot}`;
-  });
-  const pictures = {};
-
-  for (const width of [1200, 600]) {
-    const height = (width * 2) / 3;
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, width, height);
-    const data = context.getImageData(0, 0, width, height);
-    let seed = 5;
-    const random = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-
-      return seed / 2 ** 32;
-    };
-
-    for (let i = 0; i < data.data.length; i += 4) {
-      const grain = (random() + random() + random() - 1.5) * 7;
-
-      for (let k = 0; k < 3; k += 1) {
-        data.data[i + k] = Math.max(0, Math.min(255, data.data[i + k] + grain));
-      }
-    }
-    context.putImageData(data, 0, 0);
-    pictures[`${name}-${width}`] = canvas.toDataURL('image/webp', 0.82);
-  }
-
-  return pictures;
-}
-
-const only = process.argv[2];
-const browser = await chromium.launch();
-
-try {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
-  mkdirSync(new URL(OUT, root), { recursive: true });
-
-  for (const [name, draw] of Object.entries(SCENES)) {
-    if (only !== undefined && only !== name) {
-      continue;
-    }
-    await page.setContent(`<!doctype html><body style="margin:0;background:#000">${draw()}</body>`, { waitUntil: 'load' });
-    const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: W, height: H } })).toString('base64');
-    const pictures = await page.evaluate(finish, { shot, name });
-
-    for (const [file, url] of Object.entries(pictures)) {
-      const [type, data] = url.split(',');
-
-      if (type !== 'data:image/webp;base64') {
-        throw new Error(`The browser did not encode ${file} as WebP.`);
-      }
-      writeFileSync(new URL(`${OUT}/${file}.webp`, root), Buffer.from(data, 'base64'));
-    }
-  }
-} finally {
-  await browser.close();
-}
-
-console.log(`Drawn: ${OUT}/{${Object.keys(SCENES).join(',')}}-{600,1200}.webp`);
+// 3 : 2. A card shows anything from a band 2 : 1 on a phone to a square on a wide screen, so what
+// matters stands in the middle.
+export const CAMPAIGNS = [
+  ['black-flag', blackFlag],
+  ['steppe-wolves', steppeWolves],
+  ['forest-ravens', forestRavens],
+  ['final-battle', finalBattle],
+].map(([name, draw]) => ({ name, width: 1200, height: 800, widths: [1200, 600], draw }));

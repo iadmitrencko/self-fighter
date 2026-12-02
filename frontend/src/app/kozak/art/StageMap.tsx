@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CampaignId } from '../../../domain/kozak/journey';
-import { routeFrom, routeTo, type LabelSide, type MapLayout } from './CampaignMap';
+import { MapLand, routeFrom, routeTo, type LabelSide, type MapLayout } from './CampaignMap';
 import { useSvgId } from './svgId';
 import {
   Bolts,
@@ -93,7 +93,6 @@ export function StageMap({
   children: ReactNode;
 }) {
   const id = useSvgId('stage');
-  const scene = sceneOf(campaign, stage);
   const layout = stageLayout(campaign, stage);
   const reached = Math.min(current, layout.points.length - 1);
   const passedAll = current >= layout.points.length;
@@ -101,6 +100,7 @@ export function StageMap({
   return (
     <div className="k-map k-map--stage" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
       {/* The picture covers its box like a photo, and the points follow it (kozak.css). */}
+      <MapLand name={`${campaign}-${stage}`} widths={[1040, 1560]} sizes="(min-width: 64rem) 50vw, 100vw" />
       <svg
         className="k-map__art"
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -109,24 +109,41 @@ export function StageMap({
         aria-label={label}
       >
         <defs>
-          <pattern id={id('trees')} width="30" height="26" patternUnits="userSpaceOnUse">
-            <rect width="30" height="26" fill="#1A2A21" />
-            <path d="M8 3 L14 17 H2Z M23 11 L29 25 H17Z" fill="#284235" />
-            <path d="M8 3 L10.5 9 H5.5Z M23 11 L25.5 17 H20.5Z" fill="#355743" />
-          </pattern>
           <radialGradient id={id('vignette')} cx=".5" cy=".5" r=".75">
             <stop offset=".6" stopColor="#000" stopOpacity="0" />
             <stop offset="1" stopColor="#000" stopOpacity=".55" />
           </radialGradient>
         </defs>
-        <rect width={WIDTH} height={HEIGHT} fill={scene.ground ?? '#2B2D22'} />
-        {scene.draw({ trees: id('trees') })}
         <path d={routeTo(layout, reached)} className="k-route k-route--passed" />
         {!passedAll && <path d={routeFrom(layout, reached)} className="k-route k-route--ahead" />}
         <rect width={WIDTH} height={HEIGHT} fill={`url(#${id('vignette')})`} />
       </svg>
       {children}
     </div>
+  );
+}
+
+/**
+ * The sketch of the map of a stage: its land in flat colours, which maps.test.tsx keeps in
+ * art/sketch and `make journey` paints into the picture of the map. Its buildings and things say what
+ * they are and where they stand (data-thing), and the painter draws them anew (e2e/journey/things.mjs).
+ */
+export function StageSketch({ campaign, stage }: { campaign: CampaignId; stage: number }) {
+  const id = useSvgId('sketch');
+  const scene = sceneOf(campaign, stage);
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT}>
+      <defs>
+        <pattern id={id('trees')} width="30" height="26" patternUnits="userSpaceOnUse">
+          <rect width="30" height="26" fill="#1A2A21" />
+          <path d="M8 3 L14 17 H2Z M23 11 L29 25 H17Z" fill="#284235" />
+          <path d="M8 3 L10.5 9 H5.5Z M23 11 L25.5 17 H20.5Z" fill="#355743" />
+        </pattern>
+      </defs>
+      <rect width={WIDTH} height={HEIGHT} fill={scene.ground ?? '#2B2D22'} />
+      {scene.draw({ trees: id('trees') })}
+    </svg>
   );
 }
 
@@ -173,12 +190,12 @@ function Palisade({ x, y, posts = 5 }: { x: number; y: number; posts?: number })
     return `M${left} ${y} v-36 l6 -10 l6 10 v36`;
   }).join(' ');
 
-  return <path d={d} fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5" />;
+  return <path d={d} fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5" data-thing="palisade" data-x={x} data-y={y} data-n={posts} />;
 }
 
 function Tent({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+    <g transform={`translate(${x} ${y}) scale(${scale})`} data-thing="tents" data-x={x} data-y={y} data-scale={scale}>
       <path d="M0 0 L22 -34 L44 0Z" fill="#5A4130" stroke="#2E2118" strokeWidth="1.5" />
       <path d="M38 6 L56 -22 L74 6Z" fill="#4A3628" stroke="#2E2118" strokeWidth="1.5" />
     </g>
@@ -186,12 +203,12 @@ function Tent({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
 }
 
 function Fire({ x, y }: { x: number; y: number }) {
-  return <path transform={`translate(${x} ${y})`} d="M0 10 l5 -10 l4 8 l4 -12 l4 14Z" fill="#E08A3C" />;
+  return <path transform={`translate(${x} ${y})`} d="M0 10 l5 -10 l4 8 l4 -12 l4 14Z" fill="#E08A3C" data-thing="fire" data-x={x + 9} data-y={y + 10} />;
 }
 
 function WatchPost({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5">
+    <g transform={`translate(${x} ${y})`} fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5" data-thing="watchpost" data-x={x + 15} data-y={y}>
       <path d="M0 0 L6 -60 M30 0 L24 -60 M3 -30 H27 M2 -12 L28 -48 M28 -12 L2 -48" />
       <rect x="-4" y="-72" width="38" height="14" />
       <path d="M-8 -72 L15 -92 L38 -72Z" />
@@ -201,7 +218,7 @@ function WatchPost({ x, y }: { x: number; y: number }) {
 
 function Tower({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} fill="#2A2420" stroke="#120F0C" strokeWidth="2">
+    <g transform={`translate(${x} ${y})`} fill="#2A2420" stroke="#120F0C" strokeWidth="2" data-thing="tower" data-x={x + 17} data-y={y}>
       <rect x="0" y="-130" width="34" height="130" />
       <rect x="-6" y="-138" width="46" height="10" />
       <path d="M-10 -138 L17 -176 L44 -138Z" />
@@ -212,7 +229,7 @@ function Tower({ x, y }: { x: number; y: number }) {
 
 function Web({ x, y, r = 40 }: { x: number; y: number; r?: number }) {
   return (
-    <g stroke="#6B5A40" strokeWidth="1.5" fill="none" opacity=".7" transform={`translate(${x} ${y})`}>
+    <g stroke="#6B5A40" strokeWidth="1.5" fill="none" opacity=".7" transform={`translate(${x} ${y})`} data-thing="web" data-x={x} data-y={y} data-r={r}>
       <circle r={r} />
       <circle r={r * 0.65} />
       <path d={`M${-r - 4} 0 H${r + 4} M0 ${-r - 4} V${r + 4} M${-r * 0.75} ${-r * 0.75} L${r * 0.75} ${r * 0.75} M${r * 0.75} ${-r * 0.75} L${-r * 0.75} ${r * 0.75}`} />
@@ -222,7 +239,7 @@ function Web({ x, y, r = 40 }: { x: number; y: number; r?: number }) {
 
 function Herbs({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} stroke="#5F7A3A" strokeWidth="2" fill="none">
+    <g transform={`translate(${x} ${y})`} stroke="#5F7A3A" strokeWidth="2" fill="none" data-thing="herbs" data-x={x} data-y={y}>
       <path d="M0 0 C-4 -14 -10 -20 -16 -24 M0 0 C2 -16 6 -24 12 -30 M0 0 C0 -12 -2 -26 0 -36" />
       <circle cx="-16" cy="-26" r="3" fill="#8E2620" stroke="none" />
       <circle cx="12" cy="-32" r="3" fill="#8E2620" stroke="none" />
@@ -232,7 +249,7 @@ function Herbs({ x, y }: { x: number; y: number }) {
 
 function Ravens({ birds }: { birds: readonly Point[] }) {
   return (
-    <g fill="#0E1210">
+    <g fill="#0E1210" data-thing="birds" data-birds={birds.map(([x, y]) => `${x + 16} ${y} 16`).join(';')}>
       {birds.map(([x, y]) => (
         <path key={`${x}-${y}`} d={`M${x} ${y} q8 -8 16 -1 q8 -7 16 1 q-8 -3 -16 4 q-8 -7 -16 -4z`} />
       ))}
@@ -242,7 +259,7 @@ function Ravens({ birds }: { birds: readonly Point[] }) {
 
 function Bandit({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} fill="#0E1210">
+    <g transform={`translate(${x} ${y})`} fill="#0E1210" data-thing="bandit" data-x={x} data-y={y}>
       <circle cx="0" cy="-30" r="6" />
       <path d="M-6 -24 H6 L8 0 H3 L1 -10 L-1 -10 L-3 0 H-8Z" />
       <path d="M6 -22 L18 -36" stroke="#0E1210" strokeWidth="3" />
@@ -263,12 +280,24 @@ function Hill({ x, y, children }: { x: number; y: number; children?: ReactNode }
 function Banner({ x, y, black = false }: { x: number; y: number; black?: boolean }) {
   const colour = black ? '#0E0C0B' : '#8E2620';
 
-  return <path d={`M${x} ${y} l6 -26 M${x + 6} ${y - 26} l20 6 l-20 8`} stroke={colour} strokeWidth="3" fill={colour} />;
+  return (
+    <path
+      d={`M${x} ${y} l6 -26 M${x + 6} ${y - 26} l20 6 l-20 8`}
+      stroke={colour}
+      strokeWidth="3"
+      fill={colour}
+      data-thing="banner"
+      data-x={x}
+      data-y={y}
+      data-scale="0.8"
+      data-black={black ? 1 : 0}
+    />
+  );
 }
 
 function Cart({ x, y, broken = false }: { x: number; y: number; broken?: boolean }) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${broken ? -10 : 0})`} stroke="#1E1610" strokeWidth="2">
+    <g transform={`translate(${x} ${y}) rotate(${broken ? -10 : 0})`} stroke="#1E1610" strokeWidth="2" data-thing="cart" data-x={x} data-y={y} data-broken={broken ? 1 : 0}>
       <path d="M-30 -24 H30 L26 -8 H-26Z" fill="#5A4130" />
       <path d="M30 -14 L54 -6" strokeWidth="3" />
       <circle cx="-16" cy="-4" r="9" fill="none" strokeWidth="3" />
@@ -283,7 +312,7 @@ function Cart({ x, y, broken = false }: { x: number; y: number; broken?: boolean
 
 function Hut({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} stroke="#1E1610" strokeWidth="1.5">
+    <g transform={`translate(${x} ${y})`} stroke="#1E1610" strokeWidth="1.5" data-thing="hut" data-x={x} data-y={y}>
       <rect x="-22" y="-26" width="44" height="26" fill="#6B5A44" />
       <path d="M-28 -24 L0 -48 L28 -24Z" fill="#4A3A26" />
       <rect x="-5" y="-14" width="10" height="14" fill="#2E2118" />
@@ -300,7 +329,7 @@ function Barricade({ x, y, stakes = 3 }: { x: number; y: number; stakes?: number
   }).join(' ');
 
   return (
-    <g stroke="#3B2A1E" strokeWidth="5" strokeLinecap="round" fill="none">
+    <g stroke="#3B2A1E" strokeWidth="5" strokeLinecap="round" fill="none" data-thing="barricade" data-x={x} data-y={y} data-n={stakes}>
       <path d={`M${x - 6} ${y - 14} H${x + stakes * 24}`} />
       <path d={d} />
     </g>
@@ -309,7 +338,7 @@ function Barricade({ x, y, stakes = 3 }: { x: number; y: number; stakes?: number
 
 function Shields({ x, y, count = 4 }: { x: number; y: number; count?: number }) {
   return (
-    <g fill="#4A3A2A" stroke="#1E1610" strokeWidth="2">
+    <g fill="#4A3A2A" stroke="#1E1610" strokeWidth="2" data-thing="shields" data-x={x} data-y={y} data-n={count}>
       {Array.from({ length: count }, (_, index) => (
         <circle key={index} cx={x + index * 24} cy={y} r="12" />
       ))}
@@ -319,7 +348,7 @@ function Shields({ x, y, count = 4 }: { x: number; y: number; count?: number }) 
 
 function Chests({ x, y }: { x: number; y: number }) {
   return (
-    <g transform={`translate(${x} ${y})`} fill="#7A5A2A" stroke="#2E2118" strokeWidth="1.5">
+    <g transform={`translate(${x} ${y})`} fill="#7A5A2A" stroke="#2E2118" strokeWidth="1.5" data-thing="chests" data-x={x} data-y={y}>
       <rect x="0" y="-16" width="26" height="16" />
       <rect x="30" y="-14" width="24" height="14" />
       <rect x="14" y="-30" width="22" height="14" />
@@ -338,6 +367,8 @@ function Steppe() {
         d="M60 330 l5 -12 M70 332 l-3 -10 M560 300 l5 -12 M570 302 l-3 -10 M960 520 l5 -12 M970 522 l-3 -10 M380 720 l5 -12 M390 722 l-3 -10 M720 300 l5 -12 M730 302 l-3 -10"
         stroke="#5A5038"
         strokeWidth="2"
+        data-thing="tufts"
+        data-points="65 331;565 301;965 521;385 721;725 301"
       />
     </g>
   );
@@ -366,7 +397,7 @@ const FIRST_STAGE: StageScene = {
         <Hill x={860} y={240}>
           <Palisade x={760} y={250} posts={3} />
           <Palisade x={928} y={250} posts={2} />
-          <g fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5">
+          <g fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5" data-thing="keep" data-x="913" data-y="210" data-w="26" data-h="60" data-wood="1">
             <rect x="900" y="150" width="26" height="60" />
             <path d="M894 150 L913 124 L932 150Z" />
           </g>
@@ -407,7 +438,7 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Creek d="M0 520 C120 500 200 560 300 540 S480 470 560 500" />
         <WatchPost x={290} y={500} />
         <WatchPost x={545} y={400} />
-        <g transform="translate(870 150)">
+        <g transform="translate(870 150)" data-thing="lair" data-x="910" data-y="150" data-w="80" data-h="22">
           <path d="M0 0 C20 -30 60 -30 80 0 Z" fill="#2A2420" stroke="#120F0C" strokeWidth="2" />
         </g>
         <Ravens birds={[[270, 430], [320, 400], [520, 330], [780, 210], [840, 230], [930, 90], [980, 120]]} />
@@ -437,7 +468,7 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Tent x={860} y={300} scale={0.9} />
         <Fire x={930} y={316} />
         <Road d="M0 470 C80 450 100 420 120 430 C200 480 220 600 260 600 C340 600 380 470 420 470 C480 470 520 620 560 620" />
-        <g stroke="#0E1210" strokeWidth="3" fill="none">
+        <g stroke="#0E1210" strokeWidth="3" fill="none" data-thing="arrows" data-lines="680 410 690 392;700 410 694 390">
           <path d="M680 410 l10 -18 M700 410 l-6 -20" />
         </g>
         <Ravens birds={[[600, 120], [660, 90], [880, 180]]} />
@@ -467,13 +498,13 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Hill x={820} y={260}>
           <Palisade x={700} y={300} posts={5} />
           <Palisade x={860} y={300} posts={5} />
-          <g fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5">
+          <g fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5" data-thing="keep" data-x="820" data-y="270" data-w="40" data-h="70" data-wood="1">
             <rect x="800" y="200" width="40" height="70" />
             <path d="M792 200 L820 168 L848 200Z" />
           </g>
           <Banner x={840} y={170} />
         </Hill>
-        <g transform="translate(470 420)" fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5">
+        <g transform="translate(470 420)" fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5" data-thing="posts" data-points="438 414;502 414">
           <path d="M-40 -6 v-30 l8 -12 l8 12 v30 M24 -6 v-30 l8 -12 l8 12 v30" />
         </g>
       </>
@@ -497,12 +528,12 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Forest trees={trees} d="M740 768 C760 660 860 620 940 640 C1000 660 1040 700 1040 700 V768Z" />
         <Forest trees={trees} d="M760 0 H1040 V120 C980 110 940 60 880 70 C820 80 780 40 760 0Z" />
         <Creek wide d="M300 0 C380 160 640 220 600 380 S700 620 860 768" />
-        <g transform="translate(560 400) rotate(20)">
+        <g transform="translate(560 400) rotate(20)" data-thing="bridge" data-x="560" data-y="400" data-r="20" data-w="100" data-h="22">
           <rect x="-50" y="-11" width="100" height="22" fill="#5A4130" />
           <path d="M-50 -11 H50 M-50 11 H50" stroke="#2E2118" strokeWidth="3" />
           <path d="M-36 -11 V11 M-18 -11 V11 M0 -11 V11 M18 -11 V11 M36 -11 V11" stroke="#3B2A1E" strokeWidth="2" />
         </g>
-        <g fill="#3B2A1E">
+        <g fill="#3B2A1E" data-thing="boats" data-points="490 255;660 525">
           <path d="M470 250 q20 10 40 0 l-6 10 h-28z" />
           <path d="M640 520 q20 10 40 0 l-6 10 h-28z" />
         </g>
@@ -532,7 +563,7 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Web x={370} y={390} r={44} />
         <Web x={680} y={420} r={36} />
         <Web x={980} y={360} r={30} />
-        <g fill="#141612">
+        <g fill="#141612" data-thing="pits" data-pits="220 420 34 12;520 380 28 10;840 440 30 11">
           <ellipse cx="220" cy="420" rx="34" ry="12" />
           <ellipse cx="520" cy="380" rx="28" ry="10" />
           <ellipse cx="840" cy="440" rx="30" ry="11" />
@@ -566,7 +597,7 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Herbs x={660} y={470} />
         <Tent x={740} y={600} scale={0.9} />
         <Fire x={762} y={612} />
-        <g transform="translate(860 330)" fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5">
+        <g transform="translate(860 330)" fill="#3B2A1E" stroke="#1E1610" strokeWidth="1.5" data-thing="house" data-x="900" data-y="330" data-w="80" data-h="50">
           <rect x="0" y="-50" width="80" height="50" />
           <path d="M-8 -50 L40 -86 L88 -50Z" />
           <rect x="30" y="-30" width="18" height="30" fill="#5F7A3A" opacity=".6" />
@@ -598,7 +629,7 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Tent x={560} y={470} scale={0.9} />
         <Tent x={700} y={540} />
         <Fire x={620} y={520} />
-        <g transform="translate(860 270)" fill="#2A1A16" stroke="#120F0C" strokeWidth="2">
+        <g transform="translate(860 270)" fill="#2A1A16" stroke="#120F0C" strokeWidth="2" data-thing="hall" data-x="865" data-y="270" data-w="90" data-h="40">
           <rect x="-40" y="-40" width="90" height="40" />
           <path d="M-50 -40 L5 -80 L60 -40Z" />
         </g>
@@ -651,11 +682,11 @@ const SCENES: Readonly<Record<number, StageScene>> = {
         <Rocks x={600} y={120} scale={2} />
         <Rocks x={820} y={300} scale={1.4} />
         <Rocks x={380} y={300} scale={0.9} />
-        <g fill="#141210">
+        <g fill="#141210" data-thing="pits" data-pits="520 470 26 14;760 390 24 13">
           <ellipse cx="520" cy="470" rx="26" ry="14" />
           <ellipse cx="760" cy="390" rx="24" ry="13" />
         </g>
-        <g transform="translate(880 170)">
+        <g transform="translate(880 170)" data-thing="nest" data-x="880" data-y="170" data-w="100" data-h="32">
           <path d="M-50 0 C-30 -40 30 -40 50 0 Z" fill="#2A1A16" stroke="#120F0C" strokeWidth="2" />
           <path d="M-36 -6 l12 -10 M36 -6 l-12 -10 M0 -26 v-14" stroke="#120F0C" strokeWidth="3" />
         </g>
@@ -926,9 +957,9 @@ const ROAD_SCENES: Readonly<Record<number, StageScene>> = {
         <Banner x={1000} y={40} black />
         <Road d={HOLLOWS_ROAD} />
         <Palisade x={370} y={470} posts={3} />
-        <path d="M492 410 V366 H536 V410" stroke="#3B2A1E" strokeWidth="8" fill="none" />
+        <path d="M492 410 V366 H536 V410" stroke="#3B2A1E" strokeWidth="8" fill="none" data-thing="gate" data-x="514" data-y="410" data-w="44" data-h="44" />
         <Palisade x={540} y={420} posts={2} />
-        <g fill="#2A2420" stroke="#120F0C" strokeWidth="2">
+        <g fill="#2A2420" stroke="#120F0C" strokeWidth="2" data-thing="hall" data-x="665" data-y="306" data-w="70" data-h="36">
           <rect x="630" y="270" width="70" height="36" />
           <path d="M622 270 L665 248 L708 270Z" />
         </g>

@@ -78,7 +78,7 @@ export function DuelOutcome({ attempt, cossack, status }: { attempt: DuelAttempt
   if (victory) {
     return (
       <KozakScreen title={duelOutcomeTexts.victoryTitle} className="k-outcome k-outcome--boss">
-        <BossVictoryScene label={duelOutcomeTexts.victoryScene} />
+        <BossVictoryScene campaign="final-battle" label={duelOutcomeTexts.victoryScene} />
         <div className="k-outcome__boss">
           <p className="k-outcome__badge k-outcome__badge--boss">{duelOutcomeTexts.victoryBadge}</p>
           <div className="k-outcome__body">

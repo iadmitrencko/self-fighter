@@ -67,9 +67,9 @@ function Prep({ campaign, level, cossack }: { campaign: CampaignDefinition; leve
     <div className="k-prep__layout">
       <div className="k-prep__scene">
         {level.boss ? (
-          <BossPortrait label={prepTexts.bossScene(name)} className="k-prep__art" />
+          <BossPortrait campaign={campaign.id} label={prepTexts.bossScene(name)} className="k-prep__art" />
         ) : (
-          <PrepScene label={prepTexts.scene} />
+          <PrepScene campaign={campaign.id} label={prepTexts.scene} />
         )}
         <Link className="k-prep__back" to={kozakPaths.stage(campaign.id, level.stage)} aria-label={prepTexts.back}>
           <KozakIcon name="back" className="k-prep__back-icon" />

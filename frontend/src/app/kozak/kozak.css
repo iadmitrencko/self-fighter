@@ -3597,12 +3597,18 @@
   background: var(--k-map-ground);
 }
 
+/* The painted land under the route, the fog and the points (make journey). */
+.k-map__land,
 .k-map__art {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.k-map__land {
+  object-fit: cover;
 }
 
 .k-route {
@@ -4092,12 +4098,15 @@ button.k-marker::before {
   box-shadow: var(--k-boss-sheet-glow);
 }
 
+/* A band of the picture of the leader: his eyes, not his boots. */
 .k-level__portrait {
   display: block;
   width: 100%;
   height: 8rem;
   border: 2px solid var(--k-ember);
   border-radius: 14px;
+  object-fit: cover;
+  object-position: 50% 32%;
 }
 
 .k-level__name {
@@ -4243,11 +4252,13 @@ button.k-marker::before {
   overflow: hidden;
 }
 
+/* The pictures of the battles (make journey) cover their boxes like photos. */
 .k-scene,
 .k-prep__art {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 
 .k-prep__back {
@@ -4943,6 +4954,7 @@ button.k-marker::before {
   width: 100%;
   height: auto;
   aspect-ratio: 390 / 844;
+  object-fit: cover;
 }
 
 .k-outcome__boss {
@@ -5076,6 +5088,8 @@ button.k-marker::before {
   height: 10rem;
   border: 2px solid var(--k-ember);
   border-radius: 14px;
+  object-fit: cover;
+  object-position: 50% 28%;
 }
 
 .k-duel__state {
