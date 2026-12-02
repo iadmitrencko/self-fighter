@@ -1,5 +1,6 @@
 import type { KingStage } from '../domain/kozak/duel';
 import type { EnergyPool } from '../domain/kozak/energy';
+import type { Foe } from '../domain/kozak/foes';
 import type { CampaignId, LevelType } from '../domain/kozak/journey';
 import type { Status } from '../domain/kozak/progress';
 import type { Look, RankId } from '../domain/kozak/ranks';
@@ -262,17 +263,58 @@ export const fightEditorTexts = {
   done: 'Готово',
 };
 
-// §6, §24.6: «Бій з тінню», the fight before it starts: the cossack face to face with his shadow,
-// which does the plan, and the plan round by round.
+// §24.6: the foes of the era by name: under the foe in the picture, in the title of the briefing, in
+// «Іван Сірко проти яничара» as a screen reader says the two, and what the picture shows of him.
+export const foeTexts: Readonly<
+  Record<Foe, { readonly name: string; readonly title: string; readonly against: string; readonly figure: string }>
+> = {
+  robber: {
+    name: 'Розбійник',
+    title: 'Бій із розбійником',
+    against: 'проти розбійника',
+    figure: 'розбійник у пошарпаній шкіряній одежі й пов’язці на голові, із шаблею в руці.',
+  },
+  janissary: {
+    name: 'Яничар',
+    title: 'Бій із яничаром',
+    against: 'проти яничара',
+    figure: 'яничар у червоному каптані й білому тюрбані з червоним пером, із мушкетом і шаблею.',
+  },
+  mamluk: {
+    name: 'Мамлюк',
+    title: 'Бій із мамлюком',
+    against: 'проти мамлюка',
+    figure: 'мамлюк у синьому халаті й білому тюрбані, з круглим золоченим щитом і шаблею.',
+  },
+  tatar: {
+    name: 'Татарин',
+    title: 'Бій із татарином',
+    against: 'проти татарина',
+    figure: 'татарин у зеленому каптані й хутряній шапці, з луком у руці й сагайдаком стріл за спиною.',
+  },
+  muscovite: {
+    name: 'Московит',
+    title: 'Бій із московитом',
+    against: 'проти московита',
+    figure: 'московський стрілець у червоному каптані й хутряній шапці, з мушкетом і шаблею.',
+  },
+  hussar: {
+    name: 'Гусар',
+    title: 'Бій із гусаром',
+    against: 'проти гусара',
+    figure: 'польський гусар у латах і червоному плащі, з крилами за спиною й шаблею.',
+  },
+};
+
+// §6, §24.6: the fight before it starts: the cossack face to face with a foe of the era, who does the
+// plan, and the plan round by round. The title names the foe (foeTexts).
 export const fightBriefingTexts = {
-  title: 'Бій з тінню',
   lead: 'Виконай план — забери раунд. Зробиш менше — програєш.',
-  // The picture: the cossack as his look shows him, and his shadow facing him.
-  scene: (figure: string) => `${figure} Навпроти стоїть його тінь.`,
+  // The picture: the cossack as his look shows him, and the foe facing him.
+  scene: (figure: string, foe: string) => `${figure} Навпроти стоїть ${foe}`,
   // Over the picture: «VS» between the two, and the names under them when the cossack has one (§24.11).
   versus: 'VS',
-  shadow: 'Тінь',
-  versusSpoken: (name: string) => `${name} проти своєї тіні`,
+  versusSpoken: (name: string, against: string) => `${name} ${against}`,
   plan: 'План бою',
   // «2 вправи · 3 раунди · 60 повторень» over the plan: the word after each number.
   exercises: (count: number) => plural(count, { one: 'вправа', few: 'вправи', many: 'вправ' }),

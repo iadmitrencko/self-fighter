@@ -91,8 +91,9 @@ og: ## Перемалювати favicon, іконку iOS і og.png у коль�
 	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
 		sh -c 'npm ci --no-audit --no-fund && node og.mjs'
 
-# The browser of Playwright draws the Sich and stands the cossack of every look on it.
-portraits: ## Перемалювати портрети козака й сцени «Бій з тінню» на тлі Січі
+# The browser of Playwright draws the Sich and stands the cossack of every look on it, and draws the
+# parts of the scene of a fight: the Sich of a clear day, every cossack and every foe of the era.
+portraits: ## Перемалювати портрети козака й частини сцени бою: Січ ясного дня, козаків і суперників
 	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
 		sh -c 'npm ci --no-audit --no-fund && node portraits.mjs'
 

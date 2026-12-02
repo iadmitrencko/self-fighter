@@ -4,12 +4,12 @@ import { roundsOf, toConfig } from '../../../domain/config/grid';
 import type { FightConfig } from '../../../domain/config/types';
 import type { FightSession } from '../../../domain/engine/session';
 import { FIGHT_GLORY } from '../../../domain/kozak/glory';
-import { energyStatus, fightBriefingTexts, fightEditorTexts, formatWait, lookTexts } from '../../../i18n/kozak';
+import { energyStatus, fightBriefingTexts, fightEditorTexts, foeTexts, formatWait, lookTexts } from '../../../i18n/kozak';
 import { Title } from '../../components/Screen';
 import { MemoryWarning } from '../../components/notices';
 import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
-import { ShadowDuel } from '../art/Cossack';
+import { VersusScene } from '../art/Versus';
 import { kozakPaths } from '../paths';
 import { cossackName, EnergyCost, EnergyMeter, KozakIcon, KozakScreen, WithCossack } from '../parts';
 import { useNow, type Cossack } from '../record';
@@ -21,14 +21,16 @@ import { useFightPlan } from './FightPlan';
 const LONG_NAME = 20;
 
 /**
- * §6, §24.6: «Бій з тінню», the fight before it starts, laid out as the task of a level of the
- * journey. The cossack stands face to face with his shadow, which does the plan round by round as the
- * card beside them says; doing no less wins a set (§6.4). The card leads to the editor, and the one
- * button at the bottom starts the fight for a unit of the energy of fights.
+ * §6, §24.6: the fight before it starts, laid out as the task of a level of the journey. The cossack
+ * stands face to face with a foe of the era, who does the plan round by round as the card beside them
+ * says; doing no less wins a set (§6.4). The title names the foe. The card leads to the editor, and
+ * the one button at the bottom starts the fight for a unit of the energy of fights.
  */
 export function FightBriefing() {
+  const { foe } = useFightPlan();
+
   return (
-    <KozakScreen title={fightBriefingTexts.title} className="k-brief">
+    <KozakScreen title={foeTexts[foe].title} className="k-brief">
       <WithCossack>{(cossack) => <Briefing cossack={cossack} />}</WithCossack>
     </KozakScreen>
   );
@@ -36,7 +38,7 @@ export function FightBriefing() {
 
 function Briefing({ cossack }: { cossack: Cossack }) {
   const { storage, analytics } = useGame();
-  const { grid, customError, repeated } = useFightPlan();
+  const { grid, customError, repeated, foe } = useFightPlan();
   const fights = useFightStart();
   const navigate = useNavigate();
   const now = useNow();
@@ -70,29 +72,29 @@ function Briefing({ cossack }: { cossack: Cossack }) {
 
   return (
     <div className="k-prep__layout">
-      <div className="k-prep__scene k-shadow">
-        <ShadowDuel look={look} label={fightBriefingTexts.scene(lookTexts[look].figure)} />
-        <p className="k-shadow__cast">
+      <div className="k-prep__scene k-versus">
+        <VersusScene look={look} foe={foe} label={fightBriefingTexts.scene(lookTexts[look].figure, foeTexts[foe].figure)} />
+        <p className="k-versus__cast">
           {name !== null && (
-            <span className={[...name].length > LONG_NAME ? 'k-shadow__name k-shadow__name--long' : 'k-shadow__name'} aria-hidden="true">
+            <span className={[...name].length > LONG_NAME ? 'k-versus__name k-versus__name--long' : 'k-versus__name'} aria-hidden="true">
               {name}
             </span>
           )}
-          <span className="k-shadow__vs" aria-hidden="true">
+          <span className="k-versus__vs" aria-hidden="true">
             {fightBriefingTexts.versus}
           </span>
           {name !== null && (
             <>
-              <span className="k-shadow__name k-shadow__name--foe" aria-hidden="true">
-                {fightBriefingTexts.shadow}
+              <span className="k-versus__name k-versus__name--foe" aria-hidden="true">
+                {foeTexts[foe].name}
               </span>
-              <span className="visually-hidden">{fightBriefingTexts.versusSpoken(name)}</span>
+              <span className="visually-hidden">{fightBriefingTexts.versusSpoken(name, foeTexts[foe].against)}</span>
             </>
           )}
         </p>
       </div>
       <div className="k-prep__content">
-        <Title className="k-title">{fightBriefingTexts.title}</Title>
+        <Title className="k-title">{foeTexts[foe].title}</Title>
         <p className="k-lead">{fightBriefingTexts.lead}</p>
         <MemoryWarning />
         {customError !== null && <p className="notice notice--warning">{fightEditorTexts.customFailed}</p>}
@@ -134,7 +136,7 @@ function Briefing({ cossack }: { cossack: Cossack }) {
   );
 }
 
-// §6.3: the plan of the fight round by round, what the shadow does and the player has to match, and
+// §6.3: the plan of the fight round by round, what the foe does and the player has to match, and
 // the way to change it. Every round has its line, the same as the one before it too.
 function PlanCard({ config }: { config: FightConfig }) {
   const titleId = useId();

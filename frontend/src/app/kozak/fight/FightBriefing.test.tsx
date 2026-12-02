@@ -19,9 +19,10 @@ async function spentFights() {
   return storage;
 }
 
-// The title over the picture as it shows, «Ігор Дмитренко VS Тінь», and as a screen reader says it.
+// The title over the picture as it shows, «Іван Сірко VS Розбійник», and as a screen reader says it:
+// chance gives the tests the robber.
 async function versus() {
-  const spoken = await screen.findByText(/ проти своєї тіні$/);
+  const spoken = await screen.findByText(/ проти розбійника$/);
   const parts = [...(spoken.closest('p')?.querySelectorAll('[aria-hidden="true"]') ?? [])];
 
   return { shown: parts.map((part) => part.textContent), spoken: spoken.textContent };
@@ -40,18 +41,20 @@ async function plan() {
 }
 
 describe('the briefing of a fight', () => {
-  // §24.6: «Бій з тінню»: a new player faces the shadow of the first two ready-made exercises.
-  it('puts the cossack face to face with his shadow', async () => {
+  // §24.6: a new player faces a foe of the era over the first two ready-made exercises.
+  it('puts the cossack face to face with a foe of the era', async () => {
     renderKozak('/fight');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
-    expect(document.title).toBe('Бій з тінню — Self-Fighter');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із розбійником' })).toBeTruthy();
+    expect(document.title).toBe('Бій із розбійником — Self-Fighter');
     expect(screen.getByText('Виконай план — забери раунд. Зробиш менше — програєш.')).toBeTruthy();
-    expect(screen.getByRole('img', { name: /Навпроти стоїть його тінь\.$/ }).getAttribute('src')).toMatch(/recruit-duel-wide-1280\.webp$/);
-    // A cossack without a name stands without one, and so does his shadow: «VS» alone stands between them.
+    const scene = screen.getByRole('img', { name: /^Джура у вишиванці.* Навпроти стоїть розбійник у пошарпаній шкіряній одежі/ });
+    expect(scene.querySelector('.k-versus__fighter--hero')?.getAttribute('src')).toMatch(/recruit-760\.webp$/);
+    expect(scene.querySelector('.k-versus__fighter--foe')?.getAttribute('src')).toMatch(/robber-760\.webp$/);
+    // A cossack without a name stands without one, and so does the foe: «VS» alone stands between them.
     expect(screen.getByText('VS').closest('p')?.textContent).toBe('VS');
-    expect(screen.queryByText('Тінь')).toBeNull();
-    expect(screen.queryByText(/ проти своєї тіні$/)).toBeNull();
+    expect(screen.queryByText('Розбійник')).toBeNull();
+    expect(screen.queryByText(/ проти розбійника$/)).toBeNull();
     // Every round has its line, the same as the one before it too.
     const { card, rounds } = await plan();
     expect(rounds).toEqual(['Раунд 1Відтискання 10Присідання 10', 'Раунд 2Відтискання 10Присідання 10', 'Раунд 3Відтискання 10Присідання 10']);
@@ -66,13 +69,39 @@ describe('the briefing of a fight', () => {
     expect(screen.getByRole('link', { name: 'Енергія боїв: 10 з 10' }).getAttribute('href')).toBe('/fight');
   });
 
-  // §24.11: the title over the picture names the cossack against his shadow, without his rank.
-  it('names the cossack against his shadow', async () => {
+  // §24.11: the title over the picture names the cossack against the foe, without his rank.
+  it('names the cossack against the foe', async () => {
     const storage = createMemoryStorage();
     await storage.account.rename('Іван Сірко');
     renderKozak('/fight', { storage });
 
-    expect(await versus()).toEqual({ shown: ['Іван Сірко', 'VS', 'Тінь'], spoken: 'Іван Сірко проти своєї тіні' });
+    expect(await versus()).toEqual({ shown: ['Іван Сірко', 'VS', 'Розбійник'], spoken: 'Іван Сірко проти розбійника' });
+  });
+
+  // §24.6: any foe of the era may come, and the title of the briefing names him.
+  it('brings a foe by chance', async () => {
+    const storage = createMemoryStorage();
+    await storage.account.rename('Іван Сірко');
+    renderKozak('/fight', { storage, random: () => 0.9 });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із гусаром' })).toBeTruthy();
+    expect(document.title).toBe('Бій із гусаром — Self-Fighter');
+    expect(await screen.findByText('Іван Сірко проти гусара')).toBeTruthy();
+    expect(screen.getByText('Гусар').className).toBe('k-versus__name k-versus__name--foe');
+    expect(screen.getByRole('img', { name: /Навпроти стоїть польський гусар у латах/ }).querySelector('.k-versus__fighter--foe')?.getAttribute('src')).toMatch(
+      /hussar-760\.webp$/,
+    );
+  });
+
+  // §24.6: the foe stays while the player changes the fight in the editor and comes back to it.
+  it('keeps the foe while the fight is changed', async () => {
+    const { user } = renderKozak('/fight', { random: () => 0.5 });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із татарином' })).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: 'Змінити бій' }));
+    await user.click(await screen.findByRole('link', { name: 'Готово' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із татарином' })).toBeTruthy();
   });
 
   // §24.11: the longest name the player may give the cossack stays whole, in a smaller size.
@@ -82,8 +111,8 @@ describe('the briefing of a fight', () => {
     await storage.account.rename(longest);
     renderKozak('/fight', { storage });
 
-    expect((await versus()).shown).toEqual([longest, 'VS', 'Тінь']);
-    expect(screen.getByText(longest).className).toBe('k-shadow__name k-shadow__name--long');
+    expect((await versus()).shown).toEqual([longest, 'VS', 'Розбійник']);
+    expect(screen.getByText(longest).className).toBe('k-versus__name k-versus__name--long');
   });
 
   // §6, §24.4: the start takes a unit of energy, and the next fight starts from this one.

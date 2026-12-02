@@ -156,7 +156,7 @@ test('a retreat from a level is a defeat', async ({ page }) => {
 // §6, §24.6: a fight is put together freely, takes energy and brings glory.
 test('a fight of the game spends energy and brings glory', async ({ page }) => {
   await openSignedIn(page, '/game/fight');
-  await expect(page.getByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Бій із / })).toBeVisible();
   await expectAccessible(page);
 
   // The briefing leads to the editor, and «Готово» back.

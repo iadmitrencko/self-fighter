@@ -3,7 +3,8 @@ import { Outlet, useLocation, useMatch } from 'react-router';
 import type { ExerciseRef } from '../../../domain/catalog/exercise';
 import { restoreGrid, toConfig, type FightGrid } from '../../../domain/config/grid';
 import type { FightConfig } from '../../../domain/config/types';
-import { fightBriefingTexts, fightEditorTexts } from '../../../i18n/kozak';
+import type { Foe } from '../../../domain/kozak/foes';
+import { fightEditorTexts, foeTexts } from '../../../i18n/kozak';
 import type { CustomExercise } from '../../../storage/contract';
 import type { StorageErrorCode } from '../../../storage/errors';
 import { Loading } from '../../components/notices';
@@ -26,6 +27,8 @@ interface FightPlan {
   readonly keep: () => void;
   // The plan came from «Повторити» of a past fight (§13.4): §19 counts its start as a repeat.
   readonly repeated: boolean;
+  // §24.6: the foe of the era who faces the cossack in this fight.
+  readonly foe: Foe;
 }
 
 const FightPlanContext = createContext<FightPlan | null>(null);
@@ -73,7 +76,10 @@ function repeatOf(state: unknown): FightConfig | null {
  * is done with the editor or starts the fight.
  */
 export function FightPlanRoute() {
-  const { storage } = useGame();
+  const { storage, nextFoe } = useGame();
+  // §24.6: a foe of the era by chance, the same while the player goes between the briefing and the
+  // editor; coming back to fight brings another.
+  const [foe] = useState(nextFoe);
   // React Router gives the state as any; it is read as unknown, with care.
   const state: unknown = useLocation().state;
   const [repeat] = useState(() => repeatOf(state));
@@ -87,7 +93,7 @@ export function FightPlanRoute() {
 
   if (saved.status !== 'ready' || custom.status === 'loading') {
     return (
-      <KozakScreen title={editing ? fightEditorTexts.title : fightBriefingTexts.title}>
+      <KozakScreen title={editing ? fightEditorTexts.title : foeTexts[foe].title}>
         <Loading />
       </KozakScreen>
     );
@@ -97,6 +103,7 @@ export function FightPlanRoute() {
     <Plan
       saved={saved.value}
       repeat={repeat}
+      foe={foe}
       custom={custom.status === 'ready' ? custom.value : []}
       customError={custom.status === 'failed' ? custom.error : null}
       reloadCustom={reloadCustom}
@@ -107,12 +114,14 @@ export function FightPlanRoute() {
 function Plan({
   saved,
   repeat,
+  foe,
   custom,
   customError,
   reloadCustom,
 }: {
   saved: FightConfig | null;
   repeat: FightConfig | null;
+  foe: Foe;
   custom: readonly CustomExercise[];
   customError: StorageErrorCode | null;
   reloadCustom: () => void;
@@ -142,8 +151,8 @@ function Plan({
   }, [storage]);
   const repeated = repeat !== null;
   const plan = useMemo<FightPlan>(
-    () => ({ grid, setGrid, catalog, custom, customError, reloadCustom, keep, repeated }),
-    [grid, setGrid, catalog, custom, customError, reloadCustom, keep, repeated],
+    () => ({ grid, setGrid, catalog, custom, customError, reloadCustom, keep, repeated, foe }),
+    [grid, setGrid, catalog, custom, customError, reloadCustom, keep, repeated, foe],
   );
 
   return (

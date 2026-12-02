@@ -10,14 +10,14 @@ describe('the game', () => {
     await screen.findByRole('button', { name: /^До бою/ });
 
     await waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Бій з тінню' }));
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Бій із розбійником' }));
     });
   });
 
   it('returns to the briefing when no fight is in progress', async () => {
     renderKozak('/fight/battle');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із розбійником' })).toBeTruthy();
   });
 });
 

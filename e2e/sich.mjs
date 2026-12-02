@@ -1,4 +1,5 @@
-// The Zaporozhian Sich at sunset, behind the cossack of every look (portraits.mjs): the maidan, the
+// The Zaporozhian Sich at sunset, behind the cossack of every look (portraits.mjs), or on a clear day,
+// behind a cossack and the foe facing him in a fight of his own (§24.6): the maidan, the
 // kurins under thatch, the palisade with its towers, the wooden church and smoke from a stove. The
 // scene is drawn for a frame of 720 × 960 with the cossack in its middle and his soles at y = 898,
 // so the buildings keep to the sides. A wider frame shows more of the Sich on both sides: the gate and
@@ -26,6 +27,52 @@ const f = (n) => Math.round(n * 10) / 10;
 const times = (n, draw) => [...Array(n).keys()].map(draw).join('');
 
 let clips = 0;
+
+// The stops of a gradient: [offset, colour] or [offset, colour, opacity].
+function stops(list) {
+  return list
+    .map(([offset, colour, opacity]) => `    <stop offset="${offset}" stop-color="${colour}"${opacity === undefined ? '' : ` stop-opacity="${opacity}"`}/>`)
+    .join('\n');
+}
+
+// The light of the scene. The sunset: a dark sky, its clouds lit from below by the sun low on the
+// left. The day: a blue sky with white clouds shaded under them, the sun high on the left, the wood
+// and thatch of the Sich lighter and a haze of air over the far steppe.
+const LIGHTS = {
+  dusk: {
+    sky: [['0', '#131a1c'], ['.28', '#1f2826'], ['.52', '#3a3f33'], ['.72', '#6c5b3c'], ['.86', '#a98249'], ['.95', '#d4a15a'], ['1', '#e0ad66']],
+    sun: { cx: -40, cy: 580, r: 600, stops: [['0', '#ffe6a6', '.95'], ['.2', '#f7c472', '.6'], ['.55', '#d48d4c', '.2'], ['1', '#d48d4c', '0']] },
+    cloud: [0.13, 0.14, 0.14],
+    cloudOpacity: '.8',
+    cloudEdge: { colour: [0.97, 0.7, 0.38], dx: -6, dy: 8, inside: false, opacity: '.85' },
+    far: '#806a4a',
+    river: [['0', '#ffdc96'], ['.35', '#d9a55e'], ['1', '#7d6545']],
+    groundLight: [0.88, 0.7, 0.46],
+    footHaze: [['0', '#d7a967', '.35'], ['1', '#d7a967', '0']],
+    earth: [['0', '#8d7150'], ['.12', '#7a6244'], ['.45', '#5f4c35'], ['.8', '#43352a'], ['1', '#2a221a']],
+    haze: [['0', '#dba560', '0'], ['.5', '#dba560', '.2'], ['1', '#dba560', '0']],
+    pool: [['0', '#f2c27a', '.42'], ['.6', '#f2c27a', '.14'], ['1', '#f2c27a', '0']],
+    vignette: [['.45', '#0d0f10', '0'], ['.8', '#0d0f10', '.42'], ['1', '#0d0f10', '.78']],
+    daylight: false,
+  },
+  day: {
+    sky: [['0', '#2c66ad'], ['.3', '#4f88c6'], ['.6', '#86b4de'], ['.82', '#bcd6ea'], ['.95', '#dde8ee'], ['1', '#e8eeee']],
+    sun: { cx: 40, cy: 30, r: 560, stops: [['0', '#fffdf0', '.8'], ['.22', '#fff5d6', '.4'], ['.6', '#fff5d6', '.08'], ['1', '#fff5d6', '0']] },
+    cloud: [0.97, 0.98, 1],
+    cloudOpacity: '.95',
+    cloudEdge: { colour: [0.6, 0.66, 0.77], dx: 3, dy: -12, inside: true, opacity: '.7' },
+    far: '#a59c7d',
+    river: [['0', '#f6fafc'], ['.35', '#bcd4e0'], ['1', '#8f9487']],
+    groundLight: [0.96, 0.9, 0.72],
+    footHaze: [['0', '#f4ead0', '.28'], ['1', '#f4ead0', '0']],
+    earth: [['0', '#c4ab84'], ['.12', '#b0966f'], ['.45', '#987d57'], ['.8', '#7c6545'], ['1', '#5f4d34']],
+    // Gone by the bottom of the band of haze (y = 660), which ends there.
+    haze: [['0', '#e8f0f4', '0'], ['.42', '#e8f0f4', '.4'], ['.85', '#e8f0f4', '0']],
+    pool: [['0', '#fff4d8', '.26'], ['.6', '#fff4d8', '.08'], ['1', '#fff4d8', '0']],
+    vignette: [['.5', '#1a1c1a', '0'], ['.82', '#1a1c1a', '.14'], ['1', '#1a1c1a', '.36']],
+    daylight: true,
+  },
+};
 
 // A clip path of its own for a shape, to keep its texture inside it.
 function clip(d) {
@@ -319,8 +366,11 @@ const noiseAlpha = (color, gain, cut) => `0 0 0 0 ${color[0]}  0 0 0 0 ${color[1
 
 // The Sich in a frame of `width` × 960, the cossack in its middle. The scene keeps the coordinates of
 // the frame of 720: a wider one moves it to the middle and draws on both sides of it.
-export default function sich(width = BASE) {
+export default function sich(width = BASE, { light = 'dusk' } = {}) {
   clips = 0;
+  const L = LIGHTS[light];
+  // By day the wood, the thatch and the earth of the Sich take the light the sunset keeps from them.
+  const [lit, unlit] = L.daylight ? ['<g filter="url(#daylight)">', '</g>'] : ['', ''];
   const dx = (width - BASE) / 2;
   const wide = dx > 0;
   // What spans the whole frame, in the coordinates of the scene, with a margin for the blur.
@@ -331,19 +381,10 @@ export default function sich(width = BASE) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H}" width="${width}" height="${H}">
 <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="610" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#131a1c"/>
-    <stop offset=".28" stop-color="#1f2826"/>
-    <stop offset=".52" stop-color="#3a3f33"/>
-    <stop offset=".72" stop-color="#6c5b3c"/>
-    <stop offset=".86" stop-color="#a98249"/>
-    <stop offset=".95" stop-color="#d4a15a"/>
-    <stop offset="1" stop-color="#e0ad66"/>
+${stops(L.sky)}
   </linearGradient>
-  <radialGradient id="sun" cx="-40" cy="580" r="600" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#ffe6a6" stop-opacity=".95"/>
-    <stop offset=".2" stop-color="#f7c472" stop-opacity=".6"/>
-    <stop offset=".55" stop-color="#d48d4c" stop-opacity=".2"/>
-    <stop offset="1" stop-color="#d48d4c" stop-opacity="0"/>
+  <radialGradient id="sun" cx="${L.sun.cx}" cy="${L.sun.cy}" r="${L.sun.r}" gradientUnits="userSpaceOnUse">
+${stops(L.sun.stops)}
   </radialGradient>
   <radialGradient id="halo" cx="360" cy="330" r="330" gradientUnits="userSpaceOnUse">
     <stop offset="0" stop-color="#c9b28a" stop-opacity=".22"/>
@@ -365,15 +406,15 @@ export default function sich(width = BASE) {
   <mask id="lit" maskUnits="userSpaceOnUse" x="${x0}" y="0" width="${span}" height="560"><rect x="${x0}" width="${span}" height="560" fill="url(#sunSide)"/></mask>
   <filter id="cloudBody" ${region}>
     <feTurbulence type="fractalNoise" baseFrequency="0.0019 0.0062" numOctaves="5" seed="11"/>
-    <feColorMatrix type="matrix" values="${noiseAlpha([0.13, 0.14, 0.14], 3.4, -1.55)}"/>
+    <feColorMatrix type="matrix" values="${noiseAlpha(L.cloud, 3.4, -1.55)}"/>
     <feGaussianBlur stdDeviation="1.4"/>
   </filter>
   <!-- The undersides of the clouds that face the sun -->
   <filter id="cloudLight" ${region}>
     <feTurbulence type="fractalNoise" baseFrequency="0.0019 0.0062" numOctaves="5" seed="11"/>
-    <feColorMatrix type="matrix" values="${noiseAlpha([0.97, 0.7, 0.38], 3.4, -1.55)}" result="c"/>
-    <feOffset in="c" dx="-6" dy="8" result="o"/>
-    <feComposite in="o" in2="c" operator="out"/>
+    <feColorMatrix type="matrix" values="${noiseAlpha(L.cloudEdge.colour, 3.4, -1.55)}" result="c"/>
+    <feOffset in="c" dx="${L.cloudEdge.dx}" dy="${L.cloudEdge.dy}" result="o"/>
+    ${L.cloudEdge.inside ? '<feComposite in="c" in2="o" operator="out"/>' : '<feComposite in="o" in2="c" operator="out"/>'}
     <feGaussianBlur stdDeviation="2.4"/>
   </filter>
   <filter id="smoke" ${region}>
@@ -415,7 +456,7 @@ export default function sich(width = BASE) {
   </filter>
   <filter id="groundLight" ${region}>
     <feTurbulence type="fractalNoise" baseFrequency="0.009 0.03" numOctaves="3" seed="5"/>
-    <feColorMatrix type="matrix" values="${noiseAlpha([0.88, 0.7, 0.46], 1.9, -0.98)}"/>
+    <feColorMatrix type="matrix" values="${noiseAlpha(L.groundLight, 1.9, -0.98)}"/>
     <feComposite in2="SourceGraphic" operator="in"/>
   </filter>
   <linearGradient id="farFade" x1="0" y1="560" x2="0" y2="760" gradientUnits="userSpaceOnUse">
@@ -431,20 +472,13 @@ export default function sich(width = BASE) {
   </linearGradient>
   <mask id="nearBand" maskUnits="userSpaceOnUse" x="${x0}" y="560" width="${span}" height="${H - 560}"><rect x="${x0}" y="560" width="${span}" height="${H - 560}" fill="url(#nearFade)"/></mask>
   <linearGradient id="footHaze" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#d7a967" stop-opacity=".35"/>
-    <stop offset="1" stop-color="#d7a967" stop-opacity="0"/>
+${stops(L.footHaze)}
   </linearGradient>
   <linearGradient id="earth" x1="0" y1="558" x2="0" y2="${H}" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#8d7150"/>
-    <stop offset=".12" stop-color="#7a6244"/>
-    <stop offset=".45" stop-color="#5f4c35"/>
-    <stop offset=".8" stop-color="#43352a"/>
-    <stop offset="1" stop-color="#2a221a"/>
+${stops(L.earth)}
   </linearGradient>
   <linearGradient id="river" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#ffdc96"/>
-    <stop offset=".35" stop-color="#d9a55e"/>
-    <stop offset="1" stop-color="#7d6545"/>
+${stops(L.river)}
   </linearGradient>
   <linearGradient id="gateway" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#e8b46a"/>
@@ -509,21 +543,26 @@ export default function sich(width = BASE) {
     <stop offset="1" stop-color="#2c2015"/>
   </linearGradient>
   <linearGradient id="haze" x1="0" y1="430" x2="0" y2="700" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#dba560" stop-opacity="0"/>
-    <stop offset=".5" stop-color="#dba560" stop-opacity=".2"/>
-    <stop offset="1" stop-color="#dba560" stop-opacity="0"/>
+${stops(L.haze)}
   </linearGradient>
   <radialGradient id="pool" cx="340" cy="880" r="380" gradientTransform="translate(0 880) scale(1 .3) translate(0 -880)" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#f2c27a" stop-opacity=".42"/>
-    <stop offset=".6" stop-color="#f2c27a" stop-opacity=".14"/>
-    <stop offset="1" stop-color="#f2c27a" stop-opacity="0"/>
+${stops(L.pool)}
   </radialGradient>
   <!-- The frame darker at its edges, as much in its corners whatever its width -->
   <radialGradient id="vignette" cx="${width / 2}" cy="470" r="${f(660 * Math.sqrt(width / BASE))}" gradientUnits="userSpaceOnUse">
-    <stop offset=".45" stop-color="#0d0f10" stop-opacity="0"/>
-    <stop offset=".8" stop-color="#0d0f10" stop-opacity=".42"/>
-    <stop offset="1" stop-color="#0d0f10" stop-opacity=".78"/>
-  </radialGradient>
+${stops(L.vignette)}
+  </radialGradient>${
+    L.daylight
+      ? `
+  <filter id="daylight" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feComponentTransfer>
+      <feFuncR type="gamma" amplitude="1.07" exponent="0.8" offset="0.015"/>
+      <feFuncG type="gamma" amplitude="1.05" exponent="0.82" offset="0.02"/>
+      <feFuncB type="gamma" amplitude="1.02" exponent="0.86" offset="0.03"/>
+    </feComponentTransfer>
+  </filter>`
+      : ''
+  }
 </defs>
 
 <g transform="translate(${dx} 0)">
@@ -531,21 +570,21 @@ export default function sich(width = BASE) {
 <rect x="${x0}" width="${span}" height="600" fill="url(#sky)"/>
 <rect x="${x0}" width="${span}" height="600" fill="url(#sun)"/>
 <g mask="url(#clouds)">
-  <rect x="${x0}" width="${span}" height="560" filter="url(#cloudBody)" opacity=".8"/>
-  <g mask="url(#lit)"><rect x="${x0}" width="${span}" height="560" filter="url(#cloudLight)" opacity=".85"/></g>
+  <rect x="${x0}" width="${span}" height="560" filter="url(#cloudBody)" opacity="${L.cloudOpacity}"/>
+  <g mask="url(#lit)"><rect x="${x0}" width="${span}" height="560" filter="url(#cloudLight)" opacity="${L.cloudEdge.opacity}"/></g>
 </g>
 <rect x="${x0}" width="${span}" height="${H}" fill="url(#halo)"/>
 <g filter="url(#smoke)">${smoke(random(3))}</g>
 
 <!-- The steppe beyond the Sich, a glint of the Dnipro, the maidan up to the horizon -->
 <g filter="url(#far)">
-  <path d="M${x0} 552 C70 546 150 549 230 547 S410 544 520 549 S660 546 ${x0 + span} 550 V600 H${x0}Z" fill="#806a4a"/>
+  <path d="M${x0} 552 C70 546 150 549 230 547 S410 544 520 549 S660 546 ${x0 + span} 550 V600 H${x0}Z" fill="${L.far}"/>
   <rect x="${x0}" y="553" width="${span}" height="6" fill="url(#river)" opacity=".8"/>
 </g>
 <rect x="${x0}" y="558" width="${span}" height="${H - 558}" fill="url(#earth)"/>
 
 <!-- The Sich: the rampart with its palisade, the towers, the church and the kurins -->
-<g filter="url(#dof)">
+${lit}<g filter="url(#dof)">
   <path d="M${x0} 574 Q360 566 ${x0 + span} 574 L${x0 + span} 556 Q360 548 ${x0} 556Z" fill="#4e4230"/>
   ${palisade(random(11), -14, BASE + 14, 560, 500)}
   ${wide ? palisade(random(12), x0 - 14, -14, 560, 500) + palisade(random(13), BASE + 14, x0 + span + 14, 560, 500) : ''}
@@ -561,7 +600,7 @@ export default function sich(width = BASE) {
   <rect x="114" y="449" width="17" height="5" fill="#2a1f15"/>
   ${kurin(random(32), 520, 760, 534, 590, 478, [572, 650, 716], 616)}
   ${wide ? kurin(random(33), 896, 1120, 536, 590, 480, [916, 1046], 984) : ''}
-</g>
+</g>${unlit}
 <rect x="${x0}" y="420" width="${span}" height="240" fill="url(#haze)"/>
 
 <g mask="url(#farBand)"><rect x="${x0}" y="560" width="${span}" height="${H - 560}" filter="url(#groundFar)" opacity=".5"/></g>
@@ -572,7 +611,7 @@ export default function sich(width = BASE) {
 <rect x="${x0}" y="586" width="${span}" height="40" fill="url(#footHaze)"/>
 
 <!-- A cannon on its carriage on the left, barrels on the right -->
-<g filter="url(#mid)">
+${lit}<g filter="url(#mid)">
   <ellipse cx="78" cy="612" rx="62" ry="6" fill="#120d09" opacity=".5"/>
   <path d="M16 612 L44 592 L60 596 L30 614Z" fill="#3f2f20"/>
   <path d="M40 594 L96 578 L100 588 L46 602Z" fill="#4c3926"/>
@@ -592,9 +631,9 @@ export default function sich(width = BASE) {
   <path d="M603 552 Q601 564 604 576 H626 Q629 564 627 552Z" fill="url(#barrel)"/>
   <path d="M602 556 H628 M602 571 H628" stroke="#1d150d" stroke-width="1.8"/>
   ${wide ? wagon + cauldron : ''}
-</g>
+</g>${unlit}
 
-<g filter="url(#near)" stroke-linecap="round" fill="none">${grass(random(41), dx)}</g>
+${lit}<g filter="url(#near)" stroke-linecap="round" fill="none">${grass(random(41), dx)}</g>${unlit}
 
 <!-- The light where the cossack stands -->
 <rect x="${x0}" width="${span}" height="${H}" fill="url(#pool)"/>

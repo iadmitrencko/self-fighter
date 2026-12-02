@@ -4,9 +4,15 @@
 // of focus. The cossack gets his shadow on the ground and the warm light of the sunset on his left
 // edge, and a little grain over the whole picture makes one picture of the two. Every portrait is
 // written as WebP in two widths for srcset into frontend/src/app/kozak/art/cossack, which the game and
-// the landing show; og.png takes the hetman from there, so `make og` runs after. It is no test: like
-// og.mjs, it lives next to the end-to-end tests for the browser of Playwright.
-import { readFileSync, writeFileSync } from 'node:fs';
+// the landing show; og.png takes the hetman from there, so `make og` runs after.
+//
+// It draws the parts of the scene of a fight of the player too (§24.6), which the game lays over
+// one another: the Sich on a clear day in the frames of the scene, and every cossack and every foe
+// of the era (foes/*.png, cut out of the sheet of foes the same way) as a figure of its own on a
+// clear ground, all of one height, with its shadow, into frontend/src/app/kozak/art/versus.
+// `node portraits.mjs versus` draws only those. It is no test: like og.mjs, it lives next to the
+// end-to-end tests for the browser of Playwright.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import sich from './sich.mjs';
 
@@ -161,64 +167,102 @@ async function compose({ backdrop, figures, frame }) {
   return pictures;
 }
 
-// The frames of «Бій з тінню» (§24.6), drawn at the height of a portrait and cut down from the top,
-// so less sky stays over the two: the wide one of 3 : 2 shows over the briefing on a phone and a
-// tablet, the tall one of 4 : 5 beside it on a wide screen. `hero` and `foe` are where the middles of
-// the cossack and of his shadow stand, as parts of the width: kozak.css puts their names under them
-// there. `feet` is the soles of the cossack before the cut, and `cut` the sky cut away.
-const DUELS = [
-  { name: '-duel', width: 720, height: 960, cut: 60, feet: 850, scale: 0.86, hero: 0.28, foe: 0.73 },
-  { name: '-duel-wide', width: 1280, height: 960, cut: 107, feet: 850, scale: 0.92, hero: 0.31, foe: 0.69 },
+// The scene of a fight of the player (§24.6): the frames of the Sich behind the two, drawn at the
+// height of a portrait and cut down from the top so less sky stays over them. The wide one of 3 : 2
+// shows over the briefing on a phone and a tablet, the tall one of 4 : 5 beside it on a wide screen.
+const ARENAS = [
+  { name: 'sich-tall', width: 720, height: 960, cut: 60 },
+  { name: 'sich-wide', width: 1280, height: 960, cut: 107 },
 ];
+const VERSUS = 'frontend/src/app/kozak/art/versus';
 
-// Where the eyes of every look are in its cut-out (cossacks/*.png): the shadow has them, dim red.
-const EYES = {
-  recruit: [
-    [136, 52],
-    [162.5, 52],
-  ],
-  cossack: [
-    [139, 51],
-    [166, 51],
-  ],
-  officer: [
-    [127.5, 52.5],
-    [154, 52.5],
-  ],
-  general: [
-    [131, 52.5],
-    [159.5, 52.5],
-  ],
-  hetman: [
-    [160.5, 115],
-    [189, 114.5],
-  ],
-};
+// Where the eyes of every figure are in its cut-out, y from its top: every figure of the scene stands
+// as tall from its eyes to its soles, whatever its hat, plume or wings.
+const LOOK_EYES = { recruit: 52, cossack: 51, officer: 52.5, general: 52.5, hetman: 115 };
+const FOES = ['robber', 'janissary', 'mamluk', 'tatar', 'muscovite', 'hussar'];
+const FOE_EYES = { robber: 63, janissary: 77, mamluk: 62, tatar: 63, muscovite: 59, hussar: 67 };
+
+// The frame of a figure: its soles at y = 960, the middle of its feet at x = 330, 744 from its eyes to
+// its soles. kozak.css stands the frame on the ground of the scene by these numbers; the room on the
+// right takes the shadow, which the sun high on the left lays there.
+const FIGURE = { width: 760, height: 1000, feet: 960, middle: 330, tall: 744 };
 
 /**
- * Runs in the browser: the cossack of every look face to face with his shadow, the fight of the
- * game (§24.6), where the player fights the plan, that is himself. The cossack stands as in his
- * portrait, in the warm light of the sunset on the left. The shadow is the same picture, turned to him
- * and gone dark: its own folds barely show, its edges are soft, a crimson haze stands behind it, its
- * eyes glow dim red, and its legs sink into smoke. It stands a little nearer and is a little bigger.
- * The Sich behind them is darker, greyer and out of focus, warm on the side of the cossack and cold
- * and crimson on the side of his shadow, and the corners fade into the dark.
+ * Runs in the browser: the Sich of a clear day in a frame of the scene, a little out of focus, darker
+ * at the very bottom, where the names stand.
  */
-async function composeDuel({ backdrop, figures, eyes, frame }) {
-  const { name, width: W, height: H, cut: CUT, feet: FEET, scale: SCALE, hero: HERO, foe: FOE } = frame;
-  // The shadow stands this much nearer, its soles lower, and is this much bigger.
-  const NEAR = 18;
-  const BIGGER = 1.05;
-  // The least sky over the taller of the two after the cut.
-  const MARGIN = 26;
+async function composeArena({ backdrop, frame }) {
+  const { name, width: W, height: H, cut: CUT } = frame;
   const OUT = H - CUT;
-  const load = (src) =>
-    new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error(`${src.slice(0, 40)}… does not load.`));
-      image.src = src;
-    });
+  const image = await new Promise((resolve, reject) => {
+    const element = new Image();
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error('The Sich does not load.'));
+    element.src = `data:image/png;base64,${backdrop}`;
+  });
+  const canvas = (width, height) => {
+    const element = document.createElement('canvas');
+    element.width = width;
+    element.height = height;
+    const context = element.getContext('2d', { willReadFrequently: true });
+    context.imageSmoothingQuality = 'high';
+
+    return [element, context];
+  };
+  // Drawn a little past the frame, so the blur leaves no dark seam at the edges.
+  const [, back] = canvas(W, H);
+  back.filter = 'blur(1.2px)';
+  back.drawImage(image, -4, -4, W + 8, H + 8);
+  const B = back.getImageData(0, CUT, W, OUT).data;
+  let seed = 13;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+
+    return seed / 2 ** 32;
+  };
+  const [result, out] = canvas(W, OUT);
+  const picture = out.createImageData(W, OUT);
+  const O = picture.data;
+
+  for (let y = 0; y < OUT; y += 1) {
+    const v = y / (OUT - 1);
+    const t = Math.min(1, Math.max(0, (v - 0.8) / 0.2));
+    const under = 1 - 0.34 * t * t * (3 - 2 * t);
+
+    for (let x = 0; x < W; x += 1) {
+      const p = (y * W + x) * 4;
+      const grain = (random() + random() + random() - 1.5) * 4.5;
+
+      for (let k = 0; k < 3; k += 1) {
+        O[p + k] = Math.round(B[p + k] * under + grain);
+      }
+      O[p + 3] = 255;
+    }
+  }
+  out.putImageData(picture, 0, 0);
+  const pictures = { [`${name}-${W}`]: result.toDataURL('image/webp', 0.84) };
+  const [half, small] = canvas(W / 2, Math.round(OUT / 2));
+  small.drawImage(result, 0, 0, W / 2, Math.round(OUT / 2));
+  pictures[`${name}-${W / 2}`] = half.toDataURL('image/webp', 0.82);
+
+  return pictures;
+}
+
+/**
+ * Runs in the browser: a figure of the scene on a clear ground, in the frame of a figure. It stands
+ * as tall as every other, warmed a little by the day, the sun high on the left lighting its left edge
+ * and laying its shadow on the ground behind it to the right; a dark pool lies right under its boots.
+ * A foe, cut out of a smaller picture, is drawn larger and sharpened back; a cossack, whose photo has
+ * the light of an evening, is brought up by `exposure` to the day of the foes.
+ */
+async function composeFigure({ data, eyes, sharpen, exposure, frame }) {
+  const { width: W, height: H, feet: FEET, middle: MIDDLE, tall: TALL } = frame;
+  const image = await new Promise((resolve, reject) => {
+    const element = new Image();
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error('A figure does not load.'));
+    element.src = `data:image/png;base64,${data}`;
+  });
   const canvas = (width = W, height = H) => {
     const element = document.createElement('canvas');
     element.width = width;
@@ -236,269 +280,161 @@ async function composeDuel({ backdrop, figures, eyes, frame }) {
 
     return pixels(context);
   };
-  const smooth = (from, to, value) => {
-    const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
 
-    return t * t * (3 - 2 * t);
-  };
-  // A soft round light: 1 in its middle, 0 from its radius on.
-  const glowAt = (x, y, cx, cy, radius) => Math.max(0, 1 - Math.hypot(x - cx, y - cy) / radius) ** 2;
+  // The soles of the figure and the middle of its feet in its cut-out.
+  const [, source] = canvas(image.width, image.height);
+  source.drawImage(image, 0, 0);
+  const own = source.getImageData(0, 0, image.width, image.height).data;
+  let bottom = 0;
 
-  // The Sich out of focus, darker and greyer: it only tells where the two stand. Drawn a little past
-  // the frame, so the blur leaves no dark seam at the edges.
-  const [, back] = canvas();
-  back.filter = 'blur(3px) saturate(45%) brightness(60%)';
-  back.drawImage(await load(`data:image/png;base64,${backdrop}`), -8, -8, W + 16, H + 16);
-  const B = pixels(back);
-
-  let seed = 11;
-  const random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-
-    return seed / 2 ** 32;
-  };
-  const grain = Float32Array.from({ length: W * H }, () => (random() + random() + random() - 1.5) * 5.6);
-
-  // The rows and the middle of a figure in its cut-out.
-  const measure = (image) => {
-    const [, source] = canvas(image.width, image.height);
-    source.drawImage(image, 0, 0);
-    const own = source.getImageData(0, 0, image.width, image.height).data;
-    let top = -1;
-    let bottom = 0;
-    let sum = 0;
-    let count = 0;
-
-    for (let y = 0; y < image.height; y += 1) {
-      for (let x = 0; x < image.width; x += 1) {
-        if (own[(y * image.width + x) * 4 + 3] > 127) {
-          top = top < 0 ? y : top;
-          bottom = y;
-          sum += x;
-          count += 1;
-        }
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      if (own[(y * image.width + x) * 4 + 3] > 127) {
+        bottom = y;
       }
     }
-
-    return { top, bottom, middle: sum / count };
-  };
-  // A figure drawn by a matrix from its cut-out to the frame.
-  const place = (image, matrix) => {
-    const [placed, context] = canvas();
-    context.setTransform(matrix);
-    context.drawImage(image, 0, 0);
-
-    return placed;
-  };
-  const silhouetteOf = (figure) => {
-    const [silhouette, black] = canvas();
-    black.drawImage(figure, 0, 0);
-    black.globalCompositeOperation = 'source-in';
-    black.fillRect(0, 0, W, H);
-
-    return silhouette;
-  };
-  // The dark pool right under the boots, wider than tall: blurred while stretched three times.
-  const poolOf = (silhouette, feet) => {
-    const [soles, sole] = canvas();
-    sole.drawImage(silhouette, 0, feet - 26, W, H - feet + 26, 0, feet - 26, W, H - feet + 26);
-    const [tall, stretched] = canvas(W, H * 3);
-    stretched.filter = 'blur(9px)';
-    stretched.drawImage(soles, 0, 0, W, H * 3);
-    const [, pool] = canvas();
-    pool.drawImage(tall, 0, 4, W, H);
-
-    return pixels(pool);
-  };
-  // The shadow the cossack lays on the ground away from the low sun on the left.
-  const castOf = (silhouette, feet) => {
-    const [laid, ground] = canvas();
-    const [kx, ky] = [0.42, 0.11];
-    ground.setTransform(1, 0, -kx, ky, kx * feet, feet * (1 - ky));
-    ground.drawImage(silhouette, 0, 0);
-    ground.setTransform(1, 0, 0, 1, 0, 0);
-    ground.clearRect(0, feet + 3, W, H);
-
-    return { near: blurred(laid, 2.5), far: blurred(laid, 9) };
-  };
-  // The left edge of a figure, where the light falls.
-  const edgeOf = (silhouette, radius) => {
-    const [edge, rim] = canvas();
-    rim.drawImage(silhouette, 0, 0);
-    rim.globalCompositeOperation = 'destination-out';
-    rim.drawImage(silhouette, 4, 0);
-
-    return blurred(edge, radius);
-  };
-
-  const pictures = {};
-  const shadowTint = [0.92, 0.95, 1];
-  const warmth = [1.03, 1, 0.95];
-  const sunset = [0.55, 0.43, 0.26];
-  // The light on the side of the cossack and the haze behind his shadow.
-  const gold = [1, 0.72, 0.34];
-  const crimson = [0.68, 0.12, 0.11];
-  // The dark of the shadow: what is left of its own picture, cold and crimson.
-  const darkness = [0.27, 0.15, 0.17];
-  // The red light behind the shadow catches its edges.
-  const backlight = [0.78, 0.16, 0.12];
-  const smoke = [0.2, 0.15, 0.17];
-
-  for (const [look, data] of Object.entries(figures)) {
-    const image = await load(`data:image/png;base64,${data}`);
-    const { top, bottom, middle } = measure(image);
-    // The nearer, bigger shadow keeps a margin of sky after the cut, the tall hat of a hetman too.
-    const scale = Math.min(SCALE, (FEET + NEAR - CUT - MARGIN) / ((bottom - top) * BIGGER));
-    const heroAt = new DOMMatrix()
-      .translate(HERO * W, FEET)
-      .scale(scale, scale)
-      .translate(-middle, -bottom);
-    const foeAt = new DOMMatrix()
-      .translate(FOE * W, FEET + NEAR)
-      .scale(-scale * BIGGER, scale * BIGGER)
-      .translate(-middle, -bottom);
-    const hero = place(image, heroAt);
-    const foe = place(image, foeAt);
-    const F = pixels(hero.getContext('2d'));
-    const heroSilhouette = silhouetteOf(hero);
-    const foeSilhouette = silhouetteOf(foe);
-    const cast = castOf(heroSilhouette, FEET);
-    const heroPool = poolOf(heroSilhouette, FEET);
-    const foePool = poolOf(foeSilhouette, FEET + NEAR);
-    const R = edgeOf(heroSilhouette, 1.2);
-    // No edge of the shadow is sharp, and a crimson aura stands around it, wide and faint.
-    const D = blurred(foe, 1.3);
-    const A = blurred(foeSilhouette, 14);
-    // Just inside the edge of the shadow, where the light from behind it falls.
-    const I = blurred(foeSilhouette, 4);
-    const foeTop = foeAt.transformPoint(new DOMPoint(middle, top)).y;
-    const foeFeet = FEET + NEAR;
-
-    // Smoke at the feet of the shadow: soft clouds along the ground, thicker low down.
-    const [, fog] = canvas();
-    fog.filter = `blur(${Math.round(W / 110)}px)`;
-    const reach = (bottom - top) * scale * BIGGER;
-    seed = 23;
-
-    for (let puff = 0; puff < 34; puff += 1) {
-      const x = FOE * W + (random() - 0.5) * reach * 0.62;
-      const y = foeFeet - random() ** 1.6 * reach * 0.26 + 6;
-      fog.fillStyle = `rgb(0 0 0 / ${(0.16 + random() * 0.22).toFixed(3)})`;
-      fog.beginPath();
-      fog.ellipse(x, y, reach * (0.05 + random() * 0.09), reach * (0.014 + random() * 0.03), 0, 0, 2 * Math.PI);
-      fog.fill();
-    }
-    const M = pixels(fog);
-
-    // The eyes of the shadow, dim red: a small core and a wider glow.
-    const [, eye] = canvas();
-
-    for (const [ex, ey] of eyes[look]) {
-      const { x, y } = foeAt.transformPoint(new DOMPoint(ex, ey));
-      const radius = 13 * scale;
-      const light = eye.createRadialGradient(x, y, 0, x, y, radius);
-      light.addColorStop(0, 'rgb(255 96 70 / 100%)');
-      light.addColorStop(0.16, 'rgb(236 52 36 / 85%)');
-      light.addColorStop(0.45, 'rgb(170 24 18 / 35%)');
-      light.addColorStop(1, 'rgb(150 20 16 / 0%)');
-      eye.fillStyle = light;
-      eye.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-    }
-    const Y = pixels(eye);
-
-    const [result, out] = canvas(W, OUT);
-    const picture = out.createImageData(W, OUT);
-    const O = picture.data;
-    const heroGlow = [HERO * W, FEET - reach * 0.55];
-    const foeGlow = [FOE * W, foeFeet - reach * 0.5];
-
-    for (let y = CUT; y < H; y += 1) {
-      const away = Math.min(1, Math.max(0, (FEET - y) / 110));
-      const height = 1 - (0.65 * y) / (H - 1);
-      // Up the shadow from its soles: its legs sink into the smoke.
-      const up = (y - foeTop) / (foeFeet - foeTop);
-      const fade = 1 - 0.65 * smooth(0.68, 1, up);
-      // Its head stays in the dark, so its eyes are what shows there.
-      const hooded = 0.55 + 0.45 * smooth(0.06, 0.2, up);
-      const v = (y - CUT) / (OUT - 1);
-
-      for (let x = 0; x < W; x += 1) {
-        const i = y * W + x;
-        const p = i * 4;
-        const u = x / (W - 1);
-        const shade = Math.min(
-          0.85,
-          ((cast.near[p + 3] * (1 - away) + cast.far[p + 3] * away) / 255) * (0.7 - 0.5 * away) +
-            Math.min(0.75, (heroPool[p + 3] / 255) * 1.6) +
-            Math.min(0.8, (foePool[p + 3] / 255) * 1.8),
-        );
-        const a = F[p + 3] / 255;
-        const light = Math.min(1, (R[p + 3] / 255) * 1.3) * a * height;
-        const dark = (D[p + 3] / 255) * fade;
-        const aura = (A[p + 3] / 255) * (1 - dark) * 0.72 * fade;
-        const rim = Math.min(1, 2 * (1 - I[p + 3] / 255)) * fade;
-        const cold = smooth(0.36, 0.95, u);
-        const warm = glowAt(x, y, heroGlow[0], heroGlow[1], W * 0.55) * 0.4;
-        const haze = glowAt(x, y, foeGlow[0], foeGlow[1], W * 0.42) * 0.68;
-        const fogged = Math.min(0.85, (M[p + 3] / 255) * 1.6) * smooth(foeTop, foeFeet, y + reach * 0.12);
-        const grey = ((D[p] * 0.3 + D[p + 1] * 0.59 + D[p + 2] * 0.11) / 255) ** 1.1;
-        // The corners fade into the dark, and the ground under the names darkens; the cossack keeps
-        // more of his light.
-        const vignette = (1 - 0.55 * smooth(0.5, 1.05, Math.hypot((u - 0.5) * 1.15, (v - 0.46) * 1.05) * 1.6)) * (1 - 0.4 * smooth(0.82, 1, v));
-        const lit = 1 - (1 - vignette) * 0.4;
-
-        for (let k = 0; k < 3; k += 1) {
-          let behind = (B[p + k] / 255) * (1 - shade * shadowTint[k]);
-          behind *= 1 - cold * [0.36, 0.5, 0.42][k];
-          behind = 1 - (1 - behind) * (1 - warm * gold[k]) * (1 - haze * crimson[k]) * (1 - aura * crimson[k]);
-          // Its own picture shows dimly, a hint of its colours too, and the red light on its edges.
-          const body = 1 - (1 - (0.03 + (grey * darkness[k] + (D[p + k] / 255) * 0.06) * hooded)) * (1 - rim * 0.6 * backlight[k]);
-          let middle = body * dark + behind * (1 - dark);
-          middle = middle * (1 - fogged) + smoke[k] * (0.6 + 0.4 * behind) * fogged;
-          middle = 1 - (1 - middle) * (1 - Y[p + k] / 255 * (Y[p + 3] / 255));
-          const front = 1 - (1 - (F[p + k] / 255) * warmth[k]) * (1 - light * sunset[k]);
-          O[((y - CUT) * W + x) * 4 + k] = Math.round((front * a * lit + middle * (1 - a) * vignette) * 255 + grain[i]);
-        }
-        O[((y - CUT) * W + x) * 4 + 3] = 255;
-      }
-    }
-    out.putImageData(picture, 0, 0);
-    pictures[`${look}${name}-${W}`] = result.toDataURL('image/webp', 0.84);
-    const [half, small] = canvas(W / 2, Math.round(OUT / 2));
-    small.drawImage(result, 0, 0, W / 2, Math.round(OUT / 2));
-    pictures[`${look}${name}-${W / 2}`] = half.toDataURL('image/webp', 0.82);
   }
+  let left = image.width;
+  let right = 0;
+
+  for (let y = bottom - 14; y <= bottom; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      if (own[(y * image.width + x) * 4 + 3] > 127) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+    }
+  }
+  const scale = TALL / (bottom - eyes);
+  const [placed, figure] = canvas();
+  figure.setTransform(new DOMMatrix().translate(MIDDLE, FEET).scale(scale, scale).translate(-(left + right) / 2, -bottom));
+  figure.drawImage(image, 0, 0);
+  const F = pixels(figure);
+  // Drawn larger, a foe gets its edges back: the picture plus a part of its difference from itself
+  // blurred.
+  const S = sharpen > 0 ? blurred(placed, 1.1) : F;
+
+  const [silhouette, black] = canvas();
+  black.drawImage(placed, 0, 0);
+  black.globalCompositeOperation = 'source-in';
+  black.fillRect(0, 0, W, H);
+
+  // The shadow lies on the ground away from the sun: sharp at the feet, blurred and fainter away.
+  const [laid, ground] = canvas();
+  const [kx, ky] = [0.42, 0.1];
+  ground.setTransform(1, 0, -kx, ky, kx * FEET, FEET * (1 - ky));
+  ground.drawImage(silhouette, 0, 0);
+  ground.setTransform(1, 0, 0, 1, 0, 0);
+  ground.clearRect(0, FEET + 3, W, H);
+  const near = blurred(laid, 2.5);
+  const far = blurred(laid, 9);
+
+  // A dark pool right under the boots, wider than tall: blurred while stretched three times.
+  const [soles, sole] = canvas();
+  sole.drawImage(silhouette, 0, FEET - 26, W, H - FEET + 26, 0, FEET - 26, W, H - FEET + 26);
+  const [stretchedCanvas, stretched] = canvas(W, H * 3);
+  stretched.filter = 'blur(9px)';
+  stretched.drawImage(soles, 0, 0, W, H * 3);
+  const [, pool] = canvas();
+  pool.drawImage(stretchedCanvas, 0, 4, W, H);
+  const P = pixels(pool);
+
+  // The left edge of the figure, where the sun falls.
+  const [edge, rim] = canvas();
+  rim.drawImage(silhouette, 0, 0);
+  rim.globalCompositeOperation = 'destination-out';
+  rim.drawImage(silhouette, 4, 0);
+  const R = blurred(edge, 1.2);
+
+  const [result, out] = canvas();
+  const picture = out.createImageData(W, H);
+  const O = picture.data;
+  const warmth = [1.02, 1, 0.97];
+  const sun = [0.5, 0.46, 0.36];
+  const shadow = [26, 22, 18];
+
+  for (let y = 0; y < H; y += 1) {
+    const away = Math.min(1, Math.max(0, (FEET - y) / 110));
+    // The sun high on the left reaches the head more than the boots.
+    const height = 1 - (0.6 * y) / (H - 1);
+
+    for (let x = 0; x < W; x += 1) {
+      const p = (y * W + x) * 4;
+      const a = F[p + 3] / 255;
+      const cast = ((near[p + 3] * (1 - away) + far[p + 3] * away) / 255) * (0.62 - 0.44 * away);
+      const shade = Math.min(0.78, cast + Math.min(0.72, (P[p + 3] / 255) * 1.5));
+      const light = Math.min(1, (R[p + 3] / 255) * 1.3) * a * height;
+      const alpha = a + shade * (1 - a);
+
+      for (let k = 0; k < 3; k += 1) {
+        const own = (F[p + k] + sharpen * (F[p + k] - S[p + k])) * exposure;
+        const front = 1 - (1 - Math.min(1, Math.max(0, own / 255)) * warmth[k]) * (1 - light * sun[k]);
+        O[p + k] = alpha === 0 ? 0 : Math.round(((front * 255 * a + shadow[k] * shade * (1 - a)) / alpha));
+      }
+      O[p + 3] = Math.round(alpha * 255);
+    }
+  }
+  out.putImageData(picture, 0, 0);
+  const pictures = { [W]: result.toDataURL('image/webp', 0.86) };
+  const [half, small] = canvas(W / 2, H / 2);
+  small.drawImage(result, 0, 0, W / 2, H / 2);
+  pictures[W / 2] = half.toDataURL('image/webp', 0.84);
 
   return pictures;
 }
 
+// Writes the WebP pictures a page gave back, by their names.
+function write(folder, pictures) {
+  for (const [name, url] of Object.entries(pictures)) {
+    const [type, data] = url.split(',');
+
+    if (type !== 'data:image/webp;base64') {
+      throw new Error(`The browser did not encode ${name} as WebP.`);
+    }
+    writeFileSync(new URL(`${folder}/${name}.webp`, root), Buffer.from(data, 'base64'));
+  }
+}
+
+const only = process.argv[2];
 const browser = await chromium.launch();
 
 try {
   const page = await browser.newPage({ deviceScaleFactor: 2 });
   const figures = Object.fromEntries(LOOKS.map((look) => [look, readFileSync(new URL(`cossacks/${look}.png`, import.meta.url), 'base64')]));
 
-  for (const [frame, draw] of [...FRAMES.map((frame) => [frame, compose]), ...DUELS.map((frame) => [frame, composeDuel])]) {
-    // The Sich is drawn at twice the size of the frame.
-    await page.setViewportSize({ width: frame.width, height: frame.height });
-    await page.setContent(`<!doctype html><body style="margin:0">${sich(frame.width)}</body>`, { waitUntil: 'load' });
-    const backdrop = (await page.screenshot()).toString('base64');
-    const pictures = await page.evaluate(draw, { backdrop, figures, eyes: EYES, frame });
-
-    for (const [name, url] of Object.entries(pictures)) {
-      const [type, data] = url.split(',');
-
-      if (type !== 'data:image/webp;base64') {
-        throw new Error(`The browser did not encode ${name} as WebP.`);
-      }
-      writeFileSync(new URL(`${OUT}/${name}.webp`, root), Buffer.from(data, 'base64'));
+  if (only !== 'versus') {
+    for (const frame of FRAMES) {
+      // The Sich is drawn at twice the size of the frame.
+      await page.setViewportSize({ width: frame.width, height: frame.height });
+      await page.setContent(`<!doctype html><body style="margin:0">${sich(frame.width)}</body>`, { waitUntil: 'load' });
+      const backdrop = (await page.screenshot()).toString('base64');
+      write(OUT, await page.evaluate(compose, { backdrop, figures, frame }));
     }
+  }
+
+  mkdirSync(new URL(VERSUS, root), { recursive: true });
+
+  for (const frame of ARENAS) {
+    await page.setViewportSize({ width: frame.width, height: frame.height });
+    await page.setContent(`<!doctype html><body style="margin:0">${sich(frame.width, { light: 'day' })}</body>`, { waitUntil: 'load' });
+    const backdrop = (await page.screenshot()).toString('base64');
+    write(VERSUS, await page.evaluate(composeArena, { backdrop, frame }));
+  }
+
+  const fighters = [
+    ...LOOKS.map((look) => [look, figures[look], LOOK_EYES[look], 0, 1.06]),
+    ...FOES.map((foe) => [foe, readFileSync(new URL(`foes/${foe}.png`, import.meta.url), 'base64'), FOE_EYES[foe], 0.6, 1]),
+  ];
+
+  for (const [name, data, eyes, sharpen, exposure] of fighters) {
+    const pictures = await page.evaluate(composeFigure, { data, eyes, sharpen, exposure, frame: FIGURE });
+    write(VERSUS, Object.fromEntries(Object.entries(pictures).map(([width, url]) => [`${name}-${width}`, url])));
   }
 } finally {
   await browser.close();
 }
 
 console.log(
-  `Drawn: ${OUT}/{${LOOKS.join(',')}}-{360,720}.webp, {${LOOKS.join(',')}}-wide-{640,1280}.webp, ` +
-    `{${LOOKS.join(',')}}-duel-{360,720}.webp and {${LOOKS.join(',')}}-duel-wide-{640,1280}.webp`,
+  `${only === 'versus' ? '' : `Drawn: ${OUT}/{${LOOKS.join(',')}}-{360,720}.webp and {${LOOKS.join(',')}}-wide-{640,1280}.webp\n`}` +
+    `Drawn: ${VERSUS}/sich-tall-{360,720}.webp, sich-wide-{640,1280}.webp and {${[...LOOKS, ...FOES].join(',')}}-{380,760}.webp`,
 );

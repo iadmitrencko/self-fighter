@@ -14,8 +14,9 @@ test('the landing explains the game and leads into it', async ({ page }) => {
   // §23.1: the game needs an account; Google brings the browser back to the briefing of a fight.
   await expect(page).toHaveURL('/game/fight');
   await signIn(page);
-  // §24.1, §24.6: everything is made for the game, so a workout starts with «Бій з тінню» in it.
-  await expect(page.getByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeVisible();
+  // §24.1, §24.6: everything is made for the game, so a workout starts with the briefing of a fight
+  // against a foe of the era, whoever chance brings.
+  await expect(page.getByRole('heading', { level: 1, name: /^Бій із / })).toBeVisible();
   // §6: the briefing offers a fight of the ready-made exercises at once.
   await expect(page.getByRole('region', { name: 'План бою' }).getByRole('listitem')).toHaveText([
     'Раунд 1Відтискання 10Присідання 10',

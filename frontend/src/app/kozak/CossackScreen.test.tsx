@@ -274,7 +274,7 @@ describe('the cossack', () => {
     expect(screen.queryByRole('link', { name: /Історія боїв/ })).toBeNull();
 
     await user.click(fight);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із розбійником' })).toBeTruthy();
   });
 
   // §24.4: with no energy the briefing of a fight closes the start itself and says when a unit comes back.
@@ -423,7 +423,7 @@ describe('the sections of the game', () => {
     expect(sections.getByRole('link', { name: 'Похід' }).getAttribute('aria-current')).toBe('page');
 
     await user.click(sections.getByRole('link', { name: 'Бій' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Бій з тінню' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Бій із розбійником' })).toBeTruthy();
 
     await user.click(sections.getByRole('link', { name: 'Звання' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Звання' })).toBeTruthy();

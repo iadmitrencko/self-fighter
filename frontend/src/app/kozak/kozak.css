@@ -3047,20 +3047,28 @@
   color: var(--k-ember);
 }
 
-/* §24.6: «Бій з тінню», the fight before it starts, in the layout of the task of a level (.k-prep). The
-   cossack and his shadow are one picture (make portraits). The box keeps its proportions, 3 : 2 over
-   the briefing and 4 : 5 beside it, so nothing of the two is cut and the names stand right under them:
-   portraits.mjs stands the cossack at 31 % and his shadow at 69 % of the wide picture, at 28 % and
-   73 % of the tall one. One face, Cormorant, writes «VS» and the names. */
+/* §24.6: the fight before it starts, in the layout of the task of a level (.k-prep). The Sich and the
+   two figures are pictures of their own (make portraits), laid over one another. The box keeps the
+   proportions of the Sich, 3 : 2 over the briefing and 4 : 5 beside it. A figure stands in a frame of
+   760 × 1000 with its soles at 96 % of its height and the middle of its feet at 43.4 % of its width,
+   every figure as tall from its eyes to its soles (portraits.mjs): a frame `--k-versus-tall` of the
+   height of the box, its bottom 4 % of that below the ground, stands the soles on the ground at 88 %
+   of the box, the cossack at `--k-versus-at` 31 % of its width and the foe at 69 %, the names right
+   under them. One face, Cormorant, writes «VS» and the names. */
 
-.k-prep__scene.k-shadow {
+.k-prep__scene.k-versus {
   height: auto;
   aspect-ratio: 3 / 2;
   background: var(--k-surface);
   container-type: inline-size;
 }
 
-.k-shadow__art {
+.k-versus__art {
+  position: absolute;
+  inset: 0;
+}
+
+.k-versus__sich {
   position: absolute;
   inset: 0;
   display: block;
@@ -3069,7 +3077,25 @@
   object-fit: cover;
 }
 
-.k-shadow__cast {
+.k-versus__fighter {
+  --k-versus-at: 31%;
+  --k-versus-tall: 99.5%;
+
+  position: absolute;
+  bottom: calc(12% - 0.04 * var(--k-versus-tall));
+  left: var(--k-versus-at);
+  display: block;
+  width: auto;
+  max-width: none;
+  height: var(--k-versus-tall);
+  translate: -43.4% 0;
+}
+
+.k-versus__fighter--foe {
+  --k-versus-at: 69%;
+}
+
+.k-versus__cast {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -3081,7 +3107,7 @@
 }
 
 /* Big and between the two, where the gap between them is widest. */
-.k-shadow__vs {
+.k-versus__vs {
   position: absolute;
   top: 37%;
   left: 50%;
@@ -3095,12 +3121,12 @@
 /* A name under each of the two. A long one takes a second line, and a long name of the cossack a
    smaller size too (FightBriefing.tsx), so the 40 letters of the longest fit; only a longer name from
    Google ends with «…». It never reaches the other name. */
-.k-shadow__name {
-  --k-shadow-at: 31%;
+.k-versus__name {
+  --k-versus-at: 31%;
 
   position: absolute;
   bottom: 3%;
-  left: var(--k-shadow-at);
+  left: var(--k-versus-at);
   display: -webkit-box;
   max-width: 46%;
   overflow: hidden;
@@ -3117,19 +3143,19 @@
   translate: -50% 0;
 }
 
-.k-shadow__name--long {
+.k-versus__name--long {
   font-size: clamp(0.875rem, 3.9cqi, 1.375rem);
 }
 
-.k-shadow__name--foe {
-  --k-shadow-at: 69%;
+.k-versus__name--foe {
+  --k-versus-at: 69%;
 
   color: var(--k-crimson);
 }
 
 /* A tablet keeps the picture as wide as a phone turned over, not the whole width of the window. */
 @media (min-width: 48rem) {
-  .k-prep__scene.k-shadow {
+  .k-prep__scene.k-versus {
     width: 100%;
     max-width: 48rem;
     margin-inline: auto;
@@ -3138,25 +3164,29 @@
 }
 
 @media (min-width: 64rem) {
-  .k-prep__scene.k-shadow {
+  .k-prep__scene.k-versus {
     align-self: start;
     max-width: none;
     min-height: 0;
     aspect-ratio: 4 / 5;
   }
 
-  /* The tall picture has the two closer: «VS» goes up between their heads, where the gap is widest. */
-  .k-shadow__vs {
-    top: 26%;
+  /* The tall box is narrow for the two: they stand smaller and further apart, and «VS» goes up
+     between their heads, where the gap is widest. */
+  .k-versus__fighter,
+  .k-versus__name {
+    --k-versus-at: 28%;
+    --k-versus-tall: 88%;
+  }
+
+  .k-versus__fighter--foe,
+  .k-versus__name--foe {
+    --k-versus-at: 73%;
+  }
+
+  .k-versus__vs {
+    top: 30%;
     left: 51%;
-  }
-
-  .k-shadow__name {
-    --k-shadow-at: 28%;
-  }
-
-  .k-shadow__name--foe {
-    --k-shadow-at: 73%;
   }
 }
 
@@ -3166,7 +3196,7 @@
 }
 
 
-/* The plan of the fight: what the shadow does, round by round. */
+/* The plan of the fight: what the foe does, round by round. */
 .k-plan {
   display: flex;
   flex-direction: column;
