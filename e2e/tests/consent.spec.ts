@@ -59,7 +59,8 @@ test('no event leaves the browser before a choice and after a refusal', async ({
   expect(events).toEqual([]);
 });
 
-// §19, §22: once allowed, the events reach the server; the footer withdraws the consent.
+// §19, §22: once allowed, the events reach the server. The browser forgets the decision with the data of
+// the site, the banner asks again, and a refusal stops the events.
 test('allowed events reach the server and stop once the decision changes', async ({ page }) => {
   const events = sentEvents(page);
   const taken = takenEvents(page);
@@ -80,9 +81,10 @@ test('allowed events reach the server and stop once the decision changes', async
   // The server takes every one of them; PHPUnit checks that it names the user.
   await expect.poll(() => taken.toSorted()).toEqual(sent);
 
-  await page.getByRole('button', { name: 'Згода на аналітику' }).click();
+  await page.evaluate(() => localStorage.removeItem('self-fighter:analytics'));
+  await page.reload();
 
-  await expect(banner(page).getByText('Зараз аналітику дозволено.')).toBeVisible();
+  await expect(banner(page)).toBeVisible();
 
   await banner(page).getByRole('button', { name: 'Відхилити' }).click();
   await repeatFight(page);

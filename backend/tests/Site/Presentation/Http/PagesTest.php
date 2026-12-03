@@ -93,12 +93,13 @@ final class PagesTest extends WebTestCase
         $client = self::createClient();
         $crawler = $client->request('GET', '/');
 
+        // The history and the settings are sections of the game, so the game itself leads there (§24.1).
         self::assertSame(
-            ['/', '/game', '/about', '/game/history', '/game/settings', '/privacy'],
+            ['/', '/game', '/about', '/privacy'],
             $crawler->filter('footer nav a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
         );
-        // §22: the decision changes as easily as it was made.
-        self::assertSame('Згода на аналітику', $crawler->filter('footer button[data-consent-open]')->text());
+        // §22: where the decision about analytics changes is still open, so the footer has no button for it.
+        self::assertCount(0, $crawler->filter('footer button'));
     }
 
     // §22: every page asks the same way, and the browser decides whether to show the question.

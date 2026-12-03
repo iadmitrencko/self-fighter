@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CONSENT_KEY, createConsent, initConsentBanner } from './consent';
 
-// The banner and the button of the footer as templates/site/_consent.html.twig renders them.
+// The banner as templates/site/_consent.html.twig renders it, and a button that shows it again.
 const FRAME = `
   <section id="consent" aria-label="Згода на аналітику" tabindex="-1" hidden>
     <p>Дозволиш рахувати старти й завершення тренувань?</p>
@@ -10,7 +10,7 @@ const FRAME = `
     <button type="button" data-consent-choice="granted">Дозволити</button>
     <button type="button" data-consent-choice="denied">Відхилити</button>
   </section>
-  <footer><button type="button" data-consent-open>Згода на аналітику</button></footer>
+  <button type="button" data-consent-open>Згода на аналітику</button>
 `;
 
 function banner(): HTMLElement {
@@ -149,8 +149,8 @@ describe('the banner of consent', () => {
     expect(banner().hidden).toBe(true);
   });
 
-  // §22: the footer changes the decision as easily as the banner made it.
-  it('opens again from the footer with the current decision', async () => {
+  // The same question shows again with the current decision, so the visitor can change it.
+  it('opens again from a button with the current decision', async () => {
     localStorage.setItem(CONSENT_KEY, 'granted');
     const consent = createConsent(localStorage);
     await initConsentBanner(consent);
@@ -178,7 +178,7 @@ describe('the banner of consent', () => {
     expect(banner().hidden).toBe(true);
   });
 
-  it('stays open from the footer when another tab answers', async () => {
+  it('stays open from a button when another tab answers', async () => {
     localStorage.setItem(CONSENT_KEY, 'denied');
     await initConsentBanner(createConsent(localStorage));
     button('[data-consent-open]').click();

@@ -172,15 +172,6 @@ body {
   color: var(--k-parchment);
 }
 
-/* An action among the links, so it looks like one of them. */
-.site-footer__button {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
 @media (min-width: 48rem) {
   .site-footer {
     margin-top: var(--space-2xl);

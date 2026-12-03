@@ -22,18 +22,18 @@ describe('the game', () => {
 });
 
 describe('the links of the site', () => {
-  // The footer of the site opens screens of the game without loading the page again.
+  // The footer of the site opens the game without loading the page again.
   it('open a screen of the game from the footer', async () => {
-    const { user } = renderKozak('/');
-    await screen.findByRole('heading', { level: 1, name: /^Звання/ });
+    const { user } = renderKozak('/history');
+    await screen.findByRole('heading', { level: 1, name: 'Історія' });
     const footer = document.createElement('a');
-    footer.href = '/game/history';
-    footer.textContent = 'Історія';
+    footer.href = '/game';
+    footer.textContent = 'Гра';
     document.body.append(footer);
 
     await user.click(footer);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Історія' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Звання/ })).toBeTruthy();
     footer.remove();
   });
 

@@ -45,11 +45,12 @@ test('the game has a header of its own, the footer is everywhere and screens lea
   // The header has one way into the game, a phone included: to the cossack.
   await expect(page.getByRole('banner').getByRole('link', { name: 'Грати' })).toHaveAttribute('href', '/game');
 
-  // §24.1: the history and the settings are sections of the game, so the footer leads there directly.
-  await page.getByRole('contentinfo').getByRole('link', { name: 'Налаштування' }).click();
+  // The footer leads into the game too. The history and the settings are sections of the game, so the
+  // game itself leads there (§24.1).
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Гра', exact: true }).click();
 
-  await expect(page).toHaveURL('/game/settings');
-  await expect(page.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeVisible();
+  await expect(page).toHaveURL('/game');
+  await expect(page.getByRole('heading', { level: 1, name: /Звання: Джура$/ })).toBeVisible();
   expect(await page.locator('footer.site-footer').innerHTML()).toBe(footer);
   // Inside the game the header tells the energy of the cossack and repeats none of its sections.
   const banner = page.getByRole('banner');

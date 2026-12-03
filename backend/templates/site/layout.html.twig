@@ -20,7 +20,7 @@
             {{ include('site/_logo.html.twig') }}
             {#- §24.1: everything is made for the game, so the header has one way into it on every page,
                 a phone included: to the cossack, whose screen leads to the fights and the journey. The
-                history and the settings are sections of the game, and the footer leads there too. #}
+                history and the settings are sections of the game, so the game itself leads there. #}
             <a class="button button--primary site-header__play" href="{{ path('kozak') }}">{{ 'site.play'|trans }}</a>
         </div>
     </header>
@@ -36,11 +36,7 @@
                         <li><a class="site-footer__link" href="{{ path('home') }}">{{ 'site.footer.home'|trans }}</a></li>
                         <li><a class="site-footer__link" href="{{ path('kozak') }}">{{ 'site.nav.game'|trans }}</a></li>
                         <li><a class="site-footer__link" href="{{ path('about') }}">{{ 'site.nav.about'|trans }}</a></li>
-                        <li><a class="site-footer__link" href="{{ path('kozak_history') }}">{{ 'site.nav.history'|trans }}</a></li>
-                        <li><a class="site-footer__link" href="{{ path('kozak_settings') }}">{{ 'site.nav.settings'|trans }}</a></li>
                         <li><a class="site-footer__link" href="{{ path('privacy') }}">{{ 'site.nav.privacy'|trans }}</a></li>
-                        {#- §22: changing the decision is as easy as making it. #}
-                        <li><button type="button" class="site-footer__link site-footer__button" data-consent-open>{{ 'site.footer.consent'|trans }}</button></li>
                     </ul>
                 </nav>
                 <p class="site-footer__copy">© {{ 'now'|date('Y') }} {{ 'site.name'|trans }}</p>

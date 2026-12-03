@@ -14,12 +14,9 @@ site:
     game: Гра
     about: Про проєкт
     privacy: Приватність
-    history: Історія
-    settings: Налаштування
   footer:
     nav_label: Навігація сайтом
     home: Головна
-    consent: Згода на аналітику
   # §22. A draft: the final text comes with the privacy policy at stage 10 of the plan.
   consent:
     label: Згода на аналітику

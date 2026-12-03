@@ -35,8 +35,9 @@ export function createConsent(storage: Storage | null): Consent {
 
 /**
  * The banner of the frame (templates/site/_consent.html.twig) for the site and the game alike.
- * It asks a visitor who has not decided yet; the button in the footer opens it again.
- * Resolves once the question is on the screen.
+ * It asks a visitor who has not decided yet, and a button with data-consent-open shows it again
+ * with the current decision. No page has such a button for now: where the decision changes is
+ * still open (§22). Resolves once the question is on the screen.
  */
 export function initConsentBanner(consent: Consent, root: Document = document): Promise<void> {
   const banner = root.getElementById('consent');
@@ -45,7 +46,7 @@ export function initConsentBanner(consent: Consent, root: Document = document): 
     return Promise.resolve();
   }
   const space = reserveSpace(banner, root.documentElement);
-  // The button of the footer that opened the banner gets the focus back.
+  // The button that opened the banner gets the focus back.
   let opener: HTMLElement | null = null;
 
   const show = (from: HTMLElement | null) => {
