@@ -62,7 +62,7 @@ function SignInScreen() {
             </p>
           )}
           <p className="k-sign-in__privacy">
-            <a href="/privacy">{signInTexts.privacy}</a>
+            {signInTexts.analytics} <a href="/privacy">{signInTexts.privacy}</a>
           </p>
         </div>
       </section>

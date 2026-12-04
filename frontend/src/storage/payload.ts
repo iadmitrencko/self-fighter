@@ -25,6 +25,15 @@ export function parseMe(body: unknown): BrowserState {
   return { user: body.user === null ? null : parseUser(body.user) };
 }
 
+// §22: whether the analytics count the player (backend/src/Analytics/Presentation/Http/AnalyticsController.php).
+export function parseAnalytics(body: unknown): boolean {
+  if (!isRecord(body) || typeof body.enabled !== 'boolean') {
+    throw unexpected();
+  }
+
+  return body.enabled;
+}
+
 export function parseExercises(body: unknown): CustomExercise[] {
   if (!Array.isArray(body)) {
     throw unexpected();

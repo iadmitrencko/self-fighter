@@ -46,22 +46,27 @@ describe('the events of the game', () => {
   });
 });
 
+// The question and the request run after track() returns, so the tests wait for them.
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 describe('sending the events', () => {
-  // §22: before the choice and after a refusal nothing leaves the browser.
-  it('sends nothing without consent', () => {
+  // §22: a player who turned the analytics off sends nothing.
+  it('sends nothing once the player turned the analytics off', async () => {
     const fetch = vi.fn<Fetch>(() => Promise.resolve(new Response(null, { status: 204 })));
-    const analytics = createApiAnalytics({ allowed: () => false, fetch });
+    const analytics = createApiAnalytics({ allowed: () => Promise.resolve(false), fetch });
 
     analytics.track({ name: 'workout_started', mode: 'fight' });
+    await settled();
 
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('sends each event to the API of the site once allowed', () => {
+  it('sends each event to the API of the site while the analytics count the player', async () => {
     const fetch = vi.fn<Fetch>(() => Promise.resolve(new Response(null, { status: 204 })));
-    const analytics = createApiAnalytics({ allowed: () => true, fetch });
+    const analytics = createApiAnalytics({ allowed: () => Promise.resolve(true), fetch });
 
     analytics.track({ name: 'workout_completed', mode: 'fight', outcome: 'loss' });
+    await settled();
 
     expect(fetch).toHaveBeenCalledWith('/api/v1/events', expect.objectContaining({
       method: 'POST',
@@ -72,25 +77,39 @@ describe('sending the events', () => {
     expect(sent(fetch)).toEqual([{ name: 'workout_completed', mode: 'fight', outcome: 'loss' }]);
   });
 
-  it('asks before every event, so a changed decision counts at once', () => {
+  it('asks before every event, so turning the analytics off counts at once', async () => {
     const fetch = vi.fn<Fetch>(() => Promise.resolve(new Response(null, { status: 204 })));
     let allowed = true;
-    const analytics = createApiAnalytics({ allowed: () => allowed, fetch });
+    const analytics = createApiAnalytics({ allowed: () => Promise.resolve(allowed), fetch });
 
     analytics.track({ name: 'workout_started', mode: 'fight' });
+    await settled();
     allowed = false;
     analytics.track({ name: 'workout_repeated', mode: 'fight' });
+    await settled();
 
     expect(sent(fetch)).toEqual([{ name: 'workout_started', mode: 'fight' }]);
   });
 
-  // A lost event must not touch the game.
-  it('ignores a failed request', async () => {
-    const failure = Promise.reject(new TypeError('Failed to fetch'));
-    const fetch = vi.fn<Fetch>(() => failure);
-    const analytics = createApiAnalytics({ allowed: () => true, fetch });
+  // Without an answer about the analytics nothing is counted.
+  it('sends nothing when the question fails', async () => {
+    const fetch = vi.fn<Fetch>(() => Promise.resolve(new Response(null, { status: 204 })));
+    const analytics = createApiAnalytics({ allowed: () => Promise.reject(new TypeError('Failed to fetch')), fetch });
 
     expect(() => analytics.track({ name: 'workout_started', mode: 'fight' })).not.toThrow();
-    await expect(failure).rejects.toThrow('Failed to fetch');
+    await settled();
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  // A lost event must not touch the game.
+  it('ignores a failed request', async () => {
+    const fetch = vi.fn<Fetch>(() => Promise.reject(new TypeError('Failed to fetch')));
+    const analytics = createApiAnalytics({ allowed: () => Promise.resolve(true), fetch });
+
+    expect(() => analytics.track({ name: 'workout_started', mode: 'fight' })).not.toThrow();
+    await settled();
+
+    expect(fetch).toHaveBeenCalledOnce();
   });
 });

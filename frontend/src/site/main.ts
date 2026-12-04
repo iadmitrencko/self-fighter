@@ -1,6 +1,2 @@
-import { createConsent, initConsentBanner } from '../consent/consent';
-import { browserLocalStorage } from '../storage/buffer';
+// The pages of the site run no script of their own and send no events: this entry brings their styles.
 import './site.css';
-
-// §22: the banner asks every visitor once. The pages of the site send no events themselves.
-void initConsentBanner(createConsent(browserLocalStorage()));

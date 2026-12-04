@@ -23,6 +23,8 @@ interface User {
   email: string | null;
   // §24.11: the name the player gave the cossack.
   nickname: string | null;
+  // §22: the analytics count the player until the player turns them off.
+  analytics: boolean;
   exercises: CustomExercise[];
   settings: Settings;
   attempts: Attempt[];
@@ -104,6 +106,15 @@ export function createFakeServer(): FakeServer {
         device = null;
 
         return reply(204);
+      case 'GET analytics':
+        return reply(200, { enabled: user.analytics });
+      case 'PUT analytics':
+        if (!isRecord(body) || Object.keys(body).length !== 1 || typeof body.enabled !== 'boolean') {
+          return reply(422, { error: 'invalid-analytics' });
+        }
+        user.analytics = body.enabled;
+
+        return reply(200, { enabled: user.analytics });
       case 'GET exercises':
         return reply(200, user.exercises);
       case 'PUT exercises/:id':
@@ -215,6 +226,7 @@ export function createFakeServer(): FakeServer {
         name,
         email,
         nickname: null,
+        analytics: true,
         exercises: [],
         settings: {},
         attempts: [],

@@ -10,9 +10,6 @@
   --color-google-stroke: #8e918f;
   --color-google-text: #e3e3e3;
 
-  /* A panel at the bottom of the window lifts off the page upwards. */
-  --shadow-panel: 0 -12px 40px rgb(0 0 0 / 35%);
-
   /* The fallback faces from fonts.css keep the text in place until the fonts arrive. Unbounded
      writes the name of the site in the logo only: the headings take Cormorant of the game. */
   --font-logo: Unbounded, 'Unbounded Fallback', 'Unbounded Roboto Fallback', 'Arial Black', sans-serif;

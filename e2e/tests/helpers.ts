@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page, type TestInfo } from '@playwright/test';
 
 // Every screen passes axe: the rules of WCAG 2.2 AA and the best practices (section 7 of the plan).
 export async function expectAccessible(page: Page): Promise<void> {
@@ -122,4 +122,23 @@ export async function openSection(page: Page, name: string): Promise<void> {
     await header.getByRole('button', { name: 'Меню гравця' }).click();
     await header.getByRole('link', { name }).click();
   }
+}
+
+// Another device of the same person: a browser with nothing of this one.
+export async function anotherDevice(browser: Browser, testInfo: TestInfo): Promise<Page> {
+  const { baseURL, ignoreHTTPSErrors, locale, timezoneId, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
+    testInfo.project.use;
+  const context = await browser.newContext({
+    baseURL,
+    ignoreHTTPSErrors,
+    locale,
+    timezoneId,
+    viewport,
+    userAgent,
+    deviceScaleFactor,
+    isMobile,
+    hasTouch,
+  });
+
+  return context.newPage();
 }

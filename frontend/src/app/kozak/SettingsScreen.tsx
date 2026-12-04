@@ -1,7 +1,7 @@
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { settingsTexts } from '../../i18n/kozak';
-import { accountTexts, commonTexts } from '../../i18n/uk';
+import { accountTexts, analyticsTexts, commonTexts } from '../../i18n/uk';
 import { NICKNAME_MAX, type CurrentUser } from '../../storage/contract';
 import type { StorageErrorCode } from '../../storage/errors';
 import { ConfirmDialog } from '../components/Dialog';
@@ -15,9 +15,9 @@ import { kozakPaths } from './paths';
 import { KozakScreen } from './parts';
 
 /**
- * §15.5, §23, §24.1, §24.11: the data of the player as a section of the game: the name of the
- * cossack, the account with signing out, and deleting the data. Signing out and deleting leave the
- * browser without an account, so the way in says what they did (§23.1).
+ * §15.5, §22, §23, §24.1, §24.11: the data of the player as a section of the game: the name of the
+ * cossack, the account with signing out, the analytics, and deleting the data. Signing out and
+ * deleting leave the browser without an account, so the way in says what they did (§23.1).
  */
 export function SettingsScreen() {
   const { storage } = useGame();
@@ -62,6 +62,13 @@ export function SettingsScreen() {
       return nickname === null ? settingsTexts.nameCleared : settingsTexts.nameSaved;
     });
 
+  const turnAnalytics = (enabled: boolean) =>
+    act(async () => {
+      await storage.account.setAnalytics(enabled);
+
+      return enabled ? analyticsTexts.turnedOn : analyticsTexts.turnedOff;
+    });
+
   async function remove() {
     setBusy(true);
     setFailure(null);
@@ -97,6 +104,7 @@ export function SettingsScreen() {
         <div className="k-settings">
           <CossackNameCard user={account.value} busy={busy} onSave={(nickname) => void rename(nickname)} />
           <AccountCard account={account.value} busy={busy || signOut.busy} onSignOut={startSignOut} />
+          <AnalyticsCard busy={busy} onTurn={(enabled) => void turnAnalytics(enabled)} />
           <Setting title={accountTexts.deleteTitle}>
             <p className="k-card__text">{accountTexts.deleteText}</p>
             <button type="button" className="k-button k-button--danger" disabled={busy} onClick={() => setConfirming(true)}>
@@ -181,6 +189,41 @@ function CossackNameCard({
           {settingsTexts.nameSave}
         </button>
       </form>
+    </Setting>
+  );
+}
+
+// §22: the analytics count the battles of the player until the player turns them off. The choice
+// belongs to the account, so it holds on every browser, and «Приватність» tells the rest.
+function AnalyticsCard({ busy, onTurn }: { busy: boolean; onTurn: (enabled: boolean) => void }) {
+  const { storage } = useGame();
+  const loadAnalytics = useCallback(() => storage.account.analytics(), [storage]);
+  const [analytics, reload] = useLoad(loadAnalytics);
+
+  return (
+    <Setting title={analyticsTexts.title}>
+      <p className="k-card__text">
+        {analyticsTexts.text} <a href="/privacy">{analyticsTexts.more}</a>
+      </p>
+      {analytics.status === 'loading' && (
+        <p className="k-loading" role="status">
+          {commonTexts.loading}
+        </p>
+      )}
+      {analytics.status === 'failed' && <ErrorNotice error={analytics.error} onRetry={reload} />}
+      {analytics.status === 'ready' && (
+        <>
+          <p className="k-card__text">{analytics.value ? analyticsTexts.on : analyticsTexts.off}</p>
+          <button
+            type="button"
+            className="k-button k-button--secondary"
+            disabled={busy}
+            onClick={() => onTurn(!analytics.value)}
+          >
+            {analytics.value ? analyticsTexts.turnOff : analyticsTexts.turnOn}
+          </button>
+        </>
+      )}
     </Setting>
   );
 }

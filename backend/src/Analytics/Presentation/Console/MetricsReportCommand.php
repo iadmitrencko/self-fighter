@@ -48,7 +48,7 @@ final readonly class MetricsReportCommand
         $io->table(['Error', 'Events', 'Players'], array_map(array_values(...), $metrics->setupErrors));
 
         $io->note([
-            'Only visitors who allowed analytics are counted (§22), so every number is a lower bound.',
+            'Players who turned the analytics off are not counted (§22), so every number is a lower bound.',
             'Whether players find the game interesting enough to come back takes conversations with them (§19).',
         ]);
 

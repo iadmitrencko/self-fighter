@@ -40,7 +40,8 @@ final class ContentPagesTest extends WebTestCase
             self::texts($crawler, '.prose h2'),
         );
         self::assertCount(4, $crawler->filter('.prose ul li'));
-        self::assertSame(['/game/settings'], self::links($crawler->filter('.prose')));
+        // The settings of the game turn the analytics off (§22) and delete the data (§15.5).
+        self::assertSame(['/game/settings', '/game/settings'], self::links($crawler->filter('.prose')));
     }
 
     public function testBreadcrumbsLeadHome(): void

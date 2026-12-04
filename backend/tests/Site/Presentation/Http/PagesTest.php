@@ -98,39 +98,6 @@ final class PagesTest extends WebTestCase
             ['/', '/game', '/about', '/privacy'],
             $crawler->filter('footer nav a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
         );
-        // §22: where the decision about analytics changes is still open, so the footer has no button for it.
-        self::assertCount(0, $crawler->filter('footer button'));
-    }
-
-    // §22: every page asks the same way, and the browser decides whether to show the question.
-    public function testEveryPageCarriesTheBannerOfConsent(): void
-    {
-        $client = self::createClient();
-        $banners = [];
-
-        foreach (['/', '/about', '/game', '/privacy'] as $page) {
-            $crawler = $client->request('GET', $page);
-            $banner = $crawler->filter('body > section#consent');
-            $banners[] = $banner->outerHtml();
-
-            self::assertSame('Згода на аналітику', $banner->attr('aria-label'), $page);
-            self::assertNotNull($banner->attr('hidden'), $page);
-            // Right after the skip link, so a screen reader meets the question before the page.
-            self::assertSame('consent', $crawler->filter('body > .skip-link + *')->attr('id'), $page);
-        }
-        self::assertCount(1, array_unique($banners));
-        $crawler = $client->request('GET', '/');
-        self::assertSame(['/privacy'], $crawler->filter('#consent a')->each(static fn (Crawler $link): string => (string) $link->attr('href')));
-        // Both answers look the same, so neither is pushed on the visitor.
-        self::assertSame(
-            [['granted', 'Дозволити', 'button button--outline'], ['denied', 'Відхилити', 'button button--outline']],
-            $crawler->filter('#consent button')->each(static fn (Crawler $button): array => [
-                (string) $button->attr('data-consent-choice'),
-                $button->text(),
-                (string) $button->attr('class'),
-            ]),
-        );
-        self::assertStringContainsString('ідентифікатором твого облікового запису', $crawler->filter('#consent')->text());
     }
 
     // §24.1: the pages about the game lead into it, and inside the game the header is the status of the

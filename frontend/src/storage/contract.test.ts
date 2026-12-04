@@ -44,6 +44,19 @@ describe.each([
       expect(await storage.account.current()).toMatchObject({ nickname: null });
     });
 
+    // §22: the analytics count the player until the player turns them off, and again once on.
+    it('turns the analytics off and on again', async () => {
+      expect(await storage.account.analytics()).toBe(true);
+
+      await storage.account.setAnalytics(false);
+
+      expect(await storage.account.analytics()).toBe(false);
+
+      await storage.account.setAnalytics(true);
+
+      expect(await storage.account.analytics()).toBe(true);
+    });
+
     it('refuses a name longer than allowed', async () => {
       await expect(storage.account.rename('я'.repeat(41))).rejects.toEqual(new StorageError('rejected'));
       await storage.account.rename('я'.repeat(40));
@@ -340,11 +353,32 @@ describe.each([
 
     await expect(browser.storage.settings.save(fightConfig())).rejects.toEqual(new StorageError('signed-out'));
     await expect(browser.storage.account.rename('Іван')).rejects.toEqual(new StorageError('signed-out'));
+    await expect(browser.storage.account.setAnalytics(false)).rejects.toEqual(new StorageError('signed-out'));
     await expect(browser.storage.exercises.remove(newId())).rejects.toEqual(new StorageError('signed-out'));
     await expect(browser.storage.attempts.save(finishedFight('win', '2026-11-02T10:00:00.000Z'))).rejects.toEqual(
       new StorageError('signed-out'),
     );
     expect(await browser.storage.account.current()).toBeNull();
+    // §22: nothing is counted without an account.
+    expect(await browser.storage.account.analytics()).toBe(false);
+  });
+
+  // §22: the choice about analytics belongs to the account, so it follows the account, not the browser.
+  it('keeps the choice about analytics with the account', async () => {
+    browser.signIn(OLENA);
+    await browser.storage.account.setAnalytics(false);
+    await browser.storage.account.signOut();
+
+    expect(await browser.storage.account.analytics()).toBe(false);
+
+    browser.signIn({ sub: '1002', name: 'Іван' });
+
+    expect(await browser.storage.account.analytics()).toBe(true);
+
+    await browser.storage.account.signOut();
+    browser.signIn(OLENA);
+
+    expect(await browser.storage.account.analytics()).toBe(false);
   });
 
   // §23.2: a Google account used for the first time creates the account.

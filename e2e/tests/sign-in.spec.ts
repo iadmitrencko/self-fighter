@@ -1,24 +1,5 @@
-import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import { expectAccessible, googleAccount, playFight, savedAttempts, signIn } from './helpers';
-
-// Another device of the same person: a browser with nothing of this one.
-async function anotherDevice(browser: Browser, testInfo: TestInfo): Promise<Page> {
-  const { baseURL, ignoreHTTPSErrors, locale, timezoneId, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
-    testInfo.project.use;
-  const context = await browser.newContext({
-    baseURL,
-    ignoreHTTPSErrors,
-    locale,
-    timezoneId,
-    viewport,
-    userAgent,
-    deviceScaleFactor,
-    isMobile,
-    hasTouch,
-  });
-
-  return context.newPage();
-}
+import { expect, test, type Page } from '@playwright/test';
+import { anotherDevice, expectAccessible, googleAccount, playFight, savedAttempts, signIn } from './helpers';
 
 // §24.1: the history is a section of the game.
 async function historyItems(page: Page): Promise<number> {

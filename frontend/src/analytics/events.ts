@@ -10,7 +10,7 @@ export type AnalyticsEvent =
 
 // Screens report what the player did through this interface; main.tsx chooses its implementation.
 export interface Analytics {
-  // Sends the event if the visitor allowed analytics (§22). It never fails and never waits:
-  // a lost event must not touch the game.
+  // Sends the event unless the player turned the analytics off (§22). It never fails and never
+  // waits: a lost event must not touch the game.
   track(event: AnalyticsEvent): void;
 }

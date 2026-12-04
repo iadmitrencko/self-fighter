@@ -28,6 +28,7 @@ import { StorageError } from './errors';
 import { addStatistics, matches, newestFirst, NO_STATISTICS } from './history';
 import { expectStatus, failure, send, type Fetch, type Reply } from './http';
 import {
+  parseAnalytics,
   parseAttempt,
   parseExercise,
   parseExercises,
@@ -88,6 +89,8 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
   // Every module of the server answers for its own data, and the screens ask for it once.
   const exerciseList = cached(() => read([] as readonly CustomExercise[], '/api/v1/exercises', parseExercises));
   const settingsMap = cached(() => read<Settings>({}, '/api/v1/settings', parseSettings));
+  // §22: whether the analytics count the player. A browser without an account counts nothing.
+  const analyticsChoice = cached(() => read(false, '/api/v1/analytics', parseAnalytics));
 
   // Takes in an answer about who uses the browser. The first answer comes while the first data
   // loads, and that data is already of this account, so only another account starts over.
@@ -95,6 +98,7 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
     if (answered && browser.user?.id !== known.user?.id) {
       exerciseList.clear();
       settingsMap.clear();
+      analyticsChoice.clear();
       lastGame = null;
     }
     known = browser;
@@ -128,10 +132,11 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
   }
 
   // Signing out or deleting the data here: the next person on this browser neither continues a
-  // battle of the account nor finishes one for it.
+  // battle of the account nor finishes one for it, and the choice about analytics goes with it.
   function leave(): void {
     gameSessions.fight.clear();
     gameSessions.campaign.clear();
+    analyticsChoice.clear();
     player = null;
   }
 
@@ -195,6 +200,10 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
     current: async () => (await me.get()).user,
     async rename(nickname) {
       remember(parseMe(expectStatus(await write('PATCH', '/api/v1/me', { nickname }), 200)));
+    },
+    analytics: () => analyticsChoice.get(),
+    async setAnalytics(enabled) {
+      analyticsChoice.set(parseAnalytics(expectStatus(await write('PUT', '/api/v1/analytics', { enabled }), 200)));
     },
     async signOut() {
       const reply = await request('POST', '/api/v1/me/logout');

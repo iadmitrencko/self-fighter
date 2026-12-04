@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <!-- §22: a player who turned the analytics off; the others are counted -->
+    <entity name="App\Analytics\Domain\Objection" table="analytics_objection">
+        <id name="user" column="user_id" type="user_id"/>
+        <field name="madeAt" type="datetime_immutable"/>
+    </entity>
+
+</doctrine-mapping>

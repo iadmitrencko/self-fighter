@@ -11,8 +11,6 @@
 
 {% block body %}
     <a class="skip-link button button--primary" href="#main">{{ 'site.skip_to_content'|trans }}</a>
-    {#- Right after the skip link, so a screen reader meets the question before the page. #}
-    {{ include('site/_consent.html.twig') }}
     {#- The pages about the game lead into it; the game has a header of its own (kozak/shell.html.twig). #}
     {% block header %}
     <header class="site-header">

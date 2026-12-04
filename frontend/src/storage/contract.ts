@@ -70,6 +70,12 @@ export interface AccountStore {
   current(): Promise<CurrentUser | null>;
   // §24.11: the name the player gives the cossack; null or an empty one takes it away.
   rename(nickname: string | null): Promise<void>;
+  // §22: whether the game counts the battles of the player for the numbers of §19. It does until the
+  // player turns the analytics off; the choice belongs to the account, so it holds on every browser.
+  // A browser without an account counts nothing.
+  analytics(): Promise<boolean>;
+  // §22: the player turns the analytics of the account off or on again.
+  setAnalytics(enabled: boolean): Promise<void>;
   // §23.2: the browser forgets the account. Its attempts that still wait here stay until the
   // account signs in on this browser again.
   signOut(): Promise<void>;

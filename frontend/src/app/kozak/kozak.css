@@ -7,18 +7,18 @@
 @import '../app.css';
 @import '../../styles/kozak.css';
 
-/* What the header and the bar of the sections take from the window. `--k-bottom` adds the question of
-   consent (§22) under the bar, so the sticky parts of the screens and the end of the page keep clear. */
+/* What the header and the bar of the sections take from the window, so the sticky parts of the
+   screens and the end of the page keep clear of them. */
 :root {
   --k-tabbar: 4rem;
-  --k-bottom: calc(var(--consent-space, 0px) + var(--k-tabbar) + env(safe-area-inset-bottom, 0px));
+  --k-bottom: calc(var(--k-tabbar) + env(safe-area-inset-bottom, 0px));
 
   scroll-padding-block: var(--header-height) var(--k-bottom);
 }
 
 @media (min-width: 64rem) {
   :root {
-    --k-bottom: var(--consent-space, 0px);
+    --k-bottom: 0px;
   }
 }
 
@@ -420,12 +420,12 @@
   padding: var(--space-l) var(--page-gutter) 0;
 }
 
-/* A phone: a bar at the bottom of the window, in reach of the thumb, over the question of consent.
-   The four main sections and «Ще» share it; the history and the settings wait behind «Ще». */
+/* A phone: a bar at the bottom of the window, in reach of the thumb. The four main sections and
+   «Ще» share it; the history and the settings wait behind «Ще». */
 .kozak__aside {
   position: fixed;
   right: 0;
-  bottom: var(--consent-space, 0px);
+  bottom: 0;
   left: 0;
   z-index: 3;
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -1033,8 +1033,12 @@
   line-height: 1.5;
 }
 
+/* §22: what the analytics count, quieter than the lead and as wide. */
 .k-sign-in__privacy {
+  max-width: 34rem;
+  color: var(--k-ash);
   font-size: var(--text-s);
+  line-height: 1.5;
 }
 
 .k-sign-in__privacy a {

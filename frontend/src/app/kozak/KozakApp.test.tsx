@@ -83,6 +83,12 @@ describe('without an account', () => {
       `/connect/google?to=${encodeURIComponent(path === '/' ? '/game' : `/game${path}`)}`,
     );
     expect(screen.getByRole('link', { name: 'Які дані ми зберігаємо' }).getAttribute('href')).toBe('/privacy');
+    // §22: the way in tells about the analytics before the first fight.
+    expect(
+      screen.getByText('Гра рахує старти й завершення боїв, щоб ми бачили, чи вона корисна. Вимкнути це можна в налаштуваннях.', {
+        exact: false,
+      }),
+    ).toBeTruthy();
     // The sections of the game and the state of the cossack wait for the account.
     expect(screen.queryByRole('navigation', { name: 'Розділи гри' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Стан козака' })).toBeNull();

@@ -6,8 +6,8 @@ namespace App\Analytics\Application;
 
 /**
  * The numbers of §19. The players are the users who started their first workout in the period,
- * and each count tells how many of them went further. Only visitors who allowed analytics are in
- * them (§22), so they are a lower bound.
+ * and each count tells how many of them went further. The players who turned the analytics off are
+ * not in them (§22), so they are a lower bound.
  */
 final readonly class Metrics
 {
