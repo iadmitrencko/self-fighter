@@ -113,13 +113,14 @@ describe('the header of the game', () => {
     expect(await storage.account.current()).toBeNull();
   });
 
-  // On a phone the bar of the sections has room for four of them and «Ще» with the history and the menu of the player.
-  it('keeps the history and the settings behind «Ще» in the bar of the sections', async () => {
+  // On a phone the bar of the sections has room for four of them and «Ще» with the goals, the history
+  // and the menu of the player.
+  it('keeps the goals, the history and the settings behind «Ще» in the bar of the sections', async () => {
     const { user } = renderKozak('/settings');
     const more = within(await screen.findByRole('navigation', { name: 'Розділи гри' })).getByRole('button', { name: 'Ще' });
 
     await user.click(more);
-    expect(panelOf(more).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/history', '/settings']);
+    expect(panelOf(more).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/goals', '/history', '/settings']);
     expect(panelOf(more).getByRole('link', { name: 'Налаштування' }).getAttribute('aria-current')).toBe('page');
     await user.click(panelOf(more).getByRole('link', { name: 'Історія' }));
 

@@ -38,6 +38,31 @@ describe('a toast', () => {
     expect(crossOf(toast).getAttribute('type')).toBe('button');
   });
 
+  // A modal dialog leaves the page behind it inert: a toast there would be neither seen nor heard.
+  it('stands in the dialog open on top, and on the page again once it closes', () => {
+    showToast('Перший', 'На сторінці');
+    vi.advanceTimersByTime(SETTLE);
+    const page = document.querySelector('.toasts');
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    dialog.showModal();
+
+    showToast('Ціль досягнуто', 'Відтискання: 1 000 повторень.');
+    vi.advanceTimersByTime(SETTLE);
+
+    expect(within(dialog).getByRole('status').textContent).toMatch(/^Ціль досягнуто/);
+    expect(dialog.querySelector('.toasts')?.getAttribute('aria-live')).toBe('polite');
+    expect(page?.querySelectorAll('.toast')).toHaveLength(1);
+
+    dialog.close();
+    dialog.remove();
+    showToast('Третій', 'Знову на сторінці');
+
+    // The column of the page is still there, so the toast goes in at once.
+    expect(document.querySelectorAll('.toasts')).toHaveLength(1);
+    expect(titles()).toEqual(['Перший', 'Третій']);
+  });
+
   it('goes away by itself after five seconds or the time it is given, and the next one comes at once', () => {
     showToast('Перший', 'П’ять секунд');
     showToast('Другий', 'Дві секунди', { duration: 2000 });

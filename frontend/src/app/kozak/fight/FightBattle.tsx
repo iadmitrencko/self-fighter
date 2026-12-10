@@ -1,8 +1,12 @@
+import { useCallback } from 'react';
 import { roundsOf } from '../../../domain/config/grid';
 import type { FightSession } from '../../../domain/engine/session';
+import { goalExercises, goalsReachedBy, type TrackedGoal } from '../../../domain/kozak/goals';
 import { scoreSoFar } from '../../../domain/results/results';
-import { fightBattleTexts } from '../../../i18n/kozak';
+import { fightBattleTexts, goalTexts } from '../../../i18n/kozak';
 import { useGame } from '../../game';
+import { showToast } from '../../toast';
+import { useLoad } from '../../useLoad';
 import { Battle, type BattleView } from '../battle/Battle';
 import { kozakPaths } from '../paths';
 
@@ -45,9 +49,18 @@ const FIGHT: BattleView<FightSession> = {
   },
 };
 
-// §6: a fight goes set by set, round by round, on the screen of a battle; a retreat loses it.
+const NO_GOALS: readonly TrackedGoal[] = [];
+
+/**
+ * §6: a fight goes set by set, round by round, on the screen of a battle; a retreat loses it.
+ * §24.13: the set that reaches a goal of the player says so in a toast. The goals stand as the fights
+ * before this one left them; without them the fight goes on in silence.
+ */
 export function FightBattle() {
   const { storage, analytics } = useGame();
+  const listGoals = useCallback(() => storage.goals.list(), [storage]);
+  const [goals] = useLoad(listGoals);
+  const tracked = goals.status === 'ready' ? goals.value : NO_GOALS;
 
   return (
     <Battle
@@ -55,6 +68,14 @@ export function FightBattle() {
       exitTo={kozakPaths.fight}
       resultOf={kozakPaths.fightResult}
       view={FIGHT}
+      onSetDone={(before, after) => {
+        for (const goal of goalsReachedBy(tracked, before, after)) {
+          // The fight names its exercises as the player knows them now.
+          const names = goalTexts.names(goalExercises(goal, after.config.exercises).map(({ name }) => name));
+
+          showToast(goalTexts.reachedTitle, goalTexts.reached(names, goal.target));
+        }
+      }}
       onSaved={(attempt) => analytics.track({ name: 'workout_completed', mode: 'fight', outcome: attempt.result.outcome })}
     />
   );

@@ -1,9 +1,11 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { FightConfig } from '../../../domain/config/types';
 import { createSession } from '../../../domain/engine/session';
 import { enterBattle } from '../../../domain/kozak/battle';
+import { newGoal } from '../../../domain/kozak/goals';
 import { fightConfig, pushUps, squats, testDeps } from '../../../domain/testing/fixtures';
+import { newId } from '../../../storage/ids';
 import { createMemoryStorage } from '../../../storage/memory';
 import { renderKozak } from '../../testing/render';
 
@@ -174,6 +176,39 @@ describe('a fight', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій програно' })).toBeTruthy();
     expect((await storage.attempts.game('UTC')).fights.losses).toBe(1);
+  });
+
+  // §24.13: the set that takes a goal to its target says so at once, in a toast in the battle.
+  it('says in a toast that a set has reached a goal', async () => {
+    const { storage } = started({
+      mode: 'fight',
+      exercises: [
+        { ...pushUps, sets: [10, 12] },
+        { ...squats, sets: [15, 20] },
+      ],
+    });
+    // The test clock starts on October 30, a day after the goals.
+    await storage.goals.save(newGoal(newId(), [pushUps], 20, new Date('2026-10-29T10:00:00.000Z')));
+    await storage.goals.save(newGoal(newId(), [squats], 1000, new Date('2026-10-29T10:00:00.000Z')));
+    const { user } = renderKozak('/fight/battle', { storage });
+    const view = await battle();
+    const done = () => user.click(view.dialog.getByRole('button', { name: 'Підхід виконано' }));
+    const toasts = () => [...document.querySelectorAll('.toast')].map(({ textContent }) => textContent);
+
+    // Push-ups 10 and squats 15: short of the goal.
+    await done();
+    await done();
+    expect(toasts()).toEqual([]);
+
+    // Push-ups 12 reach 22 of 20.
+    await done();
+    await waitFor(() => expect(toasts()).toEqual(['Ціль досягнутоВідтискання: 20 повторень.']));
+    // It stands in the battle, which leaves the page behind it inert.
+    expect(document.querySelector('.k-battle .toasts .toast')).not.toBeNull();
+
+    await done();
+    expect(await view.dialog.findByText('Бій завершено')).toBeTruthy();
+    expect(toasts()).toEqual(['Ціль досягнутоВідтискання: 20 повторень.']);
   });
 
   // A fight of many sets shows them as one bar.

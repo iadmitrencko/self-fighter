@@ -4,6 +4,7 @@ import type { FightSession, JourneySession, Session } from '../domain/engine/ses
 import type { Attempt } from '../domain/history/attempt';
 import type { Statistics } from '../domain/history/statistics';
 import type { EnergyPool } from '../domain/kozak/energy';
+import type { Goal, TrackedGoal } from '../domain/kozak/goals';
 import type { GameRecord } from '../domain/kozak/record';
 import type { Outcome } from '../domain/results/results';
 
@@ -112,6 +113,15 @@ export interface AttemptStore {
   unsent(): Promise<number>;
 }
 
+// §24.13: the goals of the player and how far the fights have taken them.
+export interface GoalStore {
+  // In the order they were set. The fights that wait in the browser count as well.
+  list(): Promise<readonly TrackedGoal[]>;
+  // Sets the goal with this id, or changes it.
+  save(goal: Goal): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
 // The attempt in progress lives in the browser only, so a workout does not need the network.
 export interface ActiveSessionStore<TSession extends Session = Session> {
   load(): TSession | null;
@@ -132,6 +142,7 @@ export interface GameStorage {
   readonly exercises: ExerciseStore;
   readonly settings: SettingsStore;
   readonly attempts: AttemptStore;
+  readonly goals: GoalStore;
   // The battles of the game in progress, one for each pool of energy (§24.4): a fight and a level
   // of the journey wait apart from each other.
   readonly gameSessions: GameSessions;

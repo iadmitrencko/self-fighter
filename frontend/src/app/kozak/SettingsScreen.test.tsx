@@ -46,7 +46,7 @@ describe('the settings of the game', () => {
     const storage = await accountWithAttempt();
     const { user } = renderKozak('/settings', { storage });
 
-    expect(await screen.findByText('Історія, власні вправи, налаштування й сам обліковий запис зникнуть назавжди.')).toBeTruthy();
+    expect(await screen.findByText('Історія, власні вправи, цілі, налаштування й сам обліковий запис зникнуть назавжди.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Видалити всі дані' }));
     const dialog = screen.getByRole('dialog', { name: 'Видалити всі дані?' });
     expect(within(dialog).getByText('Обліковий запис, історію, власні вправи й налаштування не вдасться відновити.')).toBeTruthy();

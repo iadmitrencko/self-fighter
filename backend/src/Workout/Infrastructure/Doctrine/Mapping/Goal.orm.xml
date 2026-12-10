@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Workout\Domain\Goal" table="goal">
+        <!-- The goals of a player come in the order they were set (§24.13) -->
+        <indexes>
+            <index name="idx_goal_user_created_at" columns="user_id,created_at"/>
+        </indexes>
+
+        <id name="id" type="goal_id"/>
+        <field name="owner" column="user_id" type="user_id"/>
+        <!-- Each exercise with the name the catalog gave it when the goal was set -->
+        <field name="exercises" type="json"/>
+        <field name="target" type="integer"/>
+        <!-- From this moment the fights count, to the second as the end of a fight (attempt.finished_at) -->
+        <field name="createdAt" type="datetime_immutable"/>
+    </entity>
+
+</doctrine-mapping>

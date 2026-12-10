@@ -150,6 +150,7 @@ final class PagesTest extends WebTestCase
         $screens = [
             '/game',
             '/game/ranks',
+            '/game/goals',
             '/game/history',
             '/game/settings',
             '/game/fight',

@@ -1,5 +1,6 @@
 import type { Attempt } from '../domain/history/attempt';
 import type { Statistics } from '../domain/history/statistics';
+import type { TrackedGoal } from '../domain/kozak/goals';
 import type { ExerciseTotal, GameRecord, Tally } from '../domain/kozak/record';
 import { isRecord } from './buffer';
 import type {
@@ -208,6 +209,44 @@ function parseDuel(value: unknown): Readonly<Record<string, readonly number[]>> 
       return [round, places];
     }),
   );
+}
+
+// §24.13: the goals of the player with what the fights have brought them (backend/src/Workout/Application/GoalView.php).
+export function parseGoals(body: unknown): TrackedGoal[] {
+  if (!Array.isArray(body)) {
+    throw unexpected();
+  }
+
+  return body.map(parseGoal);
+}
+
+function parseGoal(value: unknown): TrackedGoal {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    !Array.isArray(value.exercises) ||
+    !isCount(value.target) ||
+    typeof value.createdAt !== 'string' ||
+    !isCount(value.reps) ||
+    !isOptionalText(value.achievedAt)
+  ) {
+    throw unexpected();
+  }
+
+  return {
+    id: value.id,
+    exercises: value.exercises.map((exercise) => {
+      if (!isRecord(exercise) || typeof exercise.id !== 'string' || typeof exercise.name !== 'string') {
+        throw unexpected();
+      }
+
+      return { id: exercise.id, name: exercise.name };
+    }),
+    target: value.target,
+    createdAt: value.createdAt,
+    reps: value.reps,
+    achievedAt: value.achievedAt,
+  };
 }
 
 function parseTally(value: unknown): Tally {

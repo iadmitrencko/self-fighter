@@ -56,6 +56,14 @@ export function formatDay(date: string): string {
   return day.format(noonOf(date));
 }
 
+const dayOfMonth = new Intl.DateTimeFormat('uk', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const dayOfYear = new Intl.DateTimeFormat('uk', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// «10 грудня», and «10 грудня 2025 р.» in another year than today's.
+export function formatCalendarDay(date: string, today: string): string {
+  return (date.slice(0, 4) === today.slice(0, 4) ? dayOfMonth : dayOfYear).format(noonOf(date));
+}
+
 // Whole numbers with their thousands apart: «1 250».
 const count = new Intl.NumberFormat('uk', { maximumFractionDigits: 0 });
 

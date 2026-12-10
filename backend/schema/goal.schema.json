@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "A goal of the player",
+  "description": "§24.13: a number of repetitions of one exercise or of several together. From the moment the goal is set, every repetition of its exercises in a fight counts toward it; the levels of the journey and the battles of the duel do not. The server checks every goal against this file (backend/src/Workout/Infrastructure/JsonSchema/JsonSchemaGoalFormat.php) and that its exercises do not repeat, and Vitest checks the goals of the browser (frontend/src/domain/kozak/goals.ts) and their limits against it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["exercises", "target", "createdAt"],
+  "properties": {
+    "exercises": {
+      "description": "The exercises whose repetitions count, each once, named as the catalog named them when the goal was set.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/definitions/exercise" }
+    },
+    "target": {
+      "description": "The repetitions of all its exercises together.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "createdAt": { "$ref": "#/definitions/instant" }
+  },
+  "definitions": {
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/definitions/exerciseId" },
+        "name": { "$ref": "#/definitions/exerciseName" }
+      }
+    },
+    "exerciseId": {
+      "description": "The slug of a ready exercise or the UUID of a custom one, as an attempt names it (attempt.schema.json).",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "exerciseName": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "instant": {
+      "description": "The moment the goal was set: the fights that finished from then on count. UTC time as Date.prototype.toISOString() writes it; the server keeps it to the second, as it keeps the end of a fight.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    }
+  }
+}

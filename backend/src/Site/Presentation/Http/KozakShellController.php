@@ -27,6 +27,7 @@ final class KozakShellController extends AbstractController
 
     #[Route('/game', name: 'kozak', methods: ['GET'])]
     #[Route('/game/ranks', name: 'kozak_ranks', methods: ['GET'])]
+    #[Route('/game/goals', name: 'kozak_goals', methods: ['GET'])]
     #[Route('/game/history', name: 'kozak_history', methods: ['GET'])]
     #[Route('/game/settings', name: 'kozak_settings', methods: ['GET'])]
     #[Route('/game/fight', name: 'kozak_fight', methods: ['GET'])]

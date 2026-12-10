@@ -113,7 +113,7 @@ function EnergyPill({ pool, cossack, now }: { pool: EnergyPool; cossack: Cossack
 /**
  * The menu of the player: whose account is open, the settings and signing out. A wide screen shows it
  * in the header beside the energy; on a phone it is «Ще» in the bar of the sections, which keeps the
- * history there as well. The site is a tap on the logo away, as from every page.
+ * goals and the history there as well. The site is a tap on the logo away, as from every page.
  */
 export function PlayerMenu({ place }: { place: 'header' | 'tabs' }) {
   const { storage } = useGame();
@@ -165,8 +165,9 @@ export function PlayerMenu({ place }: { place: 'header' | 'tabs' }) {
     };
   }, [open]);
 
-  // The history and the settings live behind «Ще» on a phone, so it stands out while one of them is open.
-  const inside = pathname === kozakPaths.history || pathname === kozakPaths.settings;
+  // The goals, the history and the settings live behind «Ще» on a phone, so it stands out while one of
+  // them is open.
+  const inside = [kozakPaths.goals, kozakPaths.history, kozakPaths.settings].includes(pathname);
 
   return (
     <div ref={box} className={`player-menu player-menu--${place}`}>
@@ -211,14 +212,22 @@ export function PlayerMenu({ place }: { place: 'header' | 'tabs' }) {
               </p>
             )}
             <ul className="player-menu__list" role="list">
-              {/* The bar of a phone has no room for the history; a wide screen keeps it in the column of the sections. */}
+              {/* The bar of a phone has no room for the goals and the history; a wide screen keeps them in the column of the sections. */}
               {place === 'tabs' && (
-                <li>
-                  <Link className="player-menu__item" to={kozakPaths.history} aria-current={current(kozakPaths.history)} onClick={close}>
-                    <KozakIcon name="history" className="player-menu__icon" />
-                    {kozakTexts.nav.history}
-                  </Link>
-                </li>
+                <>
+                  <li>
+                    <Link className="player-menu__item" to={kozakPaths.goals} aria-current={current(kozakPaths.goals)} onClick={close}>
+                      <KozakIcon name="target" className="player-menu__icon" />
+                      {kozakTexts.nav.goals}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link className="player-menu__item" to={kozakPaths.history} aria-current={current(kozakPaths.history)} onClick={close}>
+                      <KozakIcon name="history" className="player-menu__icon" />
+                      {kozakTexts.nav.history}
+                    </Link>
+                  </li>
+                </>
               )}
               <li>
                 <Link className="player-menu__item" to={kozakPaths.settings} aria-current={current(kozakPaths.settings)} onClick={close}>

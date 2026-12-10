@@ -411,11 +411,11 @@ describe('the cossack', () => {
 
 describe('the sections of the game', () => {
   // The settings belong to the player, so the menu of the player leads there instead (GameHeader.test.tsx).
-  it('lead to the cossack, the fights, the journey, the ranks and the history', async () => {
+  it('lead to the cossack, the fights, the journey, the ranks, the goals and the history', async () => {
     const { user } = renderKozak('/');
     const sections = within(await screen.findByRole('navigation', { name: 'Розділи гри' }));
 
-    expect(sections.getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Козак', 'Бій', 'Похід', 'Звання', 'Історія']);
+    expect(sections.getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Козак', 'Бій', 'Похід', 'Звання', 'Цілі', 'Історія']);
     expect(sections.getByRole('link', { name: 'Козак' }).getAttribute('aria-current')).toBe('page');
 
     await user.click(sections.getByRole('link', { name: 'Похід' }));
@@ -428,6 +428,10 @@ describe('the sections of the game', () => {
     await user.click(sections.getByRole('link', { name: 'Звання' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Звання' })).toBeTruthy();
     expect(sections.getByRole('link', { name: 'Звання' }).getAttribute('aria-current')).toBe('page');
+
+    await user.click(sections.getByRole('link', { name: 'Цілі' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Цілі' })).toBeTruthy();
+    expect(sections.getByRole('link', { name: 'Цілі' }).getAttribute('aria-current')).toBe('page');
 
     await user.click(sections.getByRole('link', { name: 'Історія' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Історія' })).toBeTruthy();

@@ -4,6 +4,7 @@ export const KOZAK_BASE = '/game';
 export const kozakPaths = {
   cossack: '/',
   ranks: '/ranks',
+  goals: '/goals',
   history: '/history',
   settings: '/settings',
   fight: '/fight',

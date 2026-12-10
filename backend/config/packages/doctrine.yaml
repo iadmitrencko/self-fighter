@@ -8,6 +8,7 @@ doctrine:
             device_id: App\Account\Infrastructure\Doctrine\DeviceIdType
             attempt_id: App\Workout\Infrastructure\Doctrine\AttemptIdType
             exercise_id: App\Workout\Infrastructure\Doctrine\ExerciseIdType
+            goal_id: App\Workout\Infrastructure\Doctrine\GoalIdType
             page_type: App\Content\Infrastructure\Doctrine\PageTypeType
             event_id: App\Analytics\Infrastructure\Doctrine\EventIdType
     orm:

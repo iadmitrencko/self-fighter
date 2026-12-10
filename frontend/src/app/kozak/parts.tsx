@@ -3,6 +3,7 @@ import type { Energy, EnergyPool } from '../../domain/kozak/energy';
 import { foeOfRank } from '../../domain/kozak/foes';
 import type { Status } from '../../domain/kozak/progress';
 import { energyStatus, energyTexts, foeTexts, formatWait, kozakTexts, statusNames, victoryTexts } from '../../i18n/kozak';
+import { historyTexts } from '../../i18n/uk';
 import { Screen } from '../components/Screen';
 import { ErrorNotice } from '../components/notices';
 import type { CurrentUser } from '../../storage/contract';
@@ -33,6 +34,9 @@ const ICONS = {
   close: 'M6 6l12 12M18 6 6 18',
   // A dumbbell: the repetitions of the exercises (§24.10).
   strength: 'M6 5v14M18 5v14M2.5 9v6M21.5 9v6M6 12h12',
+  // §24.13: the goals of the player.
+  target: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM12.5 12a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0Z',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   // The menu of the player: «Ще» of a phone, the arrow beside the avatar, signing out.
   more: 'M6.5 12a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 0 1 3.5 0ZM13.75 12a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 0 1 3.5 0ZM21 12a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 0 1 3.5 0Z',
   chevron: 'M6 9l6 6 6-6',
@@ -110,6 +114,44 @@ export function KozakScreen({ title, className, children }: { title: string; cla
     <Screen title={title}>
       <div className={className === undefined ? 'k-screen' : `k-screen ${className}`}>{children}</div>
     </Screen>
+  );
+}
+
+/**
+ * A filter of a list as a row of chips that wrap: «Усі» and an option for each value, one of them
+ * chosen. The history (§14.3) and the goals (§24.13) keep theirs in the address of the screen.
+ */
+export function FilterGroup<TValue extends string>({
+  legend,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  value: TValue | null;
+  options: readonly { value: TValue; label: string }[];
+  onChange: (value: TValue | null) => void;
+}) {
+  return (
+    <fieldset className="k-filter">
+      <legend className="k-filter__legend">{legend}</legend>
+      <div className="k-filter__options">
+        {[{ value: null, label: historyTexts.all }, ...options].map((option) => (
+          <label key={option.value ?? 'all'} className="k-chip">
+            <input
+              type="radio"
+              name={name}
+              className="k-chip__input"
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

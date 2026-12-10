@@ -5,6 +5,15 @@ import type { CampaignId, LevelType } from '../domain/kozak/journey';
 import type { Status } from '../domain/kozak/progress';
 import type { Look, RankId } from '../domain/kozak/ranks';
 import type { Outcome, RoundScore } from '../domain/results/results';
+import {
+  GOAL_EXERCISES_MAX,
+  GOAL_TARGET_DEFAULT,
+  GOAL_TARGET_MAX,
+  GOAL_TARGET_MIN,
+  type GoalErrorCode,
+  type GoalStatus,
+} from '../domain/kozak/goals';
+import { formatCount } from './format';
 import { campaignNames } from './kozak-names';
 import { plural } from './plural';
 
@@ -60,7 +69,16 @@ export const lookTexts: Record<Look, { group: string; figure: string }> = {
 
 export const kozakTexts = {
   section: 'Розділи гри',
-  nav: { cossack: 'Козак', fight: 'Бій', journey: 'Похід', ranks: 'Звання', history: 'Історія', settings: 'Налаштування', more: 'Ще' },
+  nav: {
+    cossack: 'Козак',
+    fight: 'Бій',
+    journey: 'Похід',
+    ranks: 'Звання',
+    goals: 'Цілі',
+    history: 'Історія',
+    settings: 'Налаштування',
+    more: 'Ще',
+  },
   loading: 'Збираємо літопис козака…',
   notFound: 'Тут нічого немає',
   notFoundText: 'Можливо, в адресі помилка. Повернись до козака або в похід.',
@@ -133,6 +151,60 @@ export const cossackTexts = {
   weekEmpty: 'За ці дні повторень не було. Наступний бій з’явиться тут.',
   weekNone: (exercises: number) => (exercises === 1 ? 'За ці дні цієї вправи не було.' : 'За ці дні цих вправ не було.'),
   customFailed: 'Не вдалося завантажити твої вправи, тут лише готові.',
+};
+
+// «Відтискання, Присідання і Підтягування»
+const exerciseList = new Intl.ListFormat('uk', { type: 'conjunction' });
+// After a number: «1 000 повторень», «ще 2 повторення».
+const repsWord = (count: number) => plural(count, { one: 'повторення', few: 'повторення', many: 'повторень' });
+
+// §24.13: the goals of the player: repetitions of one exercise or of several together that every fight
+// since the goal was set brings closer. The journey and the duel bring them nothing.
+export const goalTexts = {
+  title: 'Цілі',
+  lead: 'Постав собі ціль: кількість повторень однієї вправи чи кількох разом. Рахуються лише повторення з боїв.',
+  add: 'Додати ціль',
+  // Before the first goal, the start of the sentence leads to the section of the goals.
+  setFirst: 'Постав собі ціль',
+  setFirstRest: `, наприклад ${formatCount(GOAL_TARGET_DEFAULT)} відтискань, і кожен бій наближатиме її.`,
+  // Every goal reached and none in progress: «Постав нову» leads to the section.
+  allReached: 'Усі цілі досягнуто.',
+  setNew: 'Постав нову',
+  setNewRest: ', і кожен бій наближатиме її.',
+  // The filter of the section and what it finds.
+  filter: 'Стан',
+  statuses: { active: 'У процесі', reached: 'Досягнуті' } satisfies Record<GoalStatus, string>,
+  empty: `Ще жодної цілі. Постав першу, наприклад ${formatCount(GOAL_TARGET_DEFAULT)} відтискань, і кожен бій наближатиме її.`,
+  emptyStatus: { active: 'Цілей у процесі немає.', reached: 'Досягнутих цілей ще немає.' } satisfies Record<GoalStatus, string>,
+  // The exercises of a goal, which name it.
+  names: (names: readonly string[]) => exerciseList.format(names),
+  // The repetitions done of the target, both numbers alike: «412 з 1 000 повторень».
+  of: 'з',
+  repsOf: (target: number) => plural(target, { one: 'повторення', few: 'повторень', many: 'повторень' }),
+  // Under the bar of a goal: «з 10 грудня · ще 588 повторень».
+  since: (day: string) => `з ${day}`,
+  left: (left: number) => `ще ${formatCount(left)} ${repsWord(left)}`,
+  // A goal reached, «✓ Досягнуто 24 грудня»: the fights since count no more.
+  achieved: 'Досягнуто',
+  bar: (names: string) => `Поступ до цілі: ${names}`,
+  remove: (names: string, target: number) => `Видалити ціль: ${names}, ${formatCount(target)} ${repsWord(target)}`,
+  removeTitle: 'Видалити ціль?',
+  removeText: 'Бої, які вже наблизили ціль, лишаться в історії.',
+  removeConfirm: 'Видалити',
+  // The dialog of a new goal.
+  create: 'Нова ціль',
+  target: 'Скільки повторень',
+  targetHint: `Від ${formatCount(GOAL_TARGET_MIN)} до ${formatCount(GOAL_TARGET_MAX)}. Повторення вибраних вправ рахуються разом.`,
+  exercises: 'Вправи',
+  counts: 'Ціль рахує бої з цієї хвилини. Похід і двобій її не наближають.',
+  errors: {
+    'goal-exercise-required': 'Вибери хоча б одну вправу.',
+    'goal-exercises-too-many': `Вибери не більше ${GOAL_EXERCISES_MAX} вправ.`,
+    'goal-target-required': 'Напиши, скільки повторень.',
+  } satisfies Record<GoalErrorCode, string>,
+  // §24.13: the toast of the set of a fight that reaches a goal: «Відтискання: 1 000 повторень.»
+  reachedTitle: 'Ціль досягнуто',
+  reached: (names: string, target: number) => `${names}: ${formatCount(target)} ${repsWord(target)}.`,
 };
 
 export const ranksTexts = {

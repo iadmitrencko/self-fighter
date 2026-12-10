@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, finishSets, googleAccount, openSection, openSignedIn, signIn } from './helpers';
+import { expectAccessible, finishSets, googleAccount, openSection, openSignedIn, playFight, signIn } from './helpers';
 
 interface GameRecord {
   fights: { wins: number; draws: number; losses: number };
@@ -190,6 +190,61 @@ test('a fight of the game spends energy and brings glory', async ({ page }) => {
   await expect(page.getByText('+1', { exact: true })).toBeVisible();
   await expectAccessible(page);
   await expect.poll(async () => (await gameRecord(page))?.fights).toEqual({ wins: 1, draws: 0, losses: 0 });
+});
+
+// §24.13: the section «Цілі» sets a goal, every fight brings it the repetitions of its exercises up
+// to its target, the set that reaches it says so in a toast, and the screen of the cossack keeps the
+// goals in progress.
+test('a goal counts the repetitions of the fights up to its target', async ({ page }) => {
+  await openSignedIn(page, '/game');
+  const card = page.getByRole('region', { name: 'Цілі' });
+  await card.getByRole('link', { name: 'Постав собі ціль' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Цілі' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Додати ціль' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Нова ціль' });
+  await dialog.getByRole('textbox', { name: 'Скільки повторень' }).fill('50');
+  await dialog.getByRole('checkbox', { name: 'Відтискання' }).check();
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Додати ціль' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { level: 2, name: 'Відтискання' })).toBeVisible();
+  await expect(page.locator('.k-goal__count')).toHaveText('0 з 50 повторень');
+  await expectAccessible(page);
+
+  // The fight the hall offers a new player: push-ups and squats, 10 of each in 3 rounds.
+  await playFight(page);
+  await openSection(page, 'Козак');
+  await expect(card.locator('.k-goal__count')).toHaveText('30 з 50 повторень');
+
+  // The push-ups of the second round reach 50, and the battle says so at once.
+  await page.goto('/game/fight');
+  await page.getByRole('button', { name: /^До бою/ }).click();
+  const battle = page.getByRole('dialog', { name: 'Бій' });
+  for (let set = 0; set < 3; set += 1) {
+    await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+  }
+  const toast = battle.getByRole('status').filter({ hasText: 'Ціль досягнуто' });
+  await expect(toast).toHaveText(/Відтискання: 50 повторень\./);
+  // axe reads the colours once the toast has faded in.
+  await expect(toast).toHaveCSS('opacity', '1');
+  await expectAccessible(page);
+  for (let set = 0; set < 3; set += 1) {
+    await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+  }
+  await battle.getByRole('button', { name: 'Завершити бій' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
+
+  // The cossack keeps the goals in progress; the section keeps the one reached, at its target.
+  await openSection(page, 'Козак');
+  await expect(card.getByText(/^Усі цілі досягнуто/)).toBeVisible();
+  await openSection(page, 'Цілі');
+  await page.getByRole('radio', { name: 'Досягнуті' }).check();
+  await expect(page.locator('.k-goal__count')).toHaveText('50 з 50 повторень');
+  await expect(page.locator('.k-goal .k-badge')).toHaveText('Досягнуто');
+  await expectAccessible(page);
 });
 
 // §6.4: a set takes the repetitions done, and as many rounds won as lost is a draw.

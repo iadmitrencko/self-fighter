@@ -18,7 +18,7 @@ import { useGame } from '../game';
 import { errorCode, useLoad } from '../useLoad';
 import { fromHistory } from './historyReturn';
 import { kozakPaths } from './paths';
-import { KozakScreen } from './parts';
+import { FilterGroup, KozakScreen } from './parts';
 import { useCossack } from './record';
 
 // §14.3: the fights and the journey, the duel with the King among its battles: the two pools of
@@ -316,40 +316,6 @@ function Tally({ stats }: { stats: Statistics }) {
         ))}
       </dl>
     </section>
-  );
-}
-
-function FilterGroup<TValue extends string>({
-  legend,
-  name,
-  value,
-  options,
-  onChange,
-}: {
-  legend: string;
-  name: string;
-  value: TValue | null;
-  options: readonly { value: TValue; label: string }[];
-  onChange: (value: TValue | null) => void;
-}) {
-  return (
-    <fieldset className="k-filter">
-      <legend className="k-filter__legend">{legend}</legend>
-      <div className="k-filter__options">
-        {[{ value: null, label: historyTexts.all }, ...options].map((option) => (
-          <label key={option.value ?? 'all'} className="k-chip">
-            <input
-              type="radio"
-              name={name}
-              className="k-chip__input"
-              checked={option.value === value}
-              onChange={() => onChange(option.value)}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }
 

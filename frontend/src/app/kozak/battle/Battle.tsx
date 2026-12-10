@@ -58,6 +58,7 @@ export function Battle<TSession extends Session>({
   exitTo,
   resultOf,
   view,
+  onSetDone,
   onSaved,
 }: {
   store: ActiveSessionStore<TSession>;
@@ -65,6 +66,8 @@ export function Battle<TSession extends Session>({
   exitTo: string;
   resultOf: (id: string) => string;
   view: BattleView<TSession>;
+  // A set is done: the battle before it and after it, such as for the goals it reaches (§24.13).
+  onSetDone?: (before: TSession, after: TSession) => void;
   onSaved?: (attempt: Attempt) => void;
 }) {
   const { storage, deps } = useGame();
@@ -116,6 +119,7 @@ export function Battle<TSession extends Session>({
     setPaused(false);
     setSaid(null);
     setSession(next);
+    onSetDone?.(session, next);
 
     if (nextStageIndex(next) === null) {
       finishing.current = true;

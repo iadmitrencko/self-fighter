@@ -2,8 +2,9 @@ import { toastTexts } from '../i18n/uk';
 
 /*
  * Toasts: a short message that floats over the screen without moving it and goes away by itself, as
- * a sign-in that went well does. Several stand in a column. A toast waits while the pointer is over
- * it or the focus is in it, and its cross closes it at once. Their styles are in app.css.
+ * a sign-in that went well does, or a goal a fight has reached. Several stand in a column. A toast
+ * waits while the pointer is over it or the focus is in it, and its cross closes it at once. Their
+ * styles are in app.css.
  */
 
 // How long a toast stays on the screen while nothing holds it, in milliseconds.
@@ -18,8 +19,8 @@ export interface ToastOptions {
   readonly duration?: number;
 }
 
-let region: HTMLElement | null = null;
-let settling: (() => void)[] | null = null;
+// What waits for a column of toasts made a moment ago, by the column.
+const settling = new WeakMap<HTMLElement, (() => void)[]>();
 
 /**
  * Shows a toast: a title and a line under it, after the toasts already on the screen. Returns what
@@ -116,32 +117,41 @@ export function showToast(title: string, text: string, { duration = TOAST_DURATI
 }
 
 // The column of the toasts, a polite live region. It is made for the first toast and stays, empty,
-// between them, so the next one goes in at once.
+// between them, so the next one goes in at once. The page and every dialog that has shown a toast
+// keep a column of their own.
 function place(show: (into: HTMLElement) => void): void {
-  if (region === null || !region.isConnected) {
+  const host = topDialog() ?? document.body;
+  let into = [...host.children].find((child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains('toasts'));
+
+  if (into === undefined) {
     const made = element('div', 'toasts');
     const waiting: (() => void)[] = [];
 
     made.setAttribute('aria-live', 'polite');
-    document.body.append(made);
-    region = made;
-    settling = waiting;
+    host.append(made);
+    settling.set(made, waiting);
     setTimeout(() => {
-      if (settling === waiting) {
-        settling = null;
-      }
+      settling.delete(made);
       for (const run of waiting) {
         run();
       }
     }, SETTLE);
+    into = made;
   }
-  const into = region;
+  const column = into;
+  const waiting = settling.get(column);
 
-  if (settling === null) {
-    show(into);
+  if (waiting === undefined) {
+    show(column);
   } else {
-    settling.push(() => show(into));
+    waiting.push(() => show(column));
   }
+}
+
+// The dialogs of the game are modal: one leaves the page behind it inert, out of reach of a screen
+// reader and under its backdrop, so the toasts stand in the dialog on top, such as a battle.
+function topDialog(): HTMLDialogElement | undefined {
+  return [...document.querySelectorAll('dialog')].findLast((dialog) => dialog.open);
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {

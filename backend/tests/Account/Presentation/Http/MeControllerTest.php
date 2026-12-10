@@ -8,6 +8,7 @@ use App\Shared\Domain\UserId;
 use App\Tests\Shared\Presentation\Http\ApiTestCase;
 use App\Tests\Workout\Documents;
 use App\Workout\Domain\ExerciseId;
+use App\Workout\Domain\GoalId;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -18,7 +19,10 @@ final class MeControllerTest extends ApiTestCase
     use ClockSensitiveTrait;
 
     // The tables of every module that keeps data of users.
-    private const array TABLES = ['user', 'user_identity', 'device', 'attempt', 'custom_exercise', 'workout_settings'];
+    private const array TABLES = ['user', 'user_identity', 'device', 'attempt', 'custom_exercise', 'workout_settings', 'goal'];
+
+    // §24.13: a thousand push-ups from the fights of November 2.
+    private const array GOAL = ['exercises' => [['id' => 'push-ups', 'name' => 'Відтискання']], 'target' => 1000, 'createdAt' => '2026-11-02T10:00:00.000Z'];
 
     public function testVisitorWithoutCookieHasNoUserAndLeavesNothingBehind(): void
     {
@@ -161,6 +165,7 @@ final class MeControllerTest extends ApiTestCase
         $this->signUp();
         $this->send('PUT', '/api/v1/exercises/'.ExerciseId::generate(), ['name' => 'Бурпі', 'description' => '']);
         $this->send('PUT', '/api/v1/settings/fight', Documents::fightConfig());
+        $this->send('PUT', '/api/v1/goals/'.GoalId::generate(), self::GOAL);
         $attempt = Documents::level();
         $this->send('PUT', '/api/v1/attempts/'.$attempt['id'], $attempt);
         $mine = $this->deviceCookie();
@@ -168,6 +173,7 @@ final class MeControllerTest extends ApiTestCase
         $this->switchBrowser();
         $this->signUp();
         $this->send('PUT', '/api/v1/settings/fight', Documents::fightConfig());
+        $this->send('PUT', '/api/v1/goals/'.GoalId::generate(), self::GOAL);
         $foreign = Documents::fight();
         $this->send('PUT', '/api/v1/attempts/'.$foreign['id'], $foreign);
 
@@ -177,7 +183,7 @@ final class MeControllerTest extends ApiTestCase
         self::assertResponseStatusCodeSame(204);
         self::assertTrue($this->issuedDeviceCookie()->isCleared());
         self::assertSame(
-            ['user' => 1, 'user_identity' => 1, 'device' => 1, 'attempt' => 1, 'custom_exercise' => 0, 'workout_settings' => 1],
+            ['user' => 1, 'user_identity' => 1, 'device' => 1, 'attempt' => 1, 'custom_exercise' => 0, 'workout_settings' => 1, 'goal' => 1],
             array_map($this->rowCount(...), array_combine(self::TABLES, self::TABLES)),
         );
 

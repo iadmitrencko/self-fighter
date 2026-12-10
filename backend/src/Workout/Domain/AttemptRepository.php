@@ -47,6 +47,14 @@ interface AttemptRepository
     public function repsSince(UserId $owner, \DateTimeImmutable $since): array;
 
     /**
+     * §24.13: the repetitions done of each exercise in every fight that finished since the moment,
+     * with the time it finished, in that order. The levels of the journey and the duel stay out.
+     *
+     * @return list<array{finishedAt: \DateTimeImmutable, exercise: string, reps: int}>
+     */
+    public function fightRepsSince(UserId $owner, \DateTimeImmutable $since): array;
+
+    /**
      * §24.12: when the battles that finished since the moment ended, a battle left before its first
      * set too.
      *

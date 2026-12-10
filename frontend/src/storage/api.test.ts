@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSession } from '../domain/engine/session';
-import { fightConfig, testDeps } from '../domain/testing/fixtures';
+import { newGoal } from '../domain/kozak/goals';
+import { fightConfig, pushUps, testDeps } from '../domain/testing/fixtures';
 import { createApiStorage, createBrowserStorage } from './api';
 import { createBrowserBuffer, type BrowserBuffer } from './buffer';
 import type { GameStorage } from './contract';
 import { StorageError } from './errors';
 import { newId } from './ids';
-import { finishedFight, levelAttempt } from './testing/attempts';
+import { finishedFight, gameFight, levelAttempt } from './testing/attempts';
 import { createFakeServer, type FakeServer } from './testing/fakeServer';
 
 const NO_TALLY = { wins: 0, draws: 0, losses: 0 };
@@ -258,6 +259,57 @@ describe('storage over the API', () => {
     });
   });
 
+  // §24.13: a fight that waits for the network works toward the goals already.
+  describe('the goals without the network', () => {
+    const goal = newGoal(newId(), [pushUps], 50, new Date('2026-11-02T09:00:00.000Z'));
+    // Push-ups 10, 12 and 10.
+    const fight = (finishedAt: string) => gameFight('win', finishedAt, '2026-11-02T20:00:00.000Z');
+
+    it('counts a fight that waits for the network with what the server said last', async () => {
+      await storage.goals.save(goal);
+      await storage.attempts.save(fight('2026-11-02T10:00:00.000Z'));
+      await storage.attempts.flush();
+      expect(await storage.goals.list()).toMatchObject([{ reps: 32, achievedAt: null }]);
+
+      server.online = false;
+      await storage.attempts.save(fight('2026-11-02T11:00:00.000Z'));
+      await storage.attempts.flush();
+
+      // 32 and 32 pass the target of 50, and the goal stops at it.
+      expect(await storage.goals.list()).toMatchObject([{ id: goal.id, reps: 50, achievedAt: '2026-11-02T11:00:00.000Z' }]);
+    });
+
+    // §24.4: a fight the server refused counts for nothing.
+    it('counts nothing of a fight the server refused', async () => {
+      await storage.goals.save(goal);
+      await storage.account.current();
+      server.failNext(409);
+      await storage.attempts.save(fight('2026-11-02T10:00:00.000Z'));
+      await storage.attempts.flush();
+
+      expect(await storage.goals.list()).toMatchObject([{ reps: 0, achievedAt: null }]);
+    });
+
+    it('needs the server once before it can show them without it', async () => {
+      await storage.goals.save(goal);
+      server.online = false;
+
+      await expect(storage.goals.list()).rejects.toEqual(new StorageError('offline'));
+    });
+
+    // The next account on this browser never sees the goals of the previous one.
+    it('forgets the goals of the previous account', async () => {
+      await storage.goals.save(goal);
+      await storage.goals.list();
+      await storage.account.signOut();
+      server.signIn({ sub: 'next' });
+      await storage.account.current();
+      server.online = false;
+
+      await expect(storage.goals.list()).rejects.toEqual(new StorageError('offline'));
+    });
+  });
+
   // §15.4, §23.2: an attempt that waits in the browser reaches its own account and nobody else.
   describe('attempts waiting while signing in and out', () => {
     const OLENA = { sub: '1001', name: 'Олена' };
@@ -423,6 +475,19 @@ describe('storage over the API', () => {
         '/api/v1/game',
         { ...GAME, exercises: { 'push-ups': { best: 12 } } },
         (s: GameStorage) => s.attempts.game('UTC'),
+      ],
+      ['goals in an object', '/api/v1/goals', { goals: [] }, (s: GameStorage) => s.goals.list()],
+      [
+        'a goal without its progress',
+        '/api/v1/goals',
+        [{ id: 'a', exercises: [pushUps], target: 100, createdAt: '2026-11-02T09:00:00.000Z', achievedAt: null }],
+        (s: GameStorage) => s.goals.list(),
+      ],
+      [
+        'a goal of an exercise without a name',
+        '/api/v1/goals',
+        [{ id: 'a', exercises: [{ id: 'push-ups' }], target: 100, createdAt: '2026-11-02T09:00:00.000Z', reps: 0, achievedAt: null }],
+        (s: GameStorage) => s.goals.list(),
       ],
     ])('reports %s as a server failure', async (_, brokenPath, body, read) => {
       const account = { user: { id: newId(), createdAt: '', nickname: null, name: null, email: null } };

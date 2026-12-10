@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createSession } from '../domain/engine/session';
-import { fightConfig, pullUps, testDeps } from '../domain/testing/fixtures';
+import { newGoal } from '../domain/kozak/goals';
+import { fightConfig, pullUps, pushUps, squats, testDeps } from '../domain/testing/fixtures';
 import { createApiStorage } from './api';
 import { createBrowserBuffer } from './buffer';
 import type { GameStorage } from './contract';
@@ -66,6 +67,7 @@ describe.each([
 
     it('deletes every piece of data', async () => {
       await storage.exercises.save({ id: newId(), name: 'Бурпі', description: '' });
+      await storage.goals.save(newGoal(newId(), [pushUps], 1000, new Date('2026-11-02T09:00:00.000Z')));
       await storage.attempts.save(finishedFight('win', '2026-11-02T10:00:00.000Z'));
       await storage.attempts.flush();
       storage.gameSessions.fight.save(createSession(fightConfig(), testDeps()));
@@ -74,6 +76,7 @@ describe.each([
 
       expect(await storage.account.current()).toBeNull();
       expect(await storage.exercises.list()).toEqual([]);
+      expect(await storage.goals.list()).toEqual([]);
       expect(await storage.attempts.list()).toEqual({ items: [], nextCursor: null });
       expect(storage.gameSessions.fight.load()).toBeNull();
     });
@@ -275,6 +278,54 @@ describe.each([
     });
   });
 
+  // §24.13: the goals of the player and the fights that work toward them.
+  describe('goals', () => {
+    it('sets, changes and removes a goal', async () => {
+      const id = newId();
+      // The server keeps the moment of a goal to the second.
+      const goal = { id, exercises: [pushUps, squats], target: 1000, createdAt: '2026-11-02T10:00:00.400Z' };
+
+      await storage.goals.save(goal);
+
+      expect(await storage.goals.list()).toEqual([{ ...goal, createdAt: '2026-11-02T10:00:00.000Z', reps: 0, achievedAt: null }]);
+
+      await storage.goals.save({ ...goal, exercises: [squats], target: 500 });
+
+      expect(await storage.goals.list()).toMatchObject([{ id, exercises: [squats], target: 500 }]);
+
+      await storage.goals.remove(id);
+      await storage.goals.remove(id);
+
+      expect(await storage.goals.list()).toEqual([]);
+    });
+
+    // Only the fights since the goal was set bring its exercises, up to its target: neither the journey
+    // nor the duel do.
+    it('counts the repetitions of the fights since the goal was set', async () => {
+      const goal = newGoal(newId(), [pushUps], 60, new Date('2026-11-02T10:00:00.000Z'));
+      await storage.goals.save(goal);
+      // Push-ups 10, 12 and 10 in every fight, before the goal too, and a retreat keeps them all.
+      await storage.attempts.save(gameFight('win', '2026-11-01T11:00:00.000Z', '2026-11-01T13:00:00.000Z'));
+      await storage.attempts.save(gameFight('win', '2026-11-02T11:00:00.000Z', '2026-11-02T13:00:00.000Z'));
+      await storage.attempts.save(duelAttempt(1, '2026-11-02T11:30:00.000Z', '2026-11-02T13:30:00.000Z'));
+      await storage.attempts.save(gameFight('loss', '2026-11-02T12:00:00.000Z', '2026-11-02T15:00:00.000Z'));
+      await storage.attempts.flush();
+
+      // 32 and 32 pass the target, and the goal stops at it.
+      expect(await storage.goals.list()).toEqual([{ ...goal, reps: 60, achievedAt: '2026-11-02T12:00:00.000Z' }]);
+    });
+
+    it('lists the goals in the order they were set', async () => {
+      const later = newGoal(newId(), [pushUps], 100, new Date('2026-11-02T10:00:00.000Z'));
+      const earlier = newGoal(newId(), [squats], 100, new Date('2026-11-01T10:00:00.000Z'));
+
+      await storage.goals.save(later);
+      await storage.goals.save(earlier);
+
+      expect((await storage.goals.list()).map(({ id }) => id)).toEqual([earlier.id, later.id]);
+    });
+  });
+
   describe('fight in progress', () => {
     // §12.4: a reload does not lose the attempt in progress or change the opponent.
     it('keeps the attempt in progress until it is cleared', () => {
@@ -350,11 +401,15 @@ describe.each([
     expect(await browser.storage.exercises.list()).toEqual([]);
     expect(await browser.storage.settings.get('fight')).toBeNull();
     expect(await browser.storage.attempts.list()).toEqual({ items: [], nextCursor: null });
+    expect(await browser.storage.goals.list()).toEqual([]);
 
     await expect(browser.storage.settings.save(fightConfig())).rejects.toEqual(new StorageError('signed-out'));
     await expect(browser.storage.account.rename('Іван')).rejects.toEqual(new StorageError('signed-out'));
     await expect(browser.storage.account.setAnalytics(false)).rejects.toEqual(new StorageError('signed-out'));
     await expect(browser.storage.exercises.remove(newId())).rejects.toEqual(new StorageError('signed-out'));
+    await expect(browser.storage.goals.save(newGoal(newId(), [pushUps], 100, new Date()))).rejects.toEqual(
+      new StorageError('signed-out'),
+    );
     await expect(browser.storage.attempts.save(finishedFight('win', '2026-11-02T10:00:00.000Z'))).rejects.toEqual(
       new StorageError('signed-out'),
     );
@@ -401,6 +456,7 @@ describe.each([
     expect(await browser.storage.account.current()).toBeNull();
     expect(await browser.storage.attempts.list()).toEqual({ items: [], nextCursor: null });
     expect(await browser.storage.attempts.stats()).toMatchObject({ total: 0 });
+    expect(await browser.storage.goals.list()).toEqual([]);
     // The next person on this browser does not play for the account.
     await expect(browser.storage.attempts.save(finishedFight('win', '2026-11-02T10:00:00.000Z'))).rejects.toEqual(
       new StorageError('signed-out'),
@@ -413,6 +469,23 @@ describe.each([
     browser.signIn(OLENA);
 
     expect((await browser.storage.attempts.list()).items.map((stored) => stored.attempt.id)).toEqual([attempt]);
+  });
+
+  // §24.13: a goal belongs to the account that set it, and its id stays with it.
+  it('keeps the goals with their account', async () => {
+    browser.signIn(OLENA);
+    const goal = newGoal(newId(), [pushUps], 1000, new Date('2026-11-02T10:00:00.000Z'));
+    await browser.storage.goals.save(goal);
+    await browser.storage.account.signOut();
+    browser.signIn({ sub: '1002', name: 'Іван' });
+
+    expect(await browser.storage.goals.list()).toEqual([]);
+    await expect(browser.storage.goals.save({ ...goal, target: 5 })).rejects.toEqual(new StorageError('rejected'));
+
+    await browser.storage.account.signOut();
+    browser.signIn(OLENA);
+
+    expect(await browser.storage.goals.list()).toMatchObject([{ id: goal.id, target: 1000 }]);
   });
 
   // §15.5: deleting the account leaves the browser without one, and the next sign-in starts anew.

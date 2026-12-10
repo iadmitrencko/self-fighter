@@ -2,6 +2,7 @@ import { exerciseNameKey } from '../domain/catalog/exercise';
 import { isFightSession, isJourneySession, type Session } from '../domain/engine/session';
 import type { Attempt } from '../domain/history/attempt';
 import { computeStatistics } from '../domain/history/statistics';
+import { oldestGoalFirst, toTheSecond, trackGoal, type Goal } from '../domain/kozak/goals';
 import { computeGameRecord } from '../domain/kozak/record';
 import type {
   ActiveSessionStore,
@@ -43,6 +44,8 @@ interface Person {
   exercises: readonly CustomExercise[];
   settings: Settings;
   attempts: readonly Attempt[];
+  // §24.13: in the order they were set.
+  goals: readonly Goal[];
 }
 
 // The storage without a server, for tests of the screens. It behaves as the API does (section 3.7 of the plan).
@@ -95,6 +98,7 @@ export function createMemoryStorage({ signedIn = true }: MemoryStorageOptions = 
         exercises: [],
         settings: {},
         attempts: [],
+        goals: [],
       };
       people.set(created.user.id, created);
       current = created.user.id;
@@ -233,6 +237,29 @@ export function createMemoryStorage({ signedIn = true }: MemoryStorageOptions = 
       flush: () => Promise.resolve(),
       // Nothing waits: the memory is the server.
       unsent: () => Promise.resolve(0),
+    },
+    goals: {
+      list() {
+        const owner = person();
+
+        return Promise.resolve(owner === null ? [] : owner.goals.map((goal) => trackGoal(goal, owner.attempts)));
+      },
+      save(goal) {
+        // An id stays with its owner, as on the server.
+        if ([...people.values()].some((other) => other !== person() && other.goals.some(({ id }) => id === goal.id))) {
+          return Promise.reject(new StorageError('rejected'));
+        }
+
+        return write((owner) => {
+          const stored = { ...structuredClone(goal), createdAt: toTheSecond(goal.createdAt) };
+          owner.goals = [...owner.goals.filter(({ id }) => id !== goal.id), stored].sort(oldestGoalFirst);
+        });
+      },
+      remove(id) {
+        return write((owner) => {
+          owner.goals = owner.goals.filter((goal) => goal.id !== id);
+        });
+      },
     },
     gameSessions: {
       fight: sessionStore('fight', isFightSession),

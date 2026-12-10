@@ -1,6 +1,15 @@
 import { exerciseNameKey } from '../../domain/catalog/exercise';
 import type { Attempt, AttemptMode } from '../../domain/history/attempt';
 import { computeStatistics } from '../../domain/history/statistics';
+import {
+  GOAL_EXERCISES_MAX,
+  GOAL_TARGET_MAX,
+  GOAL_TARGET_MIN,
+  oldestGoalFirst,
+  toTheSecond,
+  trackGoal,
+  type Goal,
+} from '../../domain/kozak/goals';
 import { computeGameRecord } from '../../domain/kozak/record';
 import type { Outcome } from '../../domain/results/results';
 import { isRecord } from '../buffer';
@@ -28,6 +37,8 @@ interface User {
   exercises: CustomExercise[];
   settings: Settings;
   attempts: Attempt[];
+  // §24.13: in the order they were set.
+  goals: Goal[];
 }
 
 // What the device cookie of the browser leads to (section 3.7 of the plan): an account.
@@ -149,6 +160,14 @@ export function createFakeServer(): FakeServer {
       // The server keeps a year of days and a week of repetitions; the game needs no more of them.
       case 'GET game':
         return reply(200, computeGameRecord(user.attempts, url.searchParams.get('tz') ?? 'UTC'));
+      case 'GET goals':
+        return reply(200, user.goals.map((goal) => trackGoal(goal, user.attempts)));
+      case 'PUT goals/:id':
+        return saveGoal(user, id ?? '', body);
+      case 'DELETE goals/:id':
+        user.goals = user.goals.filter((goal) => goal.id !== id);
+
+        return reply(204);
       default:
         return reply(404, { error: 'not-found' });
     }
@@ -171,6 +190,21 @@ export function createFakeServer(): FakeServer {
     user.exercises = index === -1 ? [...user.exercises, exercise] : user.exercises.with(index, exercise);
 
     return reply(index === -1 ? 201 : 200, exercise);
+  }
+
+  function saveGoal(user: User, id: string, body: unknown): Response {
+    const goal = goalOf(id, body);
+
+    if (goal === null) {
+      return reply(422, { error: 'invalid-goal' });
+    }
+    if ([...users.values()].some((other) => other !== user && other.goals.some((item) => item.id === id))) {
+      return reply(409, { error: 'conflict' });
+    }
+    const created = !user.goals.some((item) => item.id === id);
+    user.goals = [...user.goals.filter((item) => item.id !== id), goal].sort(oldestGoalFirst);
+
+    return reply(created ? 201 : 200, trackGoal(goal, user.attempts));
   }
 
   function saveAttempt(user: User, id: string, body: unknown): Response {
@@ -230,6 +264,7 @@ export function createFakeServer(): FakeServer {
         exercises: [],
         settings: {},
         attempts: [],
+        goals: [],
       };
       Object.assign(account, { name, email });
       users.set(account.id, account);
@@ -257,6 +292,31 @@ export function createFakeServer(): FakeServer {
   };
 
   return server;
+}
+
+// The rules of backend/schema/goal.schema.json: every exercise once and a target within the limits.
+// The server keeps the moment of the goal to the second.
+function goalOf(id: string, body: unknown): Goal | null {
+  if (!isRecord(body) || Object.keys(body).length !== 3 || !Array.isArray(body.exercises) || typeof body.createdAt !== 'string') {
+    return null;
+  }
+  const exercises = body.exercises.flatMap((exercise: unknown) =>
+    isRecord(exercise) && typeof exercise.id === 'string' && typeof exercise.name === 'string'
+      ? [{ id: exercise.id, name: exercise.name }]
+      : [],
+  );
+  const { target } = body;
+  const valid =
+    exercises.length === body.exercises.length &&
+    exercises.length > 0 &&
+    exercises.length <= GOAL_EXERCISES_MAX &&
+    new Set(exercises.map((exercise) => exercise.id)).size === exercises.length &&
+    typeof target === 'number' &&
+    Number.isInteger(target) &&
+    target >= GOAL_TARGET_MIN &&
+    target <= GOAL_TARGET_MAX;
+
+  return valid ? { id, exercises, target, createdAt: toTheSecond(body.createdAt) } : null;
 }
 
 function filterOf(params: URLSearchParams): AttemptFilter {

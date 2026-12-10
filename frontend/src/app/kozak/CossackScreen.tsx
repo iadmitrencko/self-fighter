@@ -10,16 +10,17 @@ import { useGame } from '../game';
 import { useLoad } from '../useLoad';
 import { CossackFigure } from './art/Cossack';
 import { Glory } from './Glory';
+import { GoalsCard } from './Goals';
 import { Legend } from './Legend';
 import { kozakPaths } from './paths';
 import { cossackName, KozakIcon, KozakScreen, WithCossack, WithIcon } from './parts';
 import { useNow } from './record';
 
 /**
- * §24.1–§24.3, §24.7, §24.10–§24.12: the cossack of the player at full height with his name, rank,
+ * §24.1–§24.3, §24.7, §24.10–§24.13: the cossack of the player at full height with his name, rank,
  * the way to the next rank, the days in a row with a battle and his record of battles; the ways to
- * a fight and to the journey; and what he has done of every exercise, in all and in the last seven
- * days. The header of the game shows the energy, so this screen leaves it out. The one who defeated
+ * a fight and to the journey; the goals of the player in progress; and what he has done of every exercise, in
+ * all and in the last seven days. The header of the game shows the energy, so this screen leaves it out. The one who defeated
  * the King of robbers carries the title and the trophy of the legend as well (§24.9).
  */
 export function CossackScreen() {
@@ -79,6 +80,7 @@ export function CossackScreen() {
                 </div>
               </div>
             </section>
+            <GoalsCard catalog={exercises} />
             <Stats record={record} today={today} exercises={exercises} customFailed={custom.status === 'failed'} />
             {progress.done && <Legend at={record.duelAt} />}
           </>

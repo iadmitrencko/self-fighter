@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Workout\Infrastructure\Doctrine;
 
+use App\Shared\Domain\Instant;
 use App\Shared\Domain\UserId;
 use App\Shared\Infrastructure\Doctrine\UserIdType;
 use App\Workout\Domain\Attempt;
@@ -133,6 +134,39 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
         return array_map(
             static fn (array $row): array => [
                 'finishedAt' => self::instant($row['finished_at']),
+                'exercise' => (string) $row['exercise'],
+                'reps' => (int) $row['reps'],
+            ],
+            $rows,
+        );
+    }
+
+    // The time a fight finished comes from its document to the millisecond: the column keeps it to the second.
+    public function fightRepsSince(UserId $owner, \DateTimeImmutable $since): array
+    {
+        $rows = $this->entityManager->getConnection()->fetchAllAssociative(
+            <<<'SQL'
+                SELECT done.finished_at AS finished_at, done.exercise AS exercise, SUM(done.reps) AS reps
+                FROM (
+                    SELECT a.id AS id, a.document->>'$.finishedAt' AS finished_at, s.exercise AS exercise, s.reps AS reps
+                    FROM attempt a,
+                        JSON_TABLE(a.document, '$.result.exercises[*]' COLUMNS (
+                            exercise VARCHAR(80) PATH '$.exercise.id',
+                            NESTED PATH '$.sets[*]' COLUMNS (reps INT PATH '$.reps')
+                        )) s
+                    WHERE a.user_id = :owner AND a.mode = :fight AND a.finished_at >= :since AND s.reps > 0
+                ) done
+                GROUP BY done.id, done.finished_at, done.exercise
+                ORDER BY done.finished_at, done.id, done.exercise
+                SQL,
+            ['owner' => $owner, 'since' => self::utc($since), 'fight' => Mode::Fight->value],
+            ['owner' => UserIdType::NAME, 'since' => Types::DATETIME_IMMUTABLE],
+        );
+
+        return array_map(
+            static fn (array $row): array => [
+                'finishedAt' => Instant::parse(\is_string($row['finished_at']) ? $row['finished_at'] : '')
+                    ?? throw new \UnexpectedValueException('A fight without the time it finished.'),
                 'exercise' => (string) $row['exercise'],
                 'reps' => (int) $row['reps'],
             ],

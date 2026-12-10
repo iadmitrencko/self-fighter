@@ -13,6 +13,7 @@ import { FightEditor } from './fight/FightEditor';
 import { FightPlanRoute } from './fight/FightPlan';
 import { FightResult } from './fight/FightResult';
 import { GameStatus, PlayerMenu } from './GameHeader';
+import { GoalsScreen } from './GoalsScreen';
 import { HistoryScreen } from './HistoryScreen';
 import { KozakNotFound } from './journey/common';
 import { KOZAK_BASE, kozakPaths } from './paths';
@@ -73,6 +74,7 @@ function KozakRoutes() {
       <Route element={<KozakLayout />}>
         <Route index element={<CossackScreen />} />
         <Route path="ranks" element={<RanksScreen />} />
+        <Route path="goals" element={<GoalsScreen />} />
         <Route path="history" element={<HistoryScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
         <Route path="fight" element={<FightArena />}>
@@ -96,13 +98,15 @@ function KozakRoutes() {
   );
 }
 
-// The history is `more`: a phone finds it behind «Ще» beside the menu of the player. The settings
-// belong to the player rather than to the game, so only that menu leads there (GameHeader.tsx).
+// The goals and the history are `more`: a phone finds them behind «Ще» beside the menu of the player.
+// The settings belong to the player rather than to the game, so only that menu leads there
+// (GameHeader.tsx).
 const SECTIONS: readonly { to: string; icon: KozakIconName; label: string; end: boolean; more: boolean }[] = [
   { to: kozakPaths.cossack, icon: 'cossack', label: kozakTexts.nav.cossack, end: true, more: false },
   { to: kozakPaths.fight, icon: 'fight', label: kozakTexts.nav.fight, end: false, more: false },
   { to: kozakPaths.journey, icon: 'journey', label: kozakTexts.nav.journey, end: false, more: false },
   { to: kozakPaths.ranks, icon: 'ranks', label: kozakTexts.nav.ranks, end: false, more: false },
+  { to: kozakPaths.goals, icon: 'target', label: kozakTexts.nav.goals, end: false, more: true },
   { to: kozakPaths.history, icon: 'history', label: kozakTexts.nav.history, end: false, more: true },
 ];
 

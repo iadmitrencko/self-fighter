@@ -1,5 +1,7 @@
 import { isFightSession, isJourneySession } from '../domain/engine/session';
+import type { Attempt } from '../domain/history/attempt';
 import { computeStatistics } from '../domain/history/statistics';
+import { advanceGoal, type TrackedGoal } from '../domain/kozak/goals';
 import { addGameRecords, computeGameRecord, EMPTY_RECORD, type GameRecord } from '../domain/kozak/record';
 import {
   asAttempt,
@@ -20,6 +22,7 @@ import type {
   CustomExercise,
   ExerciseStore,
   GameStorage,
+  GoalStore,
   Settings,
   SettingsStore,
   StoredAttempt,
@@ -33,6 +36,7 @@ import {
   parseExercise,
   parseExercises,
   parseGameRecord,
+  parseGoals,
   parseMe,
   parsePage,
   parseSettings,
@@ -79,6 +83,8 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
   let flushing: Promise<void> | null = null;
   // What the server last said about the game of this user: a battle starts without the network (§15.4).
   let lastGame: GameRecord | null = null;
+  // And about the goals of this user, so they show without the network too (§24.13).
+  let lastGoals: readonly TrackedGoal[] | null = null;
   let retryDelay = RETRY_FIRST_MS;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -100,6 +106,7 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
       settingsMap.clear();
       analyticsChoice.clear();
       lastGame = null;
+      lastGoals = null;
     }
     known = browser;
     answered = true;
@@ -150,6 +157,24 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
     }
 
     return reply;
+  }
+
+  // Without the network the browser is who the server said last, so a battle still ends.
+  function present(): Promise<BrowserState> {
+    return me.get().catch((error: unknown) => {
+      if (answered && isOffline(error)) {
+        return known;
+      }
+      throw error;
+    });
+  }
+
+  // A battle finished without the network has spent its energy and won its level already. One the
+  // server refused counts for nothing: the server keeps the energy (§24.4).
+  function unsentBattles(browser: BrowserState, filter: AttemptFilter): Attempt[] {
+    return waiting(browser, filter)
+      .filter(({ status }) => status === 'pending')
+      .map(({ attempt }) => attempt);
   }
 
   function waiting(browser: BrowserState, filter: AttemptFilter): StoredAttempt[] {
@@ -308,13 +333,7 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
       return addStatistics(saved, queued);
     },
     async game(timeZone) {
-      // Without the network the browser is who the server said last, so a battle still ends.
-      const browser = await me.get().catch((error: unknown) => {
-        if (answered && error instanceof StorageError && error.code === 'offline') {
-          return known;
-        }
-        throw error;
-      });
+      const browser = await present();
       let saved: GameRecord;
 
       try {
@@ -322,21 +341,13 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
         saved = reply.status === 401 ? forgotten(EMPTY_RECORD) : parseGameRecord(expectStatus(reply, 200));
         lastGame = saved;
       } catch (error) {
-        if (lastGame === null || !(error instanceof StorageError) || error.code !== 'offline') {
+        if (lastGame === null || !isOffline(error)) {
           throw error;
         }
         saved = lastGame;
       }
-      // A battle finished without the network has spent its energy and won its level already. One
-      // the server refused counts for nothing: the server keeps the energy (§24.4).
-      const queued = computeGameRecord(
-        waiting(browser, {})
-          .filter(({ status }) => status === 'pending')
-          .map(({ attempt }) => attempt),
-        timeZone,
-      );
 
-      return addGameRecords(saved, queued);
+      return addGameRecords(saved, computeGameRecord(unsentBattles(browser, {}), timeZone));
     },
     // A run that has already started may miss attempts queued after it, so runs follow one another.
     flush() {
@@ -355,6 +366,33 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
     },
   };
 
+  const goals: GoalStore = {
+    async list() {
+      const browser = await present();
+      let saved: readonly TrackedGoal[];
+
+      try {
+        saved = await read([], '/api/v1/goals', parseGoals);
+        lastGoals = saved;
+      } catch (error) {
+        if (lastGoals === null || !isOffline(error)) {
+          throw error;
+        }
+        saved = lastGoals;
+      }
+      // §24.13: only the fights bring repetitions, those that wait for the network too.
+      const fights = unsentBattles(browser, { mode: 'fight' });
+
+      return saved.map((goal) => advanceGoal(goal, fights));
+    },
+    async save({ id, exercises, target, createdAt }) {
+      expectStatus(await write('PUT', `/api/v1/goals/${id}`, { exercises, target, createdAt }), 200, 201);
+    },
+    async remove(id) {
+      expectStatus(await write('DELETE', `/api/v1/goals/${id}`), 204);
+    },
+  };
+
   return {
     get persistent() {
       return buffer.persistent;
@@ -363,8 +401,13 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
     exercises,
     settings,
     attempts,
+    goals,
     gameSessions,
   };
+}
+
+function isOffline(error: unknown): boolean {
+  return error instanceof StorageError && error.code === 'offline';
 }
 
 interface Cached<T> {
