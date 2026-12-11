@@ -1,14 +1,17 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { DONE_REPS_MAX, DONE_REPS_MIN } from '../../../domain/config/limits';
 import { doneReps, nextStageIndex, type Session } from '../../../domain/engine/session';
 import { finalize, type Attempt } from '../../../domain/history/attempt';
 import { clampDoneReps, completeSet, retreat } from '../../../domain/kozak/battle';
-import { battleTexts } from '../../../i18n/kozak';
+import { battleExercises, goalExercises, goalsReachedBy, type TrackedGoal } from '../../../domain/kozak/goals';
+import { battleTexts, goalTexts } from '../../../i18n/kozak';
 import { commonTexts } from '../../../i18n/uk';
 import type { ActiveSessionStore } from '../../../storage/contract';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { useGame } from '../../game';
+import { showToast } from '../../toast';
+import { useLoad } from '../../useLoad';
 import { KozakIcon } from '../parts';
 
 // What the screen says about the set to do now: what it is above the line, whose repetitions below it.
@@ -51,14 +54,14 @@ const SEGMENTS_MAX = 30;
 /**
  * Screen 6 of kozak_design for a level of the journey and a fight alike: one set after another,
  * as big as can be read from two meters. There is no timer: the player rests as long as needed and
- * says when a set is done (§6, §24.5). Leaving in the middle loses the battle.
+ * says when a set is done (§6, §24.5). Leaving in the middle loses the battle. The set that takes a
+ * goal of the player to its target says so in a toast (§24.13).
  */
 export function Battle<TSession extends Session>({
   store,
   exitTo,
   resultOf,
   view,
-  onSetDone,
   onSaved,
 }: {
   store: ActiveSessionStore<TSession>;
@@ -66,8 +69,6 @@ export function Battle<TSession extends Session>({
   exitTo: string;
   resultOf: (id: string) => string;
   view: BattleView<TSession>;
-  // A set is done: the battle before it and after it, such as for the goals it reaches (§24.13).
-  onSetDone?: (before: TSession, after: TSession) => void;
   onSaved?: (attempt: Attempt) => void;
 }) {
   const { storage, deps } = useGame();
@@ -82,6 +83,7 @@ export function Battle<TSession extends Session>({
   const finishing = useRef(false);
 
   useWakeLock();
+  const toastGoals = useGoalToasts();
 
   if (session === null) {
     return <Navigate to={exitTo} replace />;
@@ -119,7 +121,7 @@ export function Battle<TSession extends Session>({
     setPaused(false);
     setSaid(null);
     setSession(next);
-    onSetDone?.(session, next);
+    toastGoals(session, next);
 
     if (nextStageIndex(next) === null) {
       finishing.current = true;
@@ -441,6 +443,29 @@ function Progress({ stages, current }: { stages: Session['stages']; current: num
       ))}
     </div>
   );
+}
+
+const NO_GOALS: readonly TrackedGoal[] = [];
+
+/**
+ * §24.13: a set that takes a goal of the player to its target says so in a toast, in a fight, a level
+ * of the journey and a battle of the duel alike. The goals stand as the battles before this one left
+ * them; without them the battle goes on in silence.
+ */
+function useGoalToasts(): (before: Session, after: Session) => void {
+  const { storage } = useGame();
+  const listGoals = useCallback(() => storage.goals.list(), [storage]);
+  const [goals] = useLoad(listGoals);
+  const tracked = goals.status === 'ready' ? goals.value : NO_GOALS;
+
+  return (before, after) => {
+    for (const goal of goalsReachedBy(tracked, before, after)) {
+      // The battle names its exercises as the player knows them now.
+      const names = goalTexts.names(goalExercises(goal, battleExercises(after)).map(({ name }) => name));
+
+      showToast(goalTexts.reachedTitle, goalTexts.reached(names, goal.target));
+    }
+  };
 }
 
 // The screen must not go dark in the middle of a set (§6 of the spec): the Wake Lock keeps it on.

@@ -164,8 +164,9 @@ function exercisesOf(attempt: Attempt): Readonly<Record<string, ExerciseTotal>> 
 }
 
 // The sets of a battle done, with their exercise: in a battle won or left in the middle alike. A set
-// of a fight brings the repetitions the player did (§6.4), whatever the plan was.
-function setsDone(attempt: Attempt): readonly (readonly [exercise: string, reps: number])[] {
+// of a fight brings the repetitions the player did (§6.4), whatever the plan was, and one of the
+// journey those planned. The goals of the player count them as the statistics do (§24.13).
+export function setsDone(attempt: Attempt): readonly (readonly [exercise: string, reps: number])[] {
   switch (attempt.mode) {
     case 'fight':
       return attempt.result.exercises.flatMap(({ exercise, sets }) =>

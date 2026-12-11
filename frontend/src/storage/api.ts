@@ -380,10 +380,10 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
         }
         saved = lastGoals;
       }
-      // §24.13: only the fights bring repetitions, those that wait for the network too.
-      const fights = unsentBattles(browser, { mode: 'fight' });
+      // §24.13: every battle brings repetitions, those that wait for the network too.
+      const battles = unsentBattles(browser, {});
 
-      return saved.map((goal) => advanceGoal(goal, fights));
+      return saved.map((goal) => advanceGoal(goal, battles));
     },
     async save({ id, exercises, target, createdAt }) {
       expectStatus(await write('PUT', `/api/v1/goals/${id}`, { exercises, target, createdAt }), 200, 201);

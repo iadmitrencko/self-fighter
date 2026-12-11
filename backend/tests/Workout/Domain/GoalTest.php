@@ -49,8 +49,8 @@ final class GoalTest extends TestCase
         yield 'a day that does not exist' => [[...$goal, 'createdAt' => '2026-02-30T10:00:00.000Z']];
     }
 
-    // §24.13: the fights since the goal was set bring the repetitions of its exercises.
-    public function testCountsTheRepetitionsOfItsExercisesInTheFightsSinceItWasSet(): void
+    // §24.13: the battles since the goal was set bring the repetitions of its exercises.
+    public function testCountsTheRepetitionsOfItsExercisesInTheBattlesSinceItWasSet(): void
     {
         $goal = $this->goal([self::PUSH_UPS], 50, '2026-12-10T10:00:00.000Z');
 
@@ -66,9 +66,9 @@ final class GoalTest extends TestCase
         self::assertNull($progress->achievedAt);
     }
 
-    // The exercises of a goal add up, and the fight that reaches the target achieves it: the goal stops
-    // at the target, and later fights count no more.
-    public function testIsAchievedByTheFightThatReachesTheTarget(): void
+    // The exercises of a goal add up, and the battle that reaches the target achieves it: the goal
+    // stops at the target, and later battles count no more.
+    public function testIsAchievedByTheBattleThatReachesTheTarget(): void
     {
         $goal = $this->goal([self::PUSH_UPS, self::SQUATS], 100, '2026-12-10T10:00:00.000Z');
 

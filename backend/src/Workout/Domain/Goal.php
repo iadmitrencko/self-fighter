@@ -8,9 +8,10 @@ use App\Shared\Domain\UserId;
 
 /**
  * §24.13: a number of repetitions of one exercise or of several together that the player sets out
- * to do. Every fight that finishes after the goal is set brings it the repetitions of its exercises;
- * the levels of the journey and the battles of the duel bring nothing. The progress is not kept: it
- * is counted from the attempts every time, as the rest of the record of the game (§24.3).
+ * to do. Every battle that finishes after the goal is set brings it the repetitions of its exercises,
+ * as it brings them to the statistics (§24.10): a fight those the player did, a level of the journey
+ * and a battle of the duel those of the sets done. The progress is not kept: it is counted from the
+ * attempts every time, as the rest of the record of the game (§24.3).
  */
 final class Goal
 {
@@ -56,7 +57,7 @@ final class Goal
         return $this->target;
     }
 
-    // From this moment the fights count.
+    // From this moment the battles count.
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
@@ -68,19 +69,19 @@ final class Goal
     }
 
     /**
-     * The repetitions of the exercises of the goal in the fights that finished since it was set, and
-     * when the fight that reached the target finished. The repetitions come for each exercise of each
-     * fight, in the order the fights finished.
+     * The repetitions of the exercises of the goal in the battles that finished since it was set, and
+     * when the battle that reached the target finished. The repetitions come for each exercise of each
+     * battle, in the order the battles finished.
      *
-     * @param iterable<array{finishedAt: \DateTimeImmutable, exercise: string, reps: int}> $fightReps
+     * @param iterable<array{finishedAt: \DateTimeImmutable, exercise: string, reps: int}> $battleReps
      */
-    public function progress(iterable $fightReps): GoalProgress
+    public function progress(iterable $battleReps): GoalProgress
     {
         $counted = array_column($this->exercises, 'id');
         $reps = 0;
         $achievedAt = null;
 
-        foreach ($fightReps as ['finishedAt' => $finishedAt, 'exercise' => $exercise, 'reps' => $done]) {
+        foreach ($battleReps as ['finishedAt' => $finishedAt, 'exercise' => $exercise, 'reps' => $done]) {
             // A goal reached counts no more: it stays at its target.
             if (null !== $achievedAt || $finishedAt < $this->createdAt || !\in_array($exercise, $counted, true)) {
                 continue;

@@ -1,6 +1,7 @@
 import type { ExerciseRef } from '../catalog/exercise';
-import { doneReps, type FightSession } from '../engine/session';
-import type { Attempt, FightAttempt } from '../history/attempt';
+import { doneReps, type Session, type SetStage } from '../engine/session';
+import type { Attempt } from '../history/attempt';
+import { setsDone } from './record';
 
 // §24.13: the limits of a goal. The server takes them from backend/schema/goal.schema.json, and a
 // test keeps the two the same.
@@ -12,8 +13,9 @@ export const GOAL_EXERCISES_MAX = 20;
 
 /**
  * §24.13: a number of repetitions of one exercise or of several together that the player sets out
- * to do. Every fight that finishes from the moment the goal is set brings it the repetitions of its
- * exercises until it is reached; the levels of the journey and the battles of the duel bring nothing.
+ * to do. Every battle that finishes from the moment the goal is set brings it the repetitions of its
+ * exercises until it is reached, as it brings them to the statistics (§24.10): a fight those the
+ * player did, a level of the journey and a battle of the duel those of the sets done.
  */
 export interface Goal {
   readonly id: string;
@@ -21,19 +23,19 @@ export interface Goal {
   readonly exercises: readonly ExerciseRef[];
   // The repetitions of all its exercises together.
   readonly target: number;
-  // From this moment the fights count. It keeps whole seconds, as the server keeps the end of a fight.
+  // From this moment the battles count. It keeps whole seconds, as the server keeps the end of a battle.
   readonly createdAt: string;
 }
 
-// A goal with how far the fights have taken it.
+// A goal with how far the battles have taken it.
 export interface TrackedGoal extends Goal {
   // The repetitions of its exercises since it was set, up to the target: a goal reached counts no more.
   readonly reps: number;
-  // When the fight that reached the target finished, or null while the target is ahead.
+  // When the battle that reached the target finished, or null while the target is ahead.
   readonly achievedAt: string | null;
 }
 
-// §24.13: a goal the fights still bring closer, or one they have reached.
+// §24.13: a goal the battles still bring closer, or one they have reached.
 export type GoalStatus = 'active' | 'reached';
 
 export interface GoalDraft {
@@ -76,42 +78,42 @@ export function validateGoalDraft({ exercises, target }: GoalDraft): GoalValidat
     : { ok: true, exercises: chosen.map(({ id, name }) => ({ id, name })), target: clampGoalTarget(Number(typed)) };
 }
 
-// A goal set now: the fights that finish from this second on count.
+// A goal set now: the battles that finish from this second on count.
 export function newGoal(id: string, exercises: readonly ExerciseRef[], target: number, now: Date): Goal {
   return { id, exercises, target, createdAt: toTheSecond(now.toISOString()) };
 }
 
-// The server keeps the moment of a goal to the second, as it keeps the end of a fight.
+// The server keeps the moment of a goal to the second, as it keeps the end of a battle.
 export function toTheSecond(instant: string): string {
   return `${instant.slice(0, 19)}.000Z`;
 }
 
-// A goal before its first fight.
+// A goal before its first battle.
 export function trackGoal(goal: Goal, attempts: readonly Attempt[]): TrackedGoal {
   return advanceGoal({ ...goal, reps: 0, achievedAt: null }, attempts);
 }
 
 /**
- * The goal with the repetitions of more fights, such as those that wait in the browser for the
- * server: of its exercises, in the fights that finished since it was set, in the order they finished,
- * until the target. A battle that never started took no energy and brings nothing, as in the record
- * of the game.
+ * The goal with the repetitions of more battles, such as those that wait in the browser for the
+ * server: of its exercises, in the battles that finished since it was set, in the order they
+ * finished, until the target. A battle that never started took no energy and brings nothing, as in
+ * the record of the game.
  */
 export function advanceGoal(goal: TrackedGoal, attempts: readonly Attempt[]): TrackedGoal {
   const counted = new Set(goal.exercises.map(({ id }) => id));
-  const fights = attempts
-    .filter((attempt): attempt is FightAttempt => attempt.mode === 'fight' && attempt.game !== null && attempt.finishedAt >= goal.createdAt)
+  const battles = attempts
+    .filter((attempt) => attempt.game !== null && attempt.finishedAt >= goal.createdAt)
     .toSorted((a, b) => compare(a.finishedAt, b.finishedAt) || compare(a.id, b.id));
   let { reps, achievedAt } = goal;
 
-  for (const fight of fights) {
+  for (const battle of battles) {
     if (achievedAt !== null) {
       break;
     }
-    reps = Math.min(goal.target, reps + repsOf(fight, counted));
+    reps = Math.min(goal.target, reps + repsOf(battle, counted));
 
     if (reps === goal.target) {
-      achievedAt = fight.finishedAt;
+      achievedAt = battle.finishedAt;
     }
   }
 
@@ -119,10 +121,10 @@ export function advanceGoal(goal: TrackedGoal, attempts: readonly Attempt[]): Tr
 }
 
 /**
- * The goals a set of a fight in progress has just reached: the sets done before it left them short
- * of their target, and with it they get there. `goals` stand as the fights before this one left them.
+ * The goals a set of a battle in progress has just reached: the sets done before it left them short
+ * of their target, and with it they get there. `goals` stand as the battles before this one left them.
  */
-export function goalsReachedBy(goals: readonly TrackedGoal[], before: FightSession, after: FightSession): readonly TrackedGoal[] {
+export function goalsReachedBy(goals: readonly TrackedGoal[], before: Session, after: Session): readonly TrackedGoal[] {
   return goals.filter((goal) => {
     const counted = new Set(goal.exercises.map(({ id }) => id));
 
@@ -130,9 +132,32 @@ export function goalsReachedBy(goals: readonly TrackedGoal[], before: FightSessi
   });
 }
 
-// What the sets of a fight in progress have done so far of the exercises of a goal.
-function sessionReps({ stages }: FightSession, exercises: ReadonlySet<string>): number {
-  return stages.filter(({ exercise }) => exercises.has(exercise.id)).reduce((sum, stage) => sum + doneReps(stage), 0);
+// What the sets of a battle in progress have done so far of the exercises of a goal.
+function sessionReps(session: Session, exercises: ReadonlySet<string>): number {
+  return setsOf(session).reduce((sum, [exercise, stage]) => sum + (exercises.has(exercise) ? doneReps(stage) : 0), 0);
+}
+
+// The exercises of a battle in progress, named as the player knows them now.
+export function battleExercises(session: Session): readonly ExerciseRef[] {
+  switch (session.mode) {
+    case 'fight':
+      return session.config.exercises;
+    case 'campaign':
+      return [session.config.exercise];
+    case 'duel':
+      return session.config.sets.map(({ exercise }) => exercise);
+  }
+}
+
+// The sets of a battle in progress with their exercise: a level of the journey names it once for all.
+function setsOf(session: Session): readonly (readonly [exercise: string, stage: SetStage])[] {
+  if (session.mode === 'campaign') {
+    const { id } = session.config.exercise;
+
+    return session.stages.map((stage) => [id, stage] as const);
+  }
+
+  return session.stages.map((stage) => [stage.exercise.id, stage] as const);
 }
 
 // The order the goals were set in, as the server lists them.
@@ -154,12 +179,10 @@ function compare(a: string, b: string): number {
   return Number(a > b) - Number(a < b);
 }
 
-// §6.4: a set of a fight brings the repetitions the player did; one left undone brings nothing.
-function repsOf(fight: FightAttempt, exercises: ReadonlySet<string>): number {
-  return fight.result.exercises
-    .filter(({ exercise }) => exercises.has(exercise.id))
-    .flatMap(({ sets }) => sets)
-    .reduce((sum, { reps }) => sum + (reps ?? 0), 0);
+// What a battle brings the exercises of a goal, as to the statistics: a set of a fight the
+// repetitions the player did (§6.4), one of the journey those planned once it is done.
+function repsOf(battle: Attempt, exercises: ReadonlySet<string>): number {
+  return setsDone(battle).reduce((sum, [exercise, reps]) => sum + (exercises.has(exercise) ? reps : 0), 0);
 }
 
 // What is left to do, nothing once the target is reached.

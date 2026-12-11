@@ -7,7 +7,7 @@ import { createBrowserBuffer, type BrowserBuffer } from './buffer';
 import type { GameStorage } from './contract';
 import { StorageError } from './errors';
 import { newId } from './ids';
-import { finishedFight, gameFight, levelAttempt } from './testing/attempts';
+import { duelAttempt, finishedFight, gameFight, levelAttempt } from './testing/attempts';
 import { createFakeServer, type FakeServer } from './testing/fakeServer';
 
 const NO_TALLY = { wins: 0, draws: 0, losses: 0 };
@@ -259,23 +259,28 @@ describe('storage over the API', () => {
     });
   });
 
-  // §24.13: a fight that waits for the network works toward the goals already.
+  // §24.13: a battle that waits for the network works toward the goals already, one of the journey too.
   describe('the goals without the network', () => {
     const goal = newGoal(newId(), [pushUps], 50, new Date('2026-11-02T09:00:00.000Z'));
     // Push-ups 10, 12 and 10.
     const fight = (finishedAt: string) => gameFight('win', finishedAt, '2026-11-02T20:00:00.000Z');
 
-    it('counts a fight that waits for the network with what the server said last', async () => {
+    it('counts the battles that wait for the network with what the server said last', async () => {
       await storage.goals.save(goal);
       await storage.attempts.save(fight('2026-11-02T10:00:00.000Z'));
       await storage.attempts.flush();
       expect(await storage.goals.list()).toMatchObject([{ reps: 32, achievedAt: null }]);
 
       server.online = false;
+      // Push-ups 15 of a battle of the duel left before its 20 and 25.
+      await storage.attempts.save(duelAttempt(1, '2026-11-02T10:30:00.000Z', '2026-11-02T12:30:00.000Z', { retreatAt: 1 }));
+      await storage.attempts.flush();
+      expect(await storage.goals.list()).toMatchObject([{ reps: 47, achievedAt: null }]);
+
       await storage.attempts.save(fight('2026-11-02T11:00:00.000Z'));
       await storage.attempts.flush();
 
-      // 32 and 32 pass the target of 50, and the goal stops at it.
+      // 47 and 32 pass the target of 50, and the goal stops at it.
       expect(await storage.goals.list()).toMatchObject([{ id: goal.id, reps: 50, achievedAt: '2026-11-02T11:00:00.000Z' }]);
     });
 

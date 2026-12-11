@@ -39,20 +39,13 @@ interface AttemptRepository
     public function exerciseTotals(UserId $owner): array;
 
     /**
-     * §24.10: the repetitions done of each exercise in every battle that finished since the moment,
-     * with the time it finished.
+     * §24.10, §24.13: the repetitions done of each exercise in every battle that finished since the
+     * moment, fights, levels of the journey and battles of the duel alike, with the time it finished to
+     * the millisecond, in that order.
      *
      * @return list<array{finishedAt: \DateTimeImmutable, exercise: string, reps: int}>
      */
     public function repsSince(UserId $owner, \DateTimeImmutable $since): array;
-
-    /**
-     * §24.13: the repetitions done of each exercise in every fight that finished since the moment,
-     * with the time it finished, in that order. The levels of the journey and the duel stay out.
-     *
-     * @return list<array{finishedAt: \DateTimeImmutable, exercise: string, reps: int}>
-     */
-    public function fightRepsSince(UserId $owner, \DateTimeImmutable $since): array;
 
     /**
      * §24.12: when the battles that finished since the moment ended, a battle left before its first

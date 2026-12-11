@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 import { EXERCISE_NAME_MAX } from '../config/limits';
-import { createSession, markSet, type FightSession } from '../engine/session';
+import { createSession, markSet, type FightSession, type Session } from '../engine/session';
 import { finalize, type FightAttempt } from '../history/attempt';
 import {
   campaignAttempt,
@@ -19,6 +19,7 @@ import {
 } from '../testing/fixtures';
 import {
   advanceGoal,
+  battleExercises,
   clampGoalTarget,
   GOAL_EXERCISES_MAX,
   GOAL_TARGET_DEFAULT,
@@ -137,16 +138,24 @@ describe('goals', () => {
     expect(goalLeft(tracked)).toBe(0);
   });
 
-  // §24.13: the journey and the duel bring nothing, nor does a battle that never took energy.
-  it('take nothing from the journey and the duel', () => {
-    const level = { ...campaignAttempt('forest-ravens/1/1', 'win', undefined, { exercise: pushUps }), finishedAt: '2026-12-10T11:00:00.000Z' };
+  // §24.13: the journey and the duel bring the planned repetitions of every set done, as they bring
+  // them to the statistics; a battle that never took energy brings nothing.
+  it('count the sets done in the journey and the duel', () => {
+    // Push-ups 1 and 1 done, and the last 1 left.
+    const level = {
+      ...campaignAttempt('forest-ravens/1/1', 'loss', undefined, { exercise: pushUps, retreatAt: 2 }),
+      finishedAt: '2026-12-10T11:00:00.000Z',
+    };
+    // Push-ups 15, 20 and 25.
     const duel = duelBattle(1, '2026-12-10T12:00:00.000Z', '2026-12-10T14:00:00.000Z');
     const unstarted = { ...fightAt('2026-12-10T13:00:00.000Z'), game: null };
 
-    expect(trackGoal(goal([pushUps, squats, pullUps]), [level, duel, unstarted]).reps).toBe(0);
+    expect(trackGoal(goal([pushUps, squats, pullUps]), [level, duel, unstarted])).toMatchObject({ reps: 62, achievedAt: null });
+    expect(trackGoal(goal([pushUps], 50), [duel, level])).toMatchObject({ reps: 50, achievedAt: '2026-12-10T12:00:00.000Z' });
+    expect(trackGoal(goal([squats]), [level, duel]).reps).toBe(0);
   });
 
-  // The fights that wait in the browser add to what the server counted.
+  // The battles that wait in the browser add to what the server counted.
   it('go on from what the server counted', () => {
     const counted = { ...goal([squats], 100), reps: 60, achievedAt: null };
 
@@ -169,7 +178,7 @@ describe('goals', () => {
     expect(trackGoal(goal([pushUps]), [fight]).reps).toBe(25);
   });
 
-  // §24.13: the toast of a fight in progress: the set that takes a goal to its target reaches it, once.
+  // §24.13: the toast of a battle in progress: the set that takes a goal to its target reaches it, once.
   it('are reached by the set that takes them to their target', () => {
     const tracked = (id: string, exercises: Goal['exercises'], target: number, reps: number): TrackedGoal => ({
       ...goal(exercises, target),
@@ -201,6 +210,62 @@ describe('goals', () => {
 
     expect(goalsReachedBy(goals, start, markSet(start, true, 0))).toEqual([]);
     expect(goalsReachedBy(goals, start, markSet(start, true, 20)).map(({ id }) => id)).toEqual(['push-ups', 'both']);
+  });
+
+  // A set of the journey brings its planned repetitions once done: a level names its exercise once,
+  // a battle of the duel in every set.
+  it('are reached in the journey and the duel too', () => {
+    const goals: TrackedGoal[] = [
+      { ...goal([pushUps], 100), id: 'push-ups', reps: 75, achievedAt: null },
+      { ...goal([squats], 25), id: 'squats', reps: 0, achievedAt: null },
+    ];
+    const reachedIn = (first: Session): string[][] => {
+      const reached: string[][] = [];
+      let session = first;
+
+      for (let set = 0; set < first.stages.length; set += 1) {
+        const next = markSet(session, true);
+
+        reached.push(goalsReachedBy(goals, session, next).map(({ id }) => id));
+        session = next;
+      }
+
+      return reached;
+    };
+    const level = createSession({ mode: 'campaign', level: 'forest-ravens/1/1', exercise: pushUps, sets: [10, 15, 10] }, testDeps());
+    const duel = createSession(
+      {
+        mode: 'duel',
+        round: 'final-battle/1/1',
+        from: 0,
+        sets: [
+          { exercise: pushUps, reps: 15 },
+          { exercise: squats, reps: 25 },
+          { exercise: pushUps, reps: 10 },
+        ],
+      },
+      testDeps(),
+    );
+
+    expect(reachedIn(level)).toEqual([[], ['push-ups'], []]);
+    expect(reachedIn(duel)).toEqual([[], ['squats'], ['push-ups']]);
+    // A set left undone brings nothing.
+    expect(goalsReachedBy(goals, duel, markSet(markSet(duel, true), false))).toEqual([]);
+  });
+
+  // The toast of a battle names the exercises of a goal as the battle names them now.
+  it('take the names of their exercises from the battle in progress', () => {
+    const burpees = { id: '0195f2a4-6b1e-7c3d-8e9f-0a1b2c3d4e5f', name: 'Бурпі' };
+    const fight = createSession(fightConfig({ exercises: [{ ...burpees, sets: [10] }] }), testDeps());
+    const level = createSession({ mode: 'campaign', level: 'forest-ravens/1/1', exercise: pushUps, sets: [1] }, testDeps());
+    const duel = createSession({ mode: 'duel', round: 'final-battle/1/1', from: 0, sets: [{ exercise: squats, reps: 15 }] }, testDeps());
+
+    expect(goalExercises(goal([{ ...burpees, name: 'Берпі' }, pushUps]), battleExercises(fight)).map(({ name }) => name)).toEqual([
+      'Бурпі',
+      'Відтискання',
+    ]);
+    expect(battleExercises(level)).toEqual([pushUps]);
+    expect(battleExercises(duel)).toEqual([squats]);
   });
 
   it('show the names the catalog gives their exercises now', () => {

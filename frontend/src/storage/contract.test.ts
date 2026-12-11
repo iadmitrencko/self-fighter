@@ -299,20 +299,22 @@ describe.each([
       expect(await storage.goals.list()).toEqual([]);
     });
 
-    // Only the fights since the goal was set bring its exercises, up to its target: neither the journey
-    // nor the duel do.
-    it('counts the repetitions of the fights since the goal was set', async () => {
-      const goal = newGoal(newId(), [pushUps], 60, new Date('2026-11-02T10:00:00.000Z'));
+    // Every battle since the goal was set brings its exercises, up to its target: a fight the
+    // repetitions done, a level of the journey and a battle of the duel those of the sets done.
+    it('counts the repetitions of every battle since the goal was set', async () => {
+      const goal = newGoal(newId(), [pushUps, pullUps], 95, new Date('2026-11-02T10:00:00.000Z'));
       await storage.goals.save(goal);
-      // Push-ups 10, 12 and 10 in every fight, before the goal too, and a retreat keeps them all.
+      // Push-ups 10, 12 and 10 in every fight, before the goal too.
       await storage.attempts.save(gameFight('win', '2026-11-01T11:00:00.000Z', '2026-11-01T13:00:00.000Z'));
       await storage.attempts.save(gameFight('win', '2026-11-02T11:00:00.000Z', '2026-11-02T13:00:00.000Z'));
+      // Pull-ups 1, 1 and 1 in a level, then push-ups 15, 20 and 25 in a battle of the duel.
+      await storage.attempts.save(levelAttempt('forest-ravens/1/1', 'win', '2026-11-02T11:15:00.000Z', '2026-11-02T12:15:00.000Z'));
       await storage.attempts.save(duelAttempt(1, '2026-11-02T11:30:00.000Z', '2026-11-02T13:30:00.000Z'));
       await storage.attempts.save(gameFight('loss', '2026-11-02T12:00:00.000Z', '2026-11-02T15:00:00.000Z'));
       await storage.attempts.flush();
 
-      // 32 and 32 pass the target, and the goal stops at it.
-      expect(await storage.goals.list()).toEqual([{ ...goal, reps: 60, achievedAt: '2026-11-02T12:00:00.000Z' }]);
+      // 32, 3 and 60 reach the target in the duel, and the fight after it counts no more.
+      expect(await storage.goals.list()).toEqual([{ ...goal, reps: 95, achievedAt: '2026-11-02T11:30:00.000Z' }]);
     });
 
     it('lists the goals in the order they were set', async () => {

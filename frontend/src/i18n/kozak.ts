@@ -158,11 +158,12 @@ const exerciseList = new Intl.ListFormat('uk', { type: 'conjunction' });
 // After a number: «1 000 повторень», «ще 2 повторення».
 const repsWord = (count: number) => plural(count, { one: 'повторення', few: 'повторення', many: 'повторень' });
 
-// §24.13: the goals of the player: repetitions of one exercise or of several together that every fight
-// since the goal was set brings closer. The journey and the duel bring them nothing.
+// §24.13: the goals of the player: repetitions of one exercise or of several together that every
+// battle since the goal was set brings closer, in fights and in the journey alike. «Кожен бій» says
+// so: a level of the journey and a battle of the duel are battles too.
 export const goalTexts = {
   title: 'Цілі',
-  lead: 'Постав собі ціль: кількість повторень однієї вправи чи кількох разом. Рахуються лише повторення з боїв.',
+  lead: 'Постав собі ціль: кількість повторень однієї вправи чи кількох разом. Рахуються повторення і з боїв, і з походу.',
   add: 'Додати ціль',
   // Before the first goal, the start of the sentence leads to the section of the goals.
   setFirst: 'Постав собі ціль',
@@ -184,7 +185,7 @@ export const goalTexts = {
   // Under the bar of a goal: «з 10 грудня · ще 588 повторень».
   since: (day: string) => `з ${day}`,
   left: (left: number) => `ще ${formatCount(left)} ${repsWord(left)}`,
-  // A goal reached, «✓ Досягнуто 24 грудня»: the fights since count no more.
+  // A goal reached, «✓ Досягнуто 24 грудня»: the battles since count no more.
   achieved: 'Досягнуто',
   bar: (names: string) => `Поступ до цілі: ${names}`,
   remove: (names: string, target: number) => `Видалити ціль: ${names}, ${formatCount(target)} ${repsWord(target)}`,
@@ -196,13 +197,13 @@ export const goalTexts = {
   target: 'Скільки повторень',
   targetHint: `Від ${formatCount(GOAL_TARGET_MIN)} до ${formatCount(GOAL_TARGET_MAX)}. Повторення вибраних вправ рахуються разом.`,
   exercises: 'Вправи',
-  counts: 'Ціль рахує бої з цієї хвилини. Похід і двобій її не наближають.',
+  counts: 'Ціль рахує повторення з цієї хвилини: і в боях, і в поході.',
   errors: {
     'goal-exercise-required': 'Вибери хоча б одну вправу.',
     'goal-exercises-too-many': `Вибери не більше ${GOAL_EXERCISES_MAX} вправ.`,
     'goal-target-required': 'Напиши, скільки повторень.',
   } satisfies Record<GoalErrorCode, string>,
-  // §24.13: the toast of the set of a fight that reaches a goal: «Відтискання: 1 000 повторень.»
+  // §24.13: the toast of the set of a battle that reaches a goal: «Відтискання: 1 000 повторень.»
   reachedTitle: 'Ціль досягнуто',
   reached: (names: string, target: number) => `${names}: ${formatCount(target)} ${repsWord(target)}.`,
 };

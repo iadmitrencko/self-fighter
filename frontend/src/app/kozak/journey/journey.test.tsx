@@ -1,10 +1,12 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createSession, type CampaignSession } from '../../../domain/engine/session';
 import { levelConfig } from '../../../domain/kozak/battle';
+import { newGoal } from '../../../domain/kozak/goals';
 import { allLevels, findLevel, SICH } from '../../../domain/kozak/journey';
 import type { ExerciseRef } from '../../../domain/catalog/exercise';
 import { pullUps, squats, testDeps } from '../../../domain/testing/fixtures';
+import { newId } from '../../../storage/ids';
 import { createMemoryStorage, type MemoryStorage } from '../../../storage/memory';
 import { duelAttempt, levelAttempt } from '../../../storage/testing/attempts';
 import { renderKozak } from '../../testing/render';
@@ -230,6 +232,25 @@ describe('the battle of a level', () => {
 
     expect(screen.queryByText(/Пауза —/)).toBeNull();
     expect(screen.getByText('1 з 3')).toBeTruthy();
+  });
+
+  // §24.13: the journey brings the goals closer too, and the set that reaches one says so at once.
+  it('says in a toast that a set has reached a goal', async () => {
+    const storage = createMemoryStorage();
+    // The test clock starts on October 30, a day after the goal.
+    await storage.goals.save(newGoal(newId(), [pullUps], 2, new Date('2026-10-29T10:00:00.000Z')));
+    storage.gameSessions.campaign.save(battleOf('forest-ravens/1/1'));
+    const { user } = renderKozak('/journey/battle', { storage });
+    const done = async () => user.click(await screen.findByRole('button', { name: 'Підхід виконано' }));
+    const toasts = () => [...document.querySelectorAll('.toast')].map(({ textContent }) => textContent);
+
+    await done();
+    expect(toasts()).toEqual([]);
+
+    // Pull-ups 1 and 1 reach the goal of 2.
+    await done();
+    await waitFor(() => expect(toasts()).toEqual(['Ціль досягнутоПідтягування: 2 повторення.']));
+    expect(document.querySelector('.k-battle .toasts .toast')).not.toBeNull();
   });
 
   it('goes on after a reload where it stopped', async () => {

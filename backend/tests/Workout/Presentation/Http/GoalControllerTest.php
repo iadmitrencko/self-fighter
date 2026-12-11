@@ -44,24 +44,27 @@ final class GoalControllerTest extends ApiTestCase
         self::assertSame(1, $this->rowCount('goal'));
     }
 
-    // §24.13: only the fights since the goal was set bring it repetitions: neither the journey nor the duel do.
-    public function testCountsTheRepetitionsOfItsExercisesInFights(): void
+    // §24.13: every battle since the goal was set brings it repetitions, as it brings them to the
+    // statistics (§24.10): a fight those done, a level of the journey and a battle of the duel those of
+    // the sets done.
+    public function testCountsTheRepetitionsOfItsExercisesInEveryBattle(): void
     {
         $this->signUp();
         $id = GoalId::generate()->value;
-        $this->send('PUT', '/api/v1/goals/'.$id, $this->goal([self::PUSH_UPS], 60, '2026-11-02T10:15:00.000Z'));
+        $this->send('PUT', '/api/v1/goals/'.$id, $this->goal([self::PUSH_UPS], 90, '2026-11-02T10:15:00.000Z'));
         $battles = [
             // Push-ups 10 and 12 before the goal was set.
             Documents::fight('win', '2026-11-02T10:14:59.000Z'),
             // Push-ups 10 and 12, squats left out of the goal.
             Documents::fight('win', '2026-11-02T10:18:24.000Z'),
-            // Push-ups in a level of the journey and in a battle of the duel.
-            Documents::level('black-flag/1/1', sets: [5, 5, 5], overrides: ['startedAt' => '2026-11-02T10:20:00.000Z', 'finishedAt' => '2026-11-02T10:26:00.000Z'], exercise: self::PUSH_UPS),
-            Documents::duel(sets: [['push-ups', 15], ['push-ups', 15]], overrides: ['startedAt' => '2026-11-02T10:30:00.000Z', 'finishedAt' => '2026-11-02T10:40:00.000Z']),
+            // A level left in the middle: two sets of 5 push-ups done, the last one not.
+            Documents::level('black-flag/1/1', 'loss', sets: [5, 5, 5], overrides: ['startedAt' => '2026-11-02T10:20:00.000Z', 'finishedAt' => '2026-11-02T10:26:00.000Z'], exercise: self::PUSH_UPS),
+            // A battle of the duel: 15 push-ups twice, the squats left out of the goal.
+            Documents::duel(sets: [['push-ups', 15], ['squats', 25], ['push-ups', 15]], overrides: ['startedAt' => '2026-11-02T10:30:00.000Z', 'finishedAt' => '2026-11-02T10:40:00.000Z']),
             // A retreat keeps the push-ups done: 10 and 12.
             Documents::fight('loss', '2026-11-02T10:50:00.000Z'),
             // 10 and 11 of a draw reach the target.
-            Documents::fight('draw', '2026-11-02T11:20:00.000Z'),
+            Documents::fight('draw', '2026-11-02T11:20:00.250Z'),
             Documents::fight('win', '2026-11-02T11:40:00.000Z'),
         ];
 
@@ -74,12 +77,12 @@ final class GoalControllerTest extends ApiTestCase
         self::assertSame([
             'id' => $id,
             'exercises' => [self::PUSH_UPS],
-            'target' => 60,
+            'target' => 90,
             'createdAt' => '2026-11-02T10:15:00.000Z',
-            // 10 and 12 twice, then 10 and 11 of the draw pass the target: the goal stops at it, and the
-            // fight after it counts no more.
-            'reps' => 60,
-            'achievedAt' => '2026-11-02T11:20:00.000Z',
+            // 22, 10, 30 and 22 again, then 10 and 11 of the draw pass the target: the goal stops at it,
+            // reached when the draw finished to the millisecond, and the fight after it counts no more.
+            'reps' => 90,
+            'achievedAt' => '2026-11-02T11:20:00.250Z',
         ], $this->responseData()[0] ?? null);
     }
 

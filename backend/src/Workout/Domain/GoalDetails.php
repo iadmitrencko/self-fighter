@@ -8,7 +8,7 @@ use App\Shared\Domain\Instant;
 
 /**
  * §24.13: what the player sets a goal to: its exercises, each once, the repetitions of all of them
- * together and the moment from which the fights count.
+ * together and the moment from which the battles count.
  */
 final readonly class GoalDetails
 {

@@ -10,8 +10,8 @@ use App\Workout\Domain\Goal;
 use App\Workout\Domain\GoalRepository;
 
 /**
- * §24.13: the goals of the player, each with how far the fights have taken it. The progress is
- * counted from the attempts every time, so it always agrees with the history.
+ * §24.13: the goals of the player, each with how far the battles have taken it. The progress is
+ * counted from the attempts every time, so it always agrees with the history and the statistics.
  */
 final readonly class GoalTracker
 {
@@ -31,11 +31,11 @@ final readonly class GoalTracker
         if ([] === $goals) {
             return [];
         }
-        // One query reads the fights since the oldest of the goals, and every goal takes those of its own.
+        // One query reads the battles since the oldest of the goals, and every goal takes those of its own.
         $since = min(array_map(static fn (Goal $goal): \DateTimeImmutable => $goal->createdAt(), $goals));
-        $fights = $this->attempts->fightRepsSince($owner, $since);
+        $battles = $this->attempts->repsSince($owner, $since);
 
-        return array_map(static fn (Goal $goal): array => GoalView::of($goal, $goal->progress($fights)), $goals);
+        return array_map(static fn (Goal $goal): array => GoalView::of($goal, $goal->progress($battles)), $goals);
     }
 
     /**
@@ -43,6 +43,6 @@ final readonly class GoalTracker
      */
     public function one(UserId $owner, Goal $goal): array
     {
-        return GoalView::of($goal, $goal->progress($this->attempts->fightRepsSince($owner, $goal->createdAt())));
+        return GoalView::of($goal, $goal->progress($this->attempts->repsSince($owner, $goal->createdAt())));
     }
 }
