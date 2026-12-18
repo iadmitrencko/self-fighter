@@ -5,13 +5,15 @@
 
     <entity name="App\Workout\Domain\Attempt" table="attempt">
         <!-- The history filters by mode, outcome and period (§14.3); the game counts its battles by
-             pool and replays the energy of a pool in the order its battles started (§24) -->
+             pool, replays the energy of a pool in the order its battles started (§24) and counts the
+             days won of each daily goal (§24.14) -->
         <indexes>
             <index name="idx_attempt_user_finished_at" columns="user_id,finished_at"/>
             <index name="idx_attempt_user_mode_finished_at" columns="user_id,mode,finished_at"/>
             <index name="idx_attempt_user_outcome_finished_at" columns="user_id,outcome,finished_at"/>
             <index name="idx_attempt_user_pool_outcome" columns="user_id,pool,outcome"/>
             <index name="idx_attempt_user_pool_started_at" columns="user_id,pool,started_at"/>
+            <index name="idx_attempt_user_daily_goal" columns="user_id,daily_goal"/>
         </indexes>
 
         <id name="id" type="attempt_id"/>
@@ -26,6 +28,8 @@
         <field name="startedAt" type="datetime_immutable"/>
         <field name="finishedAt" type="datetime_immutable"/>
         <field name="document" type="json"/>
+        <!-- §24.14: the daily goal the fight was fought for, as its document names it -->
+        <field name="dailyGoal" column="daily_goal" type="daily_goal_id" nullable="true"/>
     </entity>
 
 </doctrine-mapping>

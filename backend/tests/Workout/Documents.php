@@ -7,7 +7,7 @@ namespace App\Tests\Workout;
 use App\Workout\Domain\AttemptId;
 
 /**
- * Valid documents of format version 7 as frontend/src/domain produces them or the server stores
+ * Valid documents of format version 8 as frontend/src/domain produces them or the server stores
  * them. The server checks their structure and the energy of a battle (§24.4), so a test may set
  * any outcome.
  */
@@ -29,7 +29,7 @@ final class Documents
         array $overrides = [],
     ): array {
         return array_replace([
-            'schemaVersion' => 7,
+            'schemaVersion' => 8,
             'id' => AttemptId::generate()->value,
             'startedAt' => '2026-11-02T10:00:00.000Z',
             'finishedAt' => $finishedAt,
@@ -41,8 +41,41 @@ final class Documents
                 'exercises' => [
                     ['exercise' => ['id' => 'push-ups', 'name' => 'Відтискання'], 'sets' => [['target' => 10, 'reps' => 10], ['target' => 12, 'reps' => 'draw' === $outcome ? 11 : 12]]],
                     ['exercise' => ['id' => 'squats', 'name' => 'Присідання'], 'sets' => [['target' => 15, 'reps' => 15], ['target' => 20, 'reps' => match ($outcome) {
-                        'loss' => null, 'draw' => 19, default => 20
+                        'loss' => null, 'draw' => 19, default => 20,
                     }]]],
+                ],
+                'outcome' => $outcome,
+            ],
+        ], $overrides);
+    }
+
+    /**
+     * §6.6: a fight of «набір кількості»: 30 push-ups in sets of 12, 10 and 8 and 40 squats in sets of
+     * 20 and 20. A loss retreats before the last set of squats.
+     *
+     * @param array<string, mixed> $overrides
+     *
+     * @return array<string, mixed>
+     */
+    public static function tally(
+        string $outcome = 'win',
+        string $finishedAt = '2026-11-02T10:18:24.000Z',
+        string $energyFullAt = '2026-11-02T12:00:00.000Z',
+        array $overrides = [],
+    ): array {
+        return array_replace([
+            'schemaVersion' => 8,
+            'id' => AttemptId::generate()->value,
+            'startedAt' => '2026-11-02T10:00:00.000Z',
+            'finishedAt' => $finishedAt,
+            'durationMs' => 1_104_000,
+            'game' => self::game('fight', $energyFullAt),
+            'mode' => 'tally',
+            'config' => self::tallyConfig(),
+            'result' => [
+                'exercises' => [
+                    ['exercise' => ['id' => 'push-ups', 'name' => 'Відтискання'], 'target' => 30, 'sets' => [12, 10, 8]],
+                    ['exercise' => ['id' => 'squats', 'name' => 'Присідання'], 'target' => 40, 'sets' => 'loss' === $outcome ? [20] : [20, 20]],
                 ],
                 'outcome' => $outcome,
             ],
@@ -69,7 +102,7 @@ final class Documents
         $last = \count($sets) - 1;
 
         return array_replace([
-            'schemaVersion' => 7,
+            'schemaVersion' => 8,
             'id' => AttemptId::generate()->value,
             'startedAt' => '2026-11-02T10:00:00.000Z',
             'finishedAt' => '2026-11-02T10:06:00.000Z',
@@ -110,7 +143,7 @@ final class Documents
         $last = \count($sets) - 1;
 
         return array_replace([
-            'schemaVersion' => 7,
+            'schemaVersion' => 8,
             'id' => AttemptId::generate()->value,
             'startedAt' => '2026-11-02T10:00:00.000Z',
             'finishedAt' => '2026-11-02T10:10:00.000Z',
@@ -142,6 +175,22 @@ final class Documents
     public static function game(string $pool = 'fight', string $energyFullAt = '2026-11-02T12:00:00.000Z'): array
     {
         return ['pool' => $pool, 'energyFullAt' => $energyFullAt];
+    }
+
+    /**
+     * §6.6: 30 push-ups and 40 squats in sets of any size.
+     *
+     * @return array<string, mixed>
+     */
+    public static function tallyConfig(): array
+    {
+        return [
+            'mode' => 'tally',
+            'exercises' => [
+                ['id' => 'push-ups', 'name' => 'Відтискання', 'target' => 30],
+                ['id' => 'squats', 'name' => 'Присідання', 'target' => 40],
+            ],
+        ];
     }
 
     /**

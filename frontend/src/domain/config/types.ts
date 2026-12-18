@@ -14,6 +14,24 @@ export interface FightConfig {
   readonly exercises: readonly FightExercise[];
 }
 
+// §6.6: an exercise of a fight of «набір кількості» and the repetitions to reach in it.
+export interface TallyExercise extends ExerciseRef {
+  readonly target: number;
+}
+
+/**
+ * §6.6: a fight of «набір кількості»: the player reaches the count of every exercise in sets of any
+ * size, as many as it takes.
+ */
+export interface TallyConfig {
+  readonly mode: 'tally';
+  readonly exercises: readonly TallyExercise[];
+}
+
+// §6, §6.6: a fight the player puts together, in rounds or as a count. Both take the energy of fights.
+export type ArenaConfig = FightConfig | TallyConfig;
+export type ArenaMode = ArenaConfig['mode'];
+
 // §24.5: a level of the journey, the sets of one exercise in their order. The journey sets it,
 // and the player never edits it.
 export interface CampaignConfig {

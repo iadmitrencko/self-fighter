@@ -1,6 +1,6 @@
 import { useCallback, useId, type CSSProperties } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
-import type { FightAttempt } from '../../../domain/history/attempt';
+import type { ArenaAttempt, FightAttempt, TallyAttempt } from '../../../domain/history/attempt';
 import { FIGHT_GLORY } from '../../../domain/kozak/glory';
 import { standingOf } from '../../../domain/kozak/ranks';
 import {
@@ -9,10 +9,14 @@ import {
   retreated,
   roundScore,
   setHolds,
+  tallyDone,
+  tallyReached,
+  tallyReps,
   type FightResult as Result,
+  type TallyResult,
 } from '../../../domain/results/results';
 import { formatDateTime, formatDuration } from '../../../i18n/format';
-import { fightBattleTexts, fightEditorTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
+import { dailyTexts, fightBattleTexts, fightEditorTexts, fightResultTexts, rankNames, victoryTexts } from '../../../i18n/kozak';
 import { outcomeTexts, resultTexts } from '../../../i18n/uk';
 import type { AttemptStatus } from '../../../storage/contract';
 import { Title } from '../../components/Screen';
@@ -20,7 +24,7 @@ import { ErrorNotice, Loading } from '../../components/notices';
 import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
 import { kozakPaths } from '../paths';
-import { KozakScreen, NewFoe } from '../parts';
+import { KozakIcon, KozakScreen, NewFoe } from '../parts';
 import { HistoryLink } from '../historyReturn';
 import { useCossack, useFresh } from '../record';
 import { repeatState } from './FightPlan';
@@ -70,13 +74,11 @@ export function FightResult() {
   return <FightOutcome attempt={attempt} status={status} />;
 }
 
-function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: AttemptStatus }) {
+function FightOutcome({ attempt, status }: { attempt: ArenaAttempt; status: AttemptStatus }) {
   const { cossack, current } = useCossack();
   const fresh = useFresh();
-  const { outcome, exercises } = attempt.result;
+  const { outcome } = attempt.result;
   const won = outcome === 'win';
-  const score = roundScore(exercises);
-  const reps = fightReps(exercises);
   // A new rank is told right after the fight, when the record already counts it.
   const glory = cossack.status === 'ready' && current ? cossack.value.glory : null;
   const promoted =
@@ -88,30 +90,15 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
     <KozakScreen title={title} className={`k-fight-result k-fight-result--${outcome}`}>
       <div className="k-outcome__body">
         <Title className="k-title k-outcome__title">{title}</Title>
-        <p className="k-outcome__sub">{retreated(exercises) ? fightResultTexts.retreat : fightResultTexts.text[outcome]}</p>
-        <dl className="k-tiles k-tiles--result k-tiles--fight">
-          <div className="k-tile">
-            <dt>{fightResultTexts.rounds}</dt>
-            <dd className="k-tile__big">
-              <span aria-hidden="true">{fightBattleTexts.scoreValue(score)}</span>
-              {score.drawn > 0 && (
-                <span className="k-tile__note" aria-hidden="true">
-                  {fightBattleTexts.scoreDrawn(score.drawn)}
-                </span>
-              )}
-              <span className="visually-hidden">{fightBattleTexts.scoreSpoken(score)}</span>
-            </dd>
-          </div>
-          <div className="k-tile">
-            <dt>{fightResultTexts.reps}</dt>
-            <dd className="k-tile__big">{fightResultTexts.repsOf(reps.done, reps.planned)}</dd>
-          </div>
-          <div className={won ? 'k-tile k-tile--glory' : 'k-tile'}>
-            <dt>{fightResultTexts.glory}</dt>
-            <dd className="k-tile__big">{won ? `+${FIGHT_GLORY}` : 0}</dd>
-          </div>
-        </dl>
+        {attempt.mode === 'tally' ? <TallyTiles attempt={attempt} /> : <FightTiles attempt={attempt} />}
         <p className="k-outcome__sub">{won ? fightResultTexts.gloryNote : fightResultTexts.noGlory}</p>
+        {/* §24.14: a fight of a daily goal says what it did for the day. */}
+        {attempt.dailyGoal !== undefined && (
+          <p className={won ? 'k-outcome__daily k-outcome__daily--won' : 'k-outcome__daily'}>
+            <KozakIcon name="target" className="k-outcome__daily-icon" />
+            {won ? dailyTexts.resultWon : dailyTexts.resultNot}
+          </p>
+        )}
         {promoted !== null && (
           <p className="k-outcome__rank" role="status">
             {victoryTexts.newRank}: <b>{rankNames[promoted.rank.id]}</b>
@@ -122,7 +109,7 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
           <p className="notice notice--warning">{status === 'pending' ? resultTexts.pending : resultTexts.rejected}</p>
         )}
       </div>
-      <ResultGrid result={attempt.result} />
+      {attempt.mode === 'tally' ? <TallySets result={attempt.result} /> : <ResultGrid result={attempt.result} />}
       <div className="k-outcome__body">
         <p className="k-fight-result__meta">
           <span>{formatDateTime(attempt.finishedAt)}</span>
@@ -130,14 +117,122 @@ function FightOutcome({ attempt, status }: { attempt: FightAttempt; status: Atte
         </p>
         <div className="k-actions k-actions--stack">
           {/* §13.4: the same fight again opens in the editor and starts from the briefing, as any
-              other; the old attempt stays as it was. */}
-          <Link className="k-button k-button--primary k-button--large" to={kozakPaths.fightEdit} state={repeatState(attempt.config)}>
-            {fightResultTexts.repeat}
-          </Link>
+              other; the old attempt stays as it was. A fight of a daily goal goes back to the goal,
+              which keeps its fight (§24.14). */}
+          {attempt.dailyGoal === undefined ? (
+            <Link className="k-button k-button--primary k-button--large" to={kozakPaths.fightEdit} state={repeatState(attempt.config)}>
+              {fightResultTexts.repeat}
+            </Link>
+          ) : (
+            <Link className="k-button k-button--primary k-button--large" to={kozakPaths.goalFight(attempt.dailyGoal)}>
+              {fightResultTexts.repeat}
+            </Link>
+          )}
           <HistoryLink className="k-button k-button--text" label={fightResultTexts.toHistory} back={fightResultTexts.backToHistory} />
         </div>
       </div>
     </KozakScreen>
+  );
+}
+
+// §6.4: a fight in rounds by the score of its rounds, its repetitions and its glory.
+function FightTiles({ attempt }: { attempt: FightAttempt }) {
+  const { outcome, exercises } = attempt.result;
+  const score = roundScore(exercises);
+  const reps = fightReps(exercises);
+
+  return (
+    <>
+      <p className="k-outcome__sub">{retreated(exercises) ? fightResultTexts.retreat : fightResultTexts.text[outcome]}</p>
+      <dl className="k-tiles k-tiles--result k-tiles--fight">
+        <div className="k-tile">
+          <dt>{fightResultTexts.rounds}</dt>
+          <dd className="k-tile__big">
+            <span aria-hidden="true">{fightBattleTexts.scoreValue(score)}</span>
+            {score.drawn > 0 && (
+              <span className="k-tile__note" aria-hidden="true">
+                {fightBattleTexts.scoreDrawn(score.drawn)}
+              </span>
+            )}
+            <span className="visually-hidden">{fightBattleTexts.scoreSpoken(score)}</span>
+          </dd>
+        </div>
+        <div className="k-tile">
+          <dt>{fightResultTexts.reps}</dt>
+          <dd className="k-tile__big">{fightResultTexts.repsOf(reps.done, reps.planned)}</dd>
+        </div>
+        <GloryTile won={outcome === 'win'} />
+      </dl>
+    </>
+  );
+}
+
+// §6.6: a fight of «набір кількості» by its sets, its repetitions of the counts and its glory. It is
+// lost only by a retreat.
+function TallyTiles({ attempt }: { attempt: TallyAttempt }) {
+  const { outcome, exercises } = attempt.result;
+  const reps = tallyReps(exercises);
+  const sets = exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
+
+  return (
+    <>
+      <p className="k-outcome__sub">{outcome === 'win' ? fightResultTexts.tallyWon : fightResultTexts.retreat}</p>
+      <dl className="k-tiles k-tiles--result k-tiles--fight">
+        <div className="k-tile">
+          <dt>{fightResultTexts.sets}</dt>
+          <dd className="k-tile__big">{sets}</dd>
+        </div>
+        <div className="k-tile">
+          <dt>{fightResultTexts.reps}</dt>
+          <dd className="k-tile__big">{fightResultTexts.repsOf(reps.done, reps.target)}</dd>
+        </div>
+        <GloryTile won={outcome === 'win'} />
+      </dl>
+    </>
+  );
+}
+
+function GloryTile({ won }: { won: boolean }) {
+  return (
+    <div className={won ? 'k-tile k-tile--glory' : 'k-tile'}>
+      <dt>{fightResultTexts.glory}</dt>
+      <dd className="k-tile__big">{won ? `+${FIGHT_GLORY}` : 0}</dd>
+    </div>
+  );
+}
+
+/**
+ * §6.6: every count of a fight of «набір кількості»: the repetitions done of it, gold once reached, and
+ * the sets that made them, one after another.
+ */
+function TallySets({ result }: { result: TallyResult }) {
+  const titleId = useId();
+
+  return (
+    <section className="k-tally-result" aria-labelledby={titleId}>
+      <h2 id={titleId} className="visually-hidden">
+        {fightResultTexts.tallyGrid}
+      </h2>
+      <ul className="k-tally-result__list" role="list">
+        {result.exercises.map((exercise, row) => (
+          <li key={exercise.exercise.id} className="k-tally-result__row">
+            <p className="k-tally-result__name">
+              <span className="k-grid__index" aria-hidden="true">
+                {String(row + 1).padStart(2, '0')}
+              </span>
+              {exercise.exercise.name}
+            </p>
+            <p className={tallyReached(exercise) ? 'k-tally-result__count' : 'k-tally-result__count k-tally-result__count--short'}>
+              {fightResultTexts.tallyCount(tallyDone(exercise), exercise.target)}
+            </p>
+            <p className="k-tally-result__sets">
+              <span className="visually-hidden">{fightResultTexts.sets}: </span>
+              {exercise.sets.length > 0 ? fightResultTexts.tallySets(exercise.sets) : fightResultTexts.tallyNoSets}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

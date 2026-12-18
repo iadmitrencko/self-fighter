@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import type { ExerciseRef } from '../../domain/catalog/exercise';
 import {
   clampGoalTarget,
@@ -11,7 +11,8 @@ import {
   type GoalStatus,
   type TrackedGoal,
 } from '../../domain/kozak/goals';
-import { goalTexts } from '../../i18n/kozak';
+import type { DailyGoal } from '../../domain/kozak/daily';
+import { dailyTexts, goalTexts } from '../../i18n/kozak';
 import { commonTexts, storageMessages } from '../../i18n/uk';
 import type { StorageErrorCode } from '../../storage/errors';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
@@ -19,8 +20,11 @@ import { ErrorNotice } from '../components/notices';
 import { Title } from '../components/Screen';
 import { useGame } from '../game';
 import { errorCode, useLoad } from '../useLoad';
+import { DailyLoading, DailyTile, wonDays } from './DailyGoals';
 import { GoalTile, useToday } from './Goals';
+import { kozakPaths } from './paths';
 import { FilterGroup, KozakIcon, KozakScreen } from './parts';
+import { useCossack } from './record';
 
 const STATUSES: readonly GoalStatus[] = ['active', 'reached'];
 
@@ -30,9 +34,10 @@ function statusOf(params: URLSearchParams): GoalStatus | null {
 }
 
 /**
- * §24.13: the section «Цілі»: every goal of the player, those in progress first, with a filter of
- * those in progress and those reached; the way to set a new goal and to remove one. The screen of
- * the cossack shows the goals in progress (Goals.tsx).
+ * §24.13, §24.14: the section «Цілі»: the daily goals of the player with the way to a new one, then
+ * every goal of a number of repetitions, those in progress first, with a filter of those in progress
+ * and those reached and the way to set a new one. Each goal may be removed. The screen of the cossack
+ * shows the daily goals (DailyGoals.tsx) and the goals in progress (Goals.tsx).
  */
 export function GoalsScreen() {
   const { storage, exercises: readyMade } = useGame();
@@ -53,13 +58,19 @@ export function GoalsScreen() {
   const catalog: readonly ExerciseRef[] = custom.status === 'ready' ? [...readyMade, ...custom.value] : readyMade;
   const listGoals = useCallback(() => storage.goals.list(), [storage]);
   const [goals, reload] = useLoad(listGoals);
+  const listDaily = useCallback(() => storage.dailyGoals.list(), [storage]);
+  const [daily, reloadDaily] = useLoad(listDaily);
+  const { cossack } = useCossack();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<TrackedGoal | null>(null);
+  const [removingDaily, setRemovingDaily] = useState<DailyGoal | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<StorageErrorCode | null>(null);
   // The goals removed here leave at once, before the list comes again.
   const [gone, setGone] = useState<readonly string[]>([]);
   const title = useRef<HTMLHeadingElement>(null);
+  const dailyId = useId();
+  const totalId = useId();
   // The bin of a goal removed leaves with it, so the focus goes to the title of the screen once the
   // dialog has given it back to that bin.
   const refocus = useRef(false);
@@ -94,54 +105,117 @@ export function GoalsScreen() {
     }
   }
 
+  async function removeDaily(goal: DailyGoal) {
+    setBusy(true);
+    setFailure(null);
+
+    try {
+      await storage.dailyGoals.remove(goal.id);
+      refocus.current = true;
+      setGone((ids) => [...ids, goal.id]);
+      setRemovingDaily(null);
+      reloadDaily();
+    } catch (error) {
+      setFailure(errorCode(error));
+      setRemovingDaily(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const kept = goals.status === 'ready' ? goals.value.filter(({ id }) => !gone.includes(id)) : [];
   const shown = goalsInProgressFirst(kept).filter((goal) => status === null || goalStatus(goal) === status);
+  const dailyKept = daily.status === 'ready' ? daily.value.filter(({ id }) => !gone.includes(id)) : [];
+  // The days won come with the record of the cossack; without it no day of a goal is won yet.
+  const record = cossack.status === 'ready' ? cossack.value.record : null;
 
   return (
     <KozakScreen title={goalTexts.title} className="k-goals-screen">
-      <header className="k-goals-screen__head">
-        <div className="k-head">
-          <Title ref={title} className="k-title">
-            {goalTexts.title}
-          </Title>
-          <p className="k-lead">{goalTexts.lead}</p>
-        </div>
-        <button
-          type="button"
-          className="k-button k-button--primary"
-          onClick={() => {
-            setFailure(null);
-            setAdding(true);
-          }}
-        >
-          <KozakIcon name="plus" className="k-button__icon" />
-          {goalTexts.add}
-        </button>
+      <header className="k-head">
+        <Title ref={title} className="k-title">
+          {goalTexts.title}
+        </Title>
+        <p className="k-lead">{goalTexts.lead}</p>
       </header>
-      <FilterGroup
-        legend={goalTexts.filter}
-        name="status"
-        value={status}
-        options={STATUSES.map((value) => ({ value, label: goalTexts.statuses[value] }))}
-        onChange={choose}
-      />
       {failure !== null && <ErrorNotice error={failure} />}
-      {goals.status === 'loading' && (
-        <p className="k-loading" role="status">
-          {commonTexts.loading}
-        </p>
-      )}
-      {goals.status === 'failed' && <ErrorNotice error={goals.error} onRetry={reload} />}
-      {goals.status === 'ready' &&
-        (shown.length === 0 ? (
-          <p className="k-card k-goals-screen__empty">{status === null ? goalTexts.empty : goalTexts.emptyStatus[status]}</p>
-        ) : (
-          <ul className="k-goals__list" role="list">
-            {shown.map((goal) => (
-              <GoalTile key={goal.id} goal={goal} catalog={catalog} today={today} where="goals" onRemove={() => setRemoving(goal)} />
-            ))}
-          </ul>
-        ))}
+      <section className="k-goals-screen__part" aria-labelledby={dailyId}>
+        <div className="k-goals-screen__head">
+          <div className="k-goals-screen__intro">
+            <h2 id={dailyId} className="k-section-title">
+              {dailyTexts.title}
+            </h2>
+            <p className="k-card__text">{dailyTexts.lead}</p>
+          </div>
+          <Link className="k-button k-button--primary" to={kozakPaths.dailyGoalNew}>
+            <KozakIcon name="plus" className="k-button__icon" />
+            {dailyTexts.add}
+          </Link>
+        </div>
+        {daily.status === 'loading' && <DailyLoading />}
+        {daily.status === 'failed' && <ErrorNotice error={daily.error} onRetry={reloadDaily} />}
+        {daily.status === 'ready' &&
+          (dailyKept.length === 0 ? (
+            <p className="k-card k-goals-screen__empty">{dailyTexts.empty}</p>
+          ) : (
+            <ul className="k-goals__list" role="list">
+              {dailyKept.map((goal) => (
+                <DailyTile
+                  key={goal.id}
+                  goal={goal}
+                  won={record === null ? [] : wonDays(record, goal)}
+                  catalog={catalog}
+                  today={today}
+                  where="goals"
+                  onRemove={() => setRemovingDaily(goal)}
+                />
+              ))}
+            </ul>
+          ))}
+      </section>
+      <section className="k-goals-screen__part" aria-labelledby={totalId}>
+        <div className="k-goals-screen__head">
+          <div className="k-goals-screen__intro">
+            <h2 id={totalId} className="k-section-title">
+              {goalTexts.totalTitle}
+            </h2>
+            <p className="k-card__text">{goalTexts.totalLead}</p>
+          </div>
+          <button
+            type="button"
+            className="k-button k-button--primary"
+            onClick={() => {
+              setFailure(null);
+              setAdding(true);
+            }}
+          >
+            <KozakIcon name="plus" className="k-button__icon" />
+            {goalTexts.add}
+          </button>
+        </div>
+        <FilterGroup
+          legend={goalTexts.filter}
+          name="status"
+          value={status}
+          options={STATUSES.map((value) => ({ value, label: goalTexts.statuses[value] }))}
+          onChange={choose}
+        />
+        {goals.status === 'loading' && (
+          <p className="k-loading" role="status">
+            {commonTexts.loading}
+          </p>
+        )}
+        {goals.status === 'failed' && <ErrorNotice error={goals.error} onRetry={reload} />}
+        {goals.status === 'ready' &&
+          (shown.length === 0 ? (
+            <p className="k-card k-goals-screen__empty">{status === null ? goalTexts.empty : goalTexts.emptyStatus[status]}</p>
+          ) : (
+            <ul className="k-goals__list" role="list">
+              {shown.map((goal) => (
+                <GoalTile key={goal.id} goal={goal} catalog={catalog} today={today} where="goals" onRemove={() => setRemoving(goal)} />
+              ))}
+            </ul>
+          ))}
+      </section>
       {adding && (
         <GoalDialog
           catalog={catalog}
@@ -160,6 +234,16 @@ export function GoalsScreen() {
           busy={busy}
           onConfirm={() => void remove(removing)}
           onCancel={() => setRemoving(null)}
+        />
+      )}
+      {removingDaily !== null && (
+        <ConfirmDialog
+          title={dailyTexts.removeTitle}
+          text={dailyTexts.removeText}
+          confirm={goalTexts.removeConfirm}
+          busy={busy}
+          onConfirm={() => void removeDaily(removingDaily)}
+          onCancel={() => setRemovingDaily(null)}
         />
       )}
     </KozakScreen>

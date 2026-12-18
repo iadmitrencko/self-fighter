@@ -17,6 +17,7 @@ final readonly class GameRecord
      * @param list<string>                                $days      §24.12: the days with a battle a year back by the calendar of the player, in order
      * @param array<string, array<string, int>>           $week      §24.10: the repetitions of each exercise on each of the last seven days of the player
      * @param array<string, list<int>>                    $duel      §24.9: the places of the sets of the duel done, by the round
+     * @param array<string, list<string>>                 $daily     §24.14: the days of the player a fight of each daily goal was won on, by the goal, in order
      */
     public function __construct(
         public Tally $fights,
@@ -28,6 +29,7 @@ final readonly class GameRecord
         public array $week,
         public array $duel,
         public ?\DateTimeImmutable $duelAt,
+        public array $daily,
     ) {
     }
 }

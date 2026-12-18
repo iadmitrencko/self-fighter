@@ -7,6 +7,8 @@
         <id name="owner" column="user_id" type="user_id"/>
         <field name="configurations" type="json"/>
         <field name="updatedAt" type="datetime_immutable"/>
+        <!-- §6.6: the kind of the fight saved last, which the editor opens -->
+        <field name="chosen" length="20" enum-type="App\Workout\Domain\Mode" nullable="true"/>
     </entity>
 
 </doctrine-mapping>

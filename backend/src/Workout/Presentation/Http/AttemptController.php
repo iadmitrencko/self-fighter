@@ -110,6 +110,7 @@ final readonly class AttemptController
             'week' => (object) $record->week,
             'duel' => (object) $record->duel,
             'duelAt' => null === $record->duelAt ? null : Instant::format($record->duelAt),
+            'daily' => (object) $record->daily,
         ]);
     }
 

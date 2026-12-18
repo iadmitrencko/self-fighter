@@ -47,6 +47,7 @@ describe('the record of the game', () => {
       week: { '2026-10-30': { 'pull-ups': 10, 'push-ups': 64, squats: 80 } },
       duel: {},
       duelAt: null,
+      daily: {},
     });
     expect(totalTally(record)).toEqual({ wins: 4, draws: 0, losses: 2 });
   });
@@ -189,6 +190,7 @@ describe('the record of the game', () => {
       week: { '2026-10-29': { 'pull-ups': 4 }, '2026-10-30': { 'push-ups': 30 } },
       duel: { 'final-battle/1/2': [0, 1] },
       duelAt: '2026-10-30T13:00:00.000Z',
+      daily: { morning: ['2026-10-29'] },
     };
     const b: GameRecord = {
       fights: { wins: 0, draws: 1, losses: 0 },
@@ -201,6 +203,8 @@ describe('the record of the game', () => {
       // The same sets of the duel done on another device count once.
       duel: { 'final-battle/1/1': [0, 1, 2], 'final-battle/1/2': [1, 2] },
       duelAt: '2026-10-30T14:00:00.000Z',
+      // §24.14: a day of a daily goal won on both devices counts once.
+      daily: { morning: ['2026-10-30', '2026-10-29'], evening: ['2026-10-31'] },
     };
 
     expect(addGameRecords(a, b)).toEqual({
@@ -221,6 +225,7 @@ describe('the record of the game', () => {
       },
       duel: { 'final-battle/1/1': [0, 1, 2], 'final-battle/1/2': [0, 1, 2] },
       duelAt: '2026-10-30T14:00:00.000Z',
+      daily: { evening: ['2026-10-31'], morning: ['2026-10-29', '2026-10-30'] },
     });
   });
 });

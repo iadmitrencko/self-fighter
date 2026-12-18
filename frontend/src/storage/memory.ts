@@ -1,7 +1,8 @@
 import { exerciseNameKey } from '../domain/catalog/exercise';
-import { isFightSession, isJourneySession, type Session } from '../domain/engine/session';
+import { isArenaSession, isJourneySession, type Session } from '../domain/engine/session';
 import type { Attempt } from '../domain/history/attempt';
 import { computeStatistics } from '../domain/history/statistics';
+import { oldestDailyFirst, type DailyGoal } from '../domain/kozak/daily';
 import { oldestGoalFirst, toTheSecond, trackGoal, type Goal } from '../domain/kozak/goals';
 import { computeGameRecord } from '../domain/kozak/record';
 import type {
@@ -46,6 +47,8 @@ interface Person {
   attempts: readonly Attempt[];
   // §24.13: in the order they were set.
   goals: readonly Goal[];
+  // §24.14: in the order they were set.
+  dailyGoals: readonly DailyGoal[];
 }
 
 // The storage without a server, for tests of the screens. It behaves as the API does (section 3.7 of the plan).
@@ -99,6 +102,7 @@ export function createMemoryStorage({ signedIn = true }: MemoryStorageOptions = 
         settings: {},
         attempts: [],
         goals: [],
+        dailyGoals: [],
       };
       people.set(created.user.id, created);
       current = created.user.id;
@@ -190,10 +194,10 @@ export function createMemoryStorage({ signedIn = true }: MemoryStorageOptions = 
       },
     },
     settings: {
-      get: (mode) => Promise.resolve(person()?.settings[mode] ?? null),
+      get: () => Promise.resolve(person()?.settings ?? {}),
       save(config) {
         return write((owner) => {
-          owner.settings = { ...owner.settings, [config.mode]: config };
+          owner.settings = { ...owner.settings, [config.mode]: structuredClone(config), chosen: config.mode };
         });
       },
     },
@@ -261,8 +265,27 @@ export function createMemoryStorage({ signedIn = true }: MemoryStorageOptions = 
         });
       },
     },
+    dailyGoals: {
+      list: () => Promise.resolve(person()?.dailyGoals ?? []),
+      save(goal) {
+        // An id stays with its owner, as on the server.
+        if ([...people.values()].some((other) => other !== person() && other.dailyGoals.some(({ id }) => id === goal.id))) {
+          return Promise.reject(new StorageError('rejected'));
+        }
+
+        return write((owner) => {
+          const stored = { ...structuredClone(goal), createdAt: toTheSecond(goal.createdAt) };
+          owner.dailyGoals = [...owner.dailyGoals.filter(({ id }) => id !== goal.id), stored].sort(oldestDailyFirst);
+        });
+      },
+      remove(id) {
+        return write((owner) => {
+          owner.dailyGoals = owner.dailyGoals.filter((goal) => goal.id !== id);
+        });
+      },
+    },
     gameSessions: {
-      fight: sessionStore('fight', isFightSession),
+      fight: sessionStore('fight', isArenaSession),
       campaign: sessionStore('campaign', isJourneySession),
     },
   };

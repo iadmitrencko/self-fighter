@@ -1,11 +1,22 @@
 import { createSession } from '../../domain/engine/session';
-import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt } from '../../domain/history/attempt';
+import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt, type TallyAttempt } from '../../domain/history/attempt';
 import { levelConfig, retreat } from '../../domain/kozak/battle';
 import type { DuelDone } from '../../domain/kozak/duel';
 import { findLevel, SICH } from '../../domain/kozak/journey';
 import { roundsOf } from '../../domain/config/grid';
 import type { BattleOutcome, Outcome } from '../../domain/results/results';
-import { duelBattle, evenFightConfig, fightConfig, play, playFight, pullUps, repsFor, testDeps } from '../../domain/testing/fixtures';
+import {
+  duelBattle,
+  evenFightConfig,
+  fightConfig,
+  play,
+  playFight,
+  playTally,
+  pullUps,
+  repsFor,
+  tallyConfig,
+  testDeps,
+} from '../../domain/testing/fixtures';
 import { newId } from '../ids';
 
 // §6: a fight of the game, every set as planned, left before its last one, or drawn in two rounds (§6.4).
@@ -20,6 +31,16 @@ export function gameFight(
     outcome === 'loss'
       ? playFight(session, undefined, session.stages.length - 1)
       : playFight(session, repsFor(outcome, roundsOf(config)));
+
+  return { ...finalize(played, new Date(finishedAt)), game: { pool: 'fight', energyFullAt } };
+}
+
+// §6.6: a fight of «набір кількості» of the game, won or left after two sets, for a daily goal when it
+// names one (§24.14).
+export function gameTally(outcome: BattleOutcome, finishedAt: string, energyFullAt: string, dailyGoal?: string): TallyAttempt {
+  const created = createSession(tallyConfig(), testDeps({ newId: () => newId(Date.parse(finishedAt)) }));
+  const session = dailyGoal === undefined ? created : { ...created, dailyGoal };
+  const played = outcome === 'win' ? playTally(session) : retreat(playTally(session, 10, 2));
 
   return { ...finalize(played, new Date(finishedAt)), game: { pool: 'fight', energyFullAt } };
 }

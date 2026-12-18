@@ -21,7 +21,34 @@ final class SettingsControllerTest extends ApiTestCase
 
         self::assertResponseStatusCodeSame(204);
         $this->send('GET', '/api/v1/settings');
-        self::assertEquals(['fight' => $fight], $this->responseData());
+        self::assertEquals(['fight' => $fight, 'chosen' => 'fight'], $this->responseData());
+    }
+
+    // §6.6: a fight of each kind stays, and the editor opens the kind saved last.
+    public function testKeepsTheLastFightOfEachKindAndTheKindChosenLast(): void
+    {
+        $this->signUp();
+
+        $this->send('PUT', '/api/v1/settings/tally', Documents::tallyConfig());
+        self::assertResponseStatusCodeSame(204);
+        $this->send('PUT', '/api/v1/settings/fight', Documents::fightConfig());
+        $this->send('GET', '/api/v1/settings');
+        self::assertEquals(['fight' => Documents::fightConfig(), 'tally' => Documents::tallyConfig(), 'chosen' => 'fight'], $this->responseData());
+
+        $this->send('PUT', '/api/v1/settings/tally', Documents::tallyConfig());
+        $this->send('GET', '/api/v1/settings');
+        self::assertSame('tally', $this->responseData()['chosen'] ?? null);
+    }
+
+    // §6.6: each kind keeps a fight of its own.
+    public function testAFightOfOneKindIsNotSavedAsTheOther(): void
+    {
+        $this->signUp();
+
+        $this->send('PUT', '/api/v1/settings/fight', Documents::tallyConfig());
+        $this->assertError(422, 'invalid-settings');
+        $this->send('PUT', '/api/v1/settings/tally', Documents::fightConfig());
+        $this->assertError(422, 'invalid-settings');
     }
 
     public function testUsersHaveSeparateSettings(): void
@@ -37,7 +64,7 @@ final class SettingsControllerTest extends ApiTestCase
 
         $this->switchBrowser($mine);
         $this->send('GET', '/api/v1/settings');
-        self::assertEquals(['fight' => Documents::fightConfig()], $this->responseData());
+        self::assertEquals(['fight' => Documents::fightConfig(), 'chosen' => 'fight'], $this->responseData());
     }
 
     // The browser reads the settings as an object, even before the first one is saved.
@@ -70,6 +97,33 @@ final class SettingsControllerTest extends ApiTestCase
         yield 'a set of nothing' => [$set([0])];
         yield 'a set beyond 999' => [$set([1000])];
         yield 'eleven rounds' => [$set(array_fill(0, 11, 5))];
+    }
+
+    /**
+     * @return iterable<string, array{array<mixed>}>
+     */
+    public static function countsOutsideTheLimits(): iterable
+    {
+        $count = static fn (mixed $target): array => ['mode' => 'tally', 'exercises' => [['id' => 'squats', 'name' => 'Присідання', 'target' => $target]]];
+
+        yield 'no exercise' => [['mode' => 'tally', 'exercises' => []]];
+        yield 'a count of nothing' => [$count(0)];
+        yield 'a count beyond 999' => [$count(1000)];
+        yield 'a count in rounds' => [$count([10, 10])];
+    }
+
+    /**
+     * @param array<mixed> $count
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('countsOutsideTheLimits')]
+    public function testCountOutsideTheLimitsIsRefused(array $count): void
+    {
+        $this->signUp();
+
+        $this->send('PUT', '/api/v1/settings/tally', $count);
+
+        $this->assertError(422, 'invalid-settings');
+        self::assertSame(0, $this->rowCount('workout_settings'));
     }
 
     /**

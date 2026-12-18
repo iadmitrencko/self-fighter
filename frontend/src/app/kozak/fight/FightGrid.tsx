@@ -87,10 +87,13 @@ export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (gr
           </p>
           <div className="k-grid__cells">
             {exercise.sets.map((reps, round) => (
-              <Cell
+              <RepsCell
                 key={round}
-                exercise={exercise.name}
-                round={round + 1}
+                label={fightEditorTexts.cell(exercise.name, round + 1)}
+                less={fightEditorTexts.less(exercise.name, round + 1)}
+                more={fightEditorTexts.more(exercise.name, round + 1)}
+                min={SET_REPS_MIN}
+                max={SET_REPS_MAX}
                 reps={reps}
                 hintId={hintId}
                 onChange={(value) => onChange(setReps(grid, exercise.id, round, value))}
@@ -158,17 +161,25 @@ function keepFocus(event: MouseEvent) {
 /**
  * A cell shows its repetitions; once it takes the focus, «+» opens above it and «−» below, over
  * the rows around. A number typed in counts once the field is left; the arrows of a keyboard step
- * by one, the keys of a page by ten. The value stays within the limits (§4.2).
+ * by one, the keys of a page by ten. The value stays within the limits (§4.2), which the grid and the
+ * count of «набір кількості» (§6.6) keep themselves.
  */
-function Cell({
-  exercise,
-  round,
+export function RepsCell({
+  label,
+  less,
+  more,
+  min,
+  max,
   reps,
   hintId,
   onChange,
 }: {
-  exercise: string;
-  round: number;
+  // What a screen reader hears of the cell and of its steps.
+  label: string;
+  less: string;
+  more: string;
+  min: number;
+  max: number;
   reps: number;
   hintId: string;
   onChange: (reps: number) => void;
@@ -209,8 +220,8 @@ function Cell({
         type="button"
         className="k-cell__step k-cell__step--more"
         tabIndex={-1}
-        aria-label={fightEditorTexts.more(exercise, round)}
-        disabled={current >= SET_REPS_MAX}
+        aria-label={more}
+        disabled={current >= max}
         onMouseDown={keepFocus}
         onClick={() => step(1)}
       >
@@ -223,10 +234,10 @@ function Cell({
         enterKeyHint="done"
         autoComplete="off"
         role="spinbutton"
-        aria-valuemin={SET_REPS_MIN}
-        aria-valuemax={SET_REPS_MAX}
+        aria-valuemin={min}
+        aria-valuemax={max}
         aria-valuenow={current}
-        aria-label={fightEditorTexts.cell(exercise, round)}
+        aria-label={label}
         aria-describedby={hintId}
         value={value}
         style={{ '--digits': Math.max(1, value.length) } as CSSProperties}
@@ -239,8 +250,8 @@ function Cell({
         type="button"
         className="k-cell__step k-cell__step--less"
         tabIndex={-1}
-        aria-label={fightEditorTexts.less(exercise, round)}
-        disabled={current <= SET_REPS_MIN}
+        aria-label={less}
+        disabled={current <= min}
         onMouseDown={keepFocus}
         onClick={() => step(-1)}
       >

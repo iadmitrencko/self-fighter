@@ -6,6 +6,7 @@ import { SignInOutcome } from '../components/SignIn';
 import { DataVersionContext } from '../data';
 import { GameProvider, type Game } from '../game';
 import { CossackScreen } from './CossackScreen';
+import { DailyGoalScreen } from './DailyGoalScreen';
 import { FightArena } from './fight/FightArena';
 import { FightBattle } from './fight/FightBattle';
 import { FightBriefing } from './fight/FightBriefing';
@@ -75,6 +76,7 @@ function KozakRoutes() {
         <Route index element={<CossackScreen />} />
         <Route path="ranks" element={<RanksScreen />} />
         <Route path="goals" element={<GoalsScreen />} />
+        <Route path="goals/daily/new" element={<DailyGoalScreen />} />
         <Route path="history" element={<HistoryScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
         <Route path="fight" element={<FightArena />}>

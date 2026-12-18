@@ -12,6 +12,7 @@ use App\Workout\Domain\AttemptFilter;
 use App\Workout\Domain\AttemptId;
 use App\Workout\Domain\AttemptRepository;
 use App\Workout\Domain\Battle;
+use App\Workout\Domain\DailyGoalId;
 use App\Workout\Domain\GamePool;
 use App\Workout\Domain\Mode;
 use App\Workout\Domain\Outcome;
@@ -84,9 +85,10 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
     /*
      * The sets done since a moment, with their battle and exercise. The sets live in the document of
      * the attempt (backend/schema/attempt.schema.json). A set of a fight keeps the repetitions the
-     * player did, null after a retreat (§6.4), and the journey keeps whether each set was done. A
-     * fight names the exercise of its sets once for each exercise, a level once for all its sets, a
-     * battle of the duel in every set. The time a battle finished comes from its document to the
+     * player did, null after a retreat (§6.4), a set of a fight of «набір кількості» is its
+     * repetitions alone (§6.6), and the journey keeps whether each set was done. A fight names the
+     * exercise of its sets once for each exercise, a level once for all its sets, a battle of the duel
+     * in every set. The time a battle finished comes from its document to the
      * millisecond, as the browser knows it: the column keeps it to the second.
      */
     private const string SETS_DONE = <<<'SQL'
@@ -97,6 +99,14 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
                 NESTED PATH '$.sets[*]' COLUMNS (reps INT PATH '$.reps')
             )) s
         WHERE a.user_id = :owner AND a.mode = :fight AND a.finished_at >= :since AND s.reps > 0
+        UNION ALL
+        SELECT a.id, a.document->>'$.finishedAt', s.exercise, s.reps
+        FROM attempt a,
+            JSON_TABLE(a.document, '$.result.exercises[*]' COLUMNS (
+                exercise VARCHAR(80) PATH '$.exercise.id',
+                NESTED PATH '$.sets[*]' COLUMNS (reps INT PATH '$')
+            )) s
+        WHERE a.user_id = :owner AND a.mode = :tally AND a.finished_at >= :since AND s.reps > 0
         UNION ALL
         SELECT a.id, a.document->>'$.finishedAt', COALESCE(s.exercise, a.document->>'$.config.exercise.id'), s.reps
         FROM attempt a,
@@ -162,7 +172,14 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
     {
         return $this->entityManager->getConnection()->fetchAllAssociative(
             \sprintf($query, self::SETS_DONE),
-            ['owner' => $owner, 'since' => self::utc($since), 'fight' => Mode::Fight->value, 'campaign' => Mode::Campaign->value, 'duel' => Mode::Duel->value],
+            [
+                'owner' => $owner,
+                'since' => self::utc($since),
+                'fight' => Mode::Fight->value,
+                'tally' => Mode::Tally->value,
+                'campaign' => Mode::Campaign->value,
+                'duel' => Mode::Duel->value,
+            ],
             ['owner' => UserIdType::NAME, 'since' => Types::DATETIME_IMMUTABLE],
         );
     }
@@ -199,6 +216,31 @@ final readonly class DoctrineAttemptRepository implements AttemptRepository
         }
 
         return $done;
+    }
+
+    public function dailyWins(UserId $owner): array
+    {
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('a.dailyGoal AS goal', 'a.finishedAt AS finishedAt')
+            ->from(Attempt::class, 'a')
+            ->where('a.owner = :owner AND a.dailyGoal IS NOT NULL AND a.outcome = :win')
+            ->setParameter('owner', $owner, UserIdType::NAME)
+            ->setParameter('win', Outcome::Win->value)
+            ->orderBy('a.finishedAt')
+            ->getQuery()
+            ->getArrayResult();
+        $wins = [];
+
+        foreach ($rows as $row) {
+            $goal = $row['goal'] ?? null;
+            $finishedAt = self::time($row['finishedAt'] ?? null);
+
+            if ($goal instanceof DailyGoalId && null !== $finishedAt) {
+                $wins[] = ['goal' => $goal, 'finishedAt' => $finishedAt];
+            }
+        }
+
+        return $wins;
     }
 
     public function duelAt(UserId $owner): ?\DateTimeImmutable

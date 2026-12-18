@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import type { ExerciseRef } from '../catalog/exercise';
 import { EXERCISES_MAX, ROUNDS_MAX, SET_REPS_MAX, SET_REPS_MIN } from '../config/limits';
-import type { FightConfig } from '../config/types';
+import type { FightConfig, TallyConfig } from '../config/types';
 import {
   createSession,
   nextStageIndex,
@@ -10,8 +10,9 @@ import {
   type GameMark,
   type Session,
   type SessionDeps,
+  type TallySession,
 } from '../engine/session';
-import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt } from '../history/attempt';
+import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt, type TallyAttempt } from '../history/attempt';
 import { completeSet, levelConfig, retreat } from '../kozak/battle';
 import { DUEL, duelConfig, duelProgress, type DuelDone } from '../kozak/duel';
 import { findLevel, SICH } from '../kozak/journey';
@@ -126,6 +127,44 @@ export const fightConfigArbitrary: fc.Arbitrary<FightConfig> = fc
     mode: 'fight' as const,
     exercises: rows.map((sets, index) => ({ id: `exercise-${index + 1}`, name: `Вправа ${index + 1}`, sets })),
   }));
+
+// §6.6: a fight of «набір кількості»: 30 push-ups and 40 squats.
+export function tallyConfig(overrides: Partial<TallyConfig> = {}): TallyConfig {
+  return {
+    mode: 'tally',
+    exercises: [
+      { ...pushUps, target: 30 },
+      { ...squats, target: 40 },
+    ],
+    ...overrides,
+  };
+}
+
+/**
+ * §6.6: does sets of `reps` repetitions, each of the exercise whose turn it is, until every count is
+ * reached, or no more than `sets` of them.
+ */
+export function playTally(session: TallySession, reps = 10, sets = Number.POSITIVE_INFINITY): TallySession {
+  let current = session;
+
+  // Bounded, so a broken engine fails the test instead of hanging it.
+  for (let step = 0; step < Math.min(sets, 2000) && nextStageIndex(current) !== null; step += 1) {
+    current = completeSet(current, reps);
+  }
+
+  return current;
+}
+
+/**
+ * §6.6: a fight of «набір кількості» of the game, won set by set or left after two sets, for a daily
+ * goal when it names one (§24.14).
+ */
+export function tallyAttempt(outcome: BattleOutcome, game: GameMark = fightGame(), dailyGoal?: string): TallyAttempt {
+  const created = createSession(tallyConfig(), testDeps());
+  const session = dailyGoal === undefined ? created : { ...created, dailyGoal };
+
+  return { ...finalize(outcome === 'win' ? playTally(session) : retreat(playTally(session, 10, 2)), FINISHED_AT), game };
+}
 
 export function fightGame(energyFullAt = '2026-10-30T12:00:00.000Z'): GameMark {
   return { pool: 'fight', energyFullAt };

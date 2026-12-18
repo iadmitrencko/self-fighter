@@ -1,8 +1,9 @@
 import type { ExerciseRef } from '../domain/catalog/exercise';
-import type { FightConfig } from '../domain/config/types';
-import type { FightSession, JourneySession, Session } from '../domain/engine/session';
+import type { ArenaConfig, ArenaMode, FightConfig, TallyConfig } from '../domain/config/types';
+import type { ArenaSession, JourneySession, Session } from '../domain/engine/session';
 import type { Attempt } from '../domain/history/attempt';
 import type { Statistics } from '../domain/history/statistics';
+import type { DailyGoal } from '../domain/kozak/daily';
 import type { EnergyPool } from '../domain/kozak/energy';
 import type { Goal, TrackedGoal } from '../domain/kozak/goals';
 import type { GameRecord } from '../domain/kozak/record';
@@ -28,9 +29,12 @@ export interface CustomExercise extends ExerciseRef {
   readonly description: string;
 }
 
-// §6: the last fight of the player, so the next one starts from it. The journey sets its levels itself.
+// §6.2, §6.6: the last fight of each kind the player put together, in rounds and as a count, and the
+// kind chosen last, so the next fight starts from it. The journey sets its levels itself.
 export interface Settings {
   readonly fight?: FightConfig;
+  readonly tally?: TallyConfig;
+  readonly chosen?: ArenaMode;
 }
 
 // History filters (§14.3). Times are UTC instants: the period includes `from` and excludes `to`.
@@ -91,10 +95,11 @@ export interface ExerciseStore {
   remove(id: string): Promise<void>;
 }
 
-// The last fight of the player, so the next one starts from it (§6).
+// The last fight of the player, so the next one starts from it (§6.2, §6.6).
 export interface SettingsStore {
-  get(mode: 'fight'): Promise<FightConfig | null>;
-  save(config: FightConfig): Promise<void>;
+  get(): Promise<Settings>;
+  // Keeps the fight as the last of its kind, and its kind as the one chosen last.
+  save(config: ArenaConfig): Promise<void>;
 }
 
 export interface AttemptStore {
@@ -122,6 +127,16 @@ export interface GoalStore {
   remove(id: string): Promise<void>;
 }
 
+// §24.14: the daily goals of the player: a fight to win on chosen days of the week. The days won come
+// with the record of the game (GameRecord.daily), which counts the fights that wait in the browser too.
+export interface DailyGoalStore {
+  // In the order they were set.
+  list(): Promise<readonly DailyGoal[]>;
+  // Sets the goal with this id, or changes it.
+  save(goal: DailyGoal): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
 // The attempt in progress lives in the browser only, so a workout does not need the network.
 export interface ActiveSessionStore<TSession extends Session = Session> {
   load(): TSession | null;
@@ -130,7 +145,8 @@ export interface ActiveSessionStore<TSession extends Session = Session> {
 }
 
 export interface GameSessions extends Readonly<Record<EnergyPool, ActiveSessionStore>> {
-  readonly fight: ActiveSessionStore<FightSession>;
+  // A fight in rounds or as a count: both take the energy of fights.
+  readonly fight: ActiveSessionStore<ArenaSession>;
   // A level of the journey or a battle of the duel with the King: both take the energy of the journey.
   readonly campaign: ActiveSessionStore<JourneySession>;
 }
@@ -143,6 +159,7 @@ export interface GameStorage {
   readonly settings: SettingsStore;
   readonly attempts: AttemptStore;
   readonly goals: GoalStore;
+  readonly dailyGoals: DailyGoalStore;
   // The battles of the game in progress, one for each pool of energy (§24.4): a fight and a level
   // of the journey wait apart from each other.
   readonly gameSessions: GameSessions;

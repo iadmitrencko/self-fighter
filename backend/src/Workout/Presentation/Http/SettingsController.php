@@ -17,7 +17,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\EnumRequirement;
 
 /**
- * §6: the last fight the player put together, so the next one starts from it.
+ * §6, §6.6: the last fight the player put together of each kind, so the next one starts from it, and
+ * the kind saved last.
  */
 final readonly class SettingsController
 {
@@ -36,8 +37,8 @@ final readonly class SettingsController
         return Json::response((object) ($this->findSettings)($user));
     }
 
-    // §6: the last fight the player put together. The journey sets its levels itself.
-    #[Route('/api/v1/settings/{mode}', name: 'api_settings_save', methods: ['PUT'], requirements: ['mode' => new EnumRequirement([Mode::Fight])])]
+    // §6, §6.6: the last fight the player put together, in rounds or as a count. The journey sets its levels itself.
+    #[Route('/api/v1/settings/{mode}', name: 'api_settings_save', methods: ['PUT'], requirements: ['mode' => new EnumRequirement([Mode::Fight, Mode::Tally])])]
     public function save(Mode $mode, Request $request, UserId $user): Response
     {
         ($this->saveSettings)($user, $mode, JsonBody::read($request, self::MAX_BYTES));

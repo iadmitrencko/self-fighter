@@ -1,3 +1,5 @@
+import type { ArenaMode } from '../domain/config/types';
+import type { DailyErrorCode, DayOutcome, Weekday } from '../domain/kozak/daily';
 import type { KingStage } from '../domain/kozak/duel';
 import type { EnergyPool } from '../domain/kozak/energy';
 import type { Foe } from '../domain/kozak/foes';
@@ -163,7 +165,10 @@ const repsWord = (count: number) => plural(count, { one: 'повторення',
 // so: a level of the journey and a battle of the duel are battles too.
 export const goalTexts = {
   title: 'Цілі',
-  lead: 'Постав собі ціль: кількість повторень однієї вправи чи кількох разом. Рахуються повторення і з боїв, і з походу.',
+  lead: 'Постав собі ціль: бій, який треба вигравати у вибрані дні тижня, або кількість повторень однієї вправи чи кількох разом.',
+  // §24.13: the goals of a number of repetitions, under the daily goals of the section.
+  totalTitle: 'Довгострокові цілі',
+  totalLead: 'Кількість повторень однієї вправи чи кількох разом. Рахуються повторення і з боїв, і з походу.',
   add: 'Додати ціль',
   // Before the first goal, the start of the sentence leads to the section of the goals.
   setFirst: 'Постав собі ціль',
@@ -208,6 +213,85 @@ export const goalTexts = {
   reached: (names: string, target: number) => `${names}: ${formatCount(target)} ${repsWord(target)}.`,
 };
 
+// The days of the week as ISO 8601 numbers them, Monday first: «Пн» on a chip, the whole name in a sentence.
+const WEEKDAY_SHORT: Readonly<Record<Weekday, string>> = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт', 6: 'Сб', 7: 'Нд' };
+const WEEKDAY_NAME: Readonly<Record<Weekday, string>> = {
+  1: 'понеділок',
+  2: 'вівторок',
+  3: 'середа',
+  4: 'четвер',
+  5: 'п’ятниця',
+  6: 'субота',
+  7: 'неділя',
+};
+// «у понеділок», «у середу»: when the next fight of a goal comes.
+const WEEKDAY_ON: Readonly<Record<Weekday, string>> = {
+  1: 'у понеділок',
+  2: 'у вівторок',
+  3: 'у середу',
+  4: 'у четвер',
+  5: 'у п’ятницю',
+  6: 'у суботу',
+  7: 'у неділю',
+};
+
+// The days of a goal: «Щодня», «Пн, Ср, Пт».
+function goalDays(days: readonly Weekday[]): string {
+  return days.length === 7 ? 'Щодня' : days.map((day) => WEEKDAY_SHORT[day]).join(', ');
+}
+
+// §24.14: the daily goals of the player: a fight to win on chosen days of the week, in rounds or as a count.
+export const dailyTexts = {
+  title: 'Цілі на день',
+  lead: 'Бій, який треба вигравати у вибрані дні тижня. День без перемоги в ньому — поразка.',
+  add: 'Ціль на день',
+  empty: 'Ще жодної цілі на день. Склади бій і вибери дні тижня, коли його треба вигравати.',
+  // The fight of a goal in a line: «3 раунди · 96 повторень», «Набір кількості · 150 повторень».
+  plan: (mode: ArenaMode, rounds: number, reps: number) =>
+    `${mode === 'tally' ? 'Набір кількості' : plural(rounds, { one: '{n} раунд', few: '{n} раунди', many: '{n} раундів' })} · ${formatCount(reps)} ${repsWord(reps)}`,
+  days: goalDays,
+  weekday: (day: Weekday) => WEEKDAY_SHORT[day],
+  weekdayName: (day: Weekday) => WEEKDAY_NAME[day],
+  // What today asks of the goal.
+  due: 'Сьогодні — бій цілі',
+  won: 'Сьогодні виконано',
+  next: (day: Weekday) => `Наступний бій ${WEEKDAY_ON[day]}`,
+  fight: 'До бою',
+  // The days won and lost since the goal was set: «5 перемог · 2 поразки».
+  tally: (wins: number, losses: number) =>
+    `${plural(wins, { one: '{n} перемога', few: '{n} перемоги', many: '{n} перемог' })} · ${plural(losses, {
+      one: '{n} поразка',
+      few: '{n} поразки',
+      many: '{n} поразок',
+    })}`,
+  week: 'Цей тиждень',
+  // A day of the week of the goal, as a screen reader hears it: «понеділок: виграно».
+  dayOutcome: (day: Weekday, outcome: DayOutcome) =>
+    `${WEEKDAY_NAME[day]}: ${{ won: 'виграно', lost: 'програно', due: 'сьогодні, ще можна виграти', ahead: 'попереду', off: 'не рахується' }[outcome]}`,
+  remove: (names: string, days: readonly Weekday[]) => `Видалити ціль на день: ${names}, ${goalDays(days)}`,
+  removeTitle: 'Видалити ціль на день?',
+  removeText: 'Бої цілі лишаться в історії.',
+  // The screen of a new daily goal.
+  create: 'Нова ціль на день',
+  createLead: 'Склади бій і вибери дні тижня, коли його треба вигравати. Бій цілі не зміниться, а почати його можна з цілі.',
+  dayPicker: 'Дні тижня',
+  counts: 'Ціль рахує дні з сьогодні. Якщо сьогодні один із її днів, бій цілі треба виграти до кінця дня, інакше день програно.',
+  save: 'Додати ціль',
+  cancel: 'Скасувати',
+  errors: {
+    'daily-exercise-required': 'Додай у бій хоча б одну вправу.',
+    'daily-days-required': 'Вибери хоча б один день тижня.',
+  } satisfies Record<DailyErrorCode, string>,
+  // The briefing of a fight of the goal.
+  briefing: (days: readonly Weekday[]) => `Ціль на день · ${goalDays(days)}`,
+  gone: 'Такої цілі на день уже немає, тож тут твій звичайний бій.',
+  // The result of a fight of the goal.
+  resultWon: 'Ціль на день виконано: день виграно.',
+  resultNot: 'Це бій цілі на день. День виграє лише перемога.',
+  // The history marks the fights of a goal.
+  history: 'ціль на день',
+};
+
 export const ranksTexts = {
   title: 'Звання',
   lead: 'Звання зростає зі славою, а з ним багатшає й вигляд козака.',
@@ -248,7 +332,10 @@ export const gameHistoryTexts = {
   // The word after the number of attempts: «12 боїв».
   total: (count: number) => plural(count, { one: 'бій', few: 'бої', many: 'боїв' }),
   // Where an attempt comes from: a fight of the game, a level of the journey or a battle of the duel (§24.1).
-  kinds: { fight: 'Бій', journey: 'Похід', duel: 'Фінальна битва' },
+  kinds: { fight: 'Бій', tally: 'Набір кількості', journey: 'Похід', duel: 'Фінальна битва' },
+  // §6.6: a fight of «набір кількості» by its repetitions: «2 вправи · 150 з 150 повторень».
+  tally: (exercises: number, done: number, target: number) =>
+    `${plural(exercises, { one: '{n}\u00a0вправа', few: '{n}\u00a0вправи', many: '{n}\u00a0вправ' })} · ${done}\u00a0з\u00a0${target} повторень`,
   journey: 'Похід',
   // Non-breaking spaces keep «етап 1» and «3 з 4» on one line.
   level: (campaign: string, stage: number, done: number, total: number) =>
@@ -311,6 +398,21 @@ export function formatWait(ms: number): string {
 export const fightEditorTexts = {
   title: 'Склади бій',
   lead: 'Вправи в рядках, раунди в стовпцях.',
+  // §6.6: the kind of the fight, «Раунди» or «Набір кількості».
+  kind: 'Вид бою',
+  kinds: { fight: 'Раунди', tally: 'Набір кількості' } satisfies Record<ArenaMode, string>,
+  leadTally: 'Вправи й скільки повторень набрати в кожній: підходами, скільки їх знадобиться.',
+  tallyList: 'Набір кількості',
+  target: (exercise: string) => `${exercise}: скільки набрати`,
+  targetLess: (exercise: string) => `Менше: ${exercise}`,
+  targetMore: (exercise: string) => `Більше: ${exercise}`,
+  tallyHint: 'Натисни число, щоб змінити кількість.',
+  // «2 вправи · 60 повторів» at the bottom of the editor of a count.
+  tallyTotals: (exercises: number, reps: number) =>
+    [
+      plural(exercises, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' }),
+      plural(reps, { one: '{n} повтор', few: '{n} повтори', many: '{n} повторів' }),
+    ].join(' · '),
   grid: 'Сітка бою',
   exercise: 'Вправа',
   // «Р» for «раунд» in the head of a column; a screen reader hears the whole word.
@@ -477,6 +579,9 @@ export const foeTexts: Readonly<
 // plan, and the plan round by round. The title names the foe (foeTexts).
 export const fightBriefingTexts = {
   lead: 'Виконай план — забери раунд. Зробиш менше — програєш.',
+  // §6.6: a fight of «набір кількості».
+  leadTally: 'Набери кожну кількість — підходами, скільки їх знадобиться. Відступиш — програєш.',
+  tallyTitle: 'Набрати',
   // The picture: the cossack as his look shows him, and the foe facing him.
   scene: (figure: string, foe: string) => `${figure} Навпроти стоїть ${foe}`,
   // Over the picture: «VS» between the two, and the names under them when the cossack has one (§24.11).
@@ -498,6 +603,7 @@ export const fightBriefingTexts = {
   noEnergy: 'Енергія боїв вичерпалася',
   resumeTitle: 'Незавершений бій',
   resumeProgress: (done: number, total: number) => `Виконано ${done} з ${total} підходів`,
+  resumeTally: (done: number, total: number) => `Набрано ${done} з ${total} повторень`,
   resume: 'Продовжити бій',
   refusal: 'Енергії для бою немає. Відпочинь: вона відновиться сама.',
   busy: 'У тебе є незавершений бій. Продовж його або відступи, а тоді починай новий.',
@@ -521,6 +627,17 @@ export const fightBattleTexts = {
   rest: 'Відпочивай скільки потрібно. Якщо повторів вийшло більше чи менше, зміни число.',
   finished: 'Бій завершено',
   retreatText: 'Підходи, що лишилися, не буде виконано, а витрачена енергія не повернеться. У рахунку козака це поразка.',
+  // §6.6: a fight of «набір кількості», set by set until every count is reached.
+  tallySubtitle: (exercises: number) =>
+    `Набір кількості · ${plural(exercises, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' })}`,
+  tallyDone: 'Набрано',
+  tallyLeft: (left: number) => `Лишилося ${left}`,
+  tallyReached: 'Цим підходом кількість набрано',
+  tallyPick: 'Вправа підходу',
+  tallyCount: (done: number, target: number) => `${done} з ${target}`,
+  tallyRest: 'Відпочивай скільки потрібно. Зміни число, якщо повторів у підході вийшло інакше.',
+  tallyFinished: 'Кількість набрано',
+  tallyRetreatText: 'Кількість не буде набрано, а витрачена енергія не повернеться. У рахунку козака це поразка.',
 };
 
 // How a fight ended (§6.4, §24.3).
@@ -532,6 +649,13 @@ export const fightResultTexts = {
     loss: 'Програних раундів більше. Енергія відновиться, і можна спробувати знову.',
   } satisfies Record<Outcome, string>,
   retreat: 'Бій покинуто посередині, тож це поразка. Енергія відновиться, і можна спробувати знову.',
+  // §6.6: a fight of «набір кількості» won.
+  tallyWon: 'Кожну кількість набрано.',
+  sets: 'Підходів',
+  tallyGrid: 'Підходи кожної вправи',
+  tallyCount: (done: number, target: number) => `${done} з ${target}`,
+  tallySets: (sets: readonly number[]) => sets.join(' · '),
+  tallyNoSets: 'Жодного підходу',
   rounds: 'Раунди',
   reps: 'Повторень',
   glory: 'Слава',

@@ -36,8 +36,9 @@ final readonly class JsonSchemaAttemptFormat implements AttemptFormat
     public function readConfiguration(string $json, Mode $mode): ?array
     {
         $definition = match ($mode) {
-            // §6: the last fight the player put together.
+            // §6, §6.6: the last fight the player put together, in rounds or as a count.
             Mode::Fight => 'fightConfig',
+            Mode::Tally => 'tallyConfig',
             // The journey sets its levels and the rounds of the duel (§24.5, §24.9).
             Mode::Campaign, Mode::Duel => null,
         };

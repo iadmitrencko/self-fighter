@@ -39,6 +39,23 @@ final class EventControllerTest extends ApiTestCase
         );
     }
 
+    // §6.6: a fight of «набір кількості» sends its own mode, so §19 counts its starts apart.
+    public function testFightsOfACountSendTheirMode(): void
+    {
+        $this->signUp();
+
+        foreach (['workout_started' => [], 'workout_completed' => ['outcome' => 'loss']] as $name => $fields) {
+            $this->send('POST', '/api/v1/events', ['name' => $name, 'mode' => 'tally', ...$fields]);
+            self::assertResponseStatusCodeSame(204);
+        }
+
+        // Both come in the same second, so their order is not known.
+        self::assertEqualsCanonicalizing([['workout_started', 'tally'], ['workout_completed', 'tally']], array_map(
+            static fn (array $event): array => [$event['name'], $event['mode']],
+            $this->events(),
+        ));
+    }
+
     /**
      * @param array<mixed> $event
      */

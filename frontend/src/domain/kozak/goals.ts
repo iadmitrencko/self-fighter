@@ -1,5 +1,5 @@
 import type { ExerciseRef } from '../catalog/exercise';
-import { doneReps, type Session, type SetStage } from '../engine/session';
+import { doneReps, type Session } from '../engine/session';
 import type { Attempt } from '../history/attempt';
 import { setsDone } from './record';
 
@@ -134,13 +134,14 @@ export function goalsReachedBy(goals: readonly TrackedGoal[], before: Session, a
 
 // What the sets of a battle in progress have done so far of the exercises of a goal.
 function sessionReps(session: Session, exercises: ReadonlySet<string>): number {
-  return setsOf(session).reduce((sum, [exercise, stage]) => sum + (exercises.has(exercise) ? doneReps(stage) : 0), 0);
+  return repsSoFar(session).reduce((sum, [exercise, reps]) => sum + (exercises.has(exercise) ? reps : 0), 0);
 }
 
 // The exercises of a battle in progress, named as the player knows them now.
 export function battleExercises(session: Session): readonly ExerciseRef[] {
   switch (session.mode) {
     case 'fight':
+    case 'tally':
       return session.config.exercises;
     case 'campaign':
       return [session.config.exercise];
@@ -149,15 +150,21 @@ export function battleExercises(session: Session): readonly ExerciseRef[] {
   }
 }
 
-// The sets of a battle in progress with their exercise: a level of the journey names it once for all.
-function setsOf(session: Session): readonly (readonly [exercise: string, stage: SetStage])[] {
-  if (session.mode === 'campaign') {
-    const { id } = session.config.exercise;
+// The repetitions of the sets of a battle in progress with their exercise: a level of the journey names
+// it once for all, and a fight of «набір кількості» has its sets done only.
+function repsSoFar(session: Session): readonly (readonly [exercise: string, reps: number])[] {
+  switch (session.mode) {
+    case 'campaign': {
+      const { id } = session.config.exercise;
 
-    return session.stages.map((stage) => [id, stage] as const);
+      return session.stages.map((stage) => [id, doneReps(stage)] as const);
+    }
+    case 'tally':
+      return session.stages.map(({ exercise, reps }) => [exercise.id, reps] as const);
+    case 'fight':
+    case 'duel':
+      return session.stages.map((stage) => [stage.exercise.id, doneReps(stage)] as const);
   }
-
-  return session.stages.map((stage) => [stage.exercise.id, stage] as const);
 }
 
 // The order the goals were set in, as the server lists them.

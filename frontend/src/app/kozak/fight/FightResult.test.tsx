@@ -138,7 +138,7 @@ describe('the result of a fight', () => {
     expect(session?.config).toEqual(fightConfig());
     expect(session?.id).not.toBe(fight.id);
     expect((await storage.attempts.get(fight.id))?.attempt).toEqual(fight);
-    expect(await storage.settings.get('fight')).toEqual(fightConfig());
+    expect((await storage.settings.get()).fight).toEqual(fightConfig());
     // §19 counts the repeats apart and the repeated fight among the starts.
     expect(analytics.events).toEqual([
       { name: 'workout_repeated', mode: 'fight' },

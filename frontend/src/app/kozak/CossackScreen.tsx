@@ -10,6 +10,7 @@ import { useGame } from '../game';
 import { useLoad } from '../useLoad';
 import { CossackFigure } from './art/Cossack';
 import { Glory } from './Glory';
+import { DailyCard } from './DailyGoals';
 import { GoalsCard } from './Goals';
 import { Legend } from './Legend';
 import { kozakPaths } from './paths';
@@ -80,6 +81,7 @@ export function CossackScreen() {
                 </div>
               </div>
             </section>
+            <DailyCard record={record} catalog={exercises} />
             <GoalsCard catalog={exercises} />
             <Stats record={record} today={today} exercises={exercises} customFailed={custom.status === 'failed'} />
             {progress.done && <Legend at={record.duelAt} />}

@@ -41,6 +41,8 @@ services:
     App\Workout\Domain\GoalRepository: '@App\Workout\Infrastructure\Doctrine\DoctrineGoalRepository'
     App\Workout\Application\EnergyRules: '@App\Workout\Infrastructure\Json\JsonEnergyRules'
     App\Workout\Application\GoalFormat: '@App\Workout\Infrastructure\JsonSchema\JsonSchemaGoalFormat'
+    App\Workout\Domain\DailyGoalRepository: '@App\Workout\Infrastructure\Doctrine\DoctrineDailyGoalRepository'
+    App\Workout\Application\DailyGoalFormat: '@App\Workout\Infrastructure\JsonSchema\JsonSchemaDailyGoalFormat'
     App\Content\Domain\ExerciseRepository: '@App\Content\Infrastructure\Doctrine\DoctrineExerciseRepository'
     App\Content\Domain\PageRepository: '@App\Content\Infrastructure\Doctrine\DoctrinePageRepository'
     App\Content\Application\ContentSource: '@App\Content\Infrastructure\Files\FileContentSource'

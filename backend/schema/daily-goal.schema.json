@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "A daily goal of the player",
+  "description": "§24.14: a fight the player promises to win on chosen days of the week, in rounds or as a count, with the limits of any fight (attempt.schema.json). A fight of the goal won on one of its days wins that day, and a day that ends without one is lost. The server checks every daily goal against this file (backend/src/Workout/Infrastructure/JsonSchema/JsonSchemaDailyGoalFormat.php), and Vitest checks the daily goals of the browser (frontend/src/domain/kozak/daily.ts) against it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["plan", "days", "createdAt"],
+  "properties": {
+    "plan": {
+      "description": "The fight of the goal, its exercises named as the catalog named them when the goal was set.",
+      "oneOf": [
+        { "$ref": "attempt.json#/definitions/fightConfig" },
+        { "$ref": "attempt.json#/definitions/tallyConfig" }
+      ]
+    },
+    "days": {
+      "description": "The days of the week the goal asks for a fight, as ISO 8601 numbers them: 1 is Monday and 7 is Sunday. Each once, in order.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 1, "maximum": 7 }
+    },
+    "createdAt": {
+      "description": "The moment the goal was set: its days start with the day it falls on by the calendar of the player. UTC time as Date.prototype.toISOString() writes it; the server keeps it to the second.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    }
+  }
+}

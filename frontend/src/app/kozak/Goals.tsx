@@ -93,12 +93,11 @@ export function GoalTile({
   const { timeZone } = useGame();
   const names = goalTexts.names(goalExercises(goal, catalog).map(({ name }) => name));
   const day = (instant: string) => formatCalendarDay(localDate(instant, timeZone), today);
-  const Heading = where === 'goals' ? 'h2' : 'h3';
 
   return (
     <li className={goal.achievedAt === null ? 'k-goal' : 'k-goal k-goal--done'}>
       <div className="k-goal__head">
-        <Heading className="k-goal__name">{names}</Heading>
+        <h3 className="k-goal__name">{names}</h3>
         {onRemove !== undefined && (
           <button type="button" className="k-goal__remove" aria-label={goalTexts.remove(names, goal.target)} onClick={onRemove}>
             <KozakIcon name="trash" className="k-goal__remove-icon" />

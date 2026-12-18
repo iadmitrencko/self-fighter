@@ -76,7 +76,31 @@ final readonly class AttemptHistory
             $this->week($owner, $today),
             $this->attempts->duelDone($owner),
             $this->attempts->duelAt($owner),
+            $this->daily($owner, $zone),
         );
+    }
+
+    /**
+     * §24.14: the days of the player a fight of each daily goal was won on. The game tells from them
+     * which days of the goal were won and which lost, so every one of them counts, however old.
+     *
+     * @return array<string, list<string>>
+     */
+    private function daily(UserId $owner, \DateTimeZone $zone): array
+    {
+        $daily = [];
+
+        foreach ($this->attempts->dailyWins($owner) as ['goal' => $goal, 'finishedAt' => $finishedAt]) {
+            $daily[$goal->value][] = $finishedAt->setTimezone($zone)->format('Y-m-d');
+        }
+        ksort($daily);
+
+        return array_map(static function (array $days): array {
+            $days = array_values(array_unique($days));
+            sort($days);
+
+            return $days;
+        }, $daily);
     }
 
     /**

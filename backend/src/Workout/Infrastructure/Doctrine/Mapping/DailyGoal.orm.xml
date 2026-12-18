@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Workout\Domain\DailyGoal" table="daily_goal">
+        <!-- The daily goals of a player come in the order they were set (§24.14) -->
+        <indexes>
+            <index name="idx_daily_goal_user_created_at" columns="user_id,created_at"/>
+        </indexes>
+
+        <id name="id" type="daily_goal_id"/>
+        <field name="owner" column="user_id" type="user_id"/>
+        <!-- The fight of the goal, a configuration of backend/schema/attempt.schema.json -->
+        <field name="plan" type="json"/>
+        <!-- The days of the week, 1 for Monday to 7 for Sunday -->
+        <field name="days" type="json"/>
+        <!-- Its days start with the day this falls on, to the second as the end of a fight (attempt.finished_at) -->
+        <field name="createdAt" type="datetime_immutable"/>
+    </entity>
+
+</doctrine-mapping>

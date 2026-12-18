@@ -7,6 +7,7 @@ namespace App\Tests\Workout\Presentation\Http;
 use App\Tests\Shared\Presentation\Http\ApiTestCase;
 use App\Tests\Workout\Documents;
 use App\Workout\Domain\AttemptId;
+use App\Workout\Domain\DailyGoalId;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -108,6 +109,7 @@ final class AttemptControllerTest extends ApiTestCase
         $fight = Documents::fight();
         $level = Documents::level();
         $duel = Documents::duel();
+        $tally = Documents::tally();
         $exercises = static fn (array $exercises): array => [...$fight, 'config' => ['mode' => 'fight', 'exercises' => $exercises]];
 
         yield 'unknown field' => [[...$fight, 'rating' => 5]];
@@ -117,8 +119,8 @@ final class AttemptControllerTest extends ApiTestCase
         // field of their ready-made challenges.
         yield 'mode of the old site' => [[...$fight, 'mode' => 'ladder']];
         yield 'field of a ready-made challenge' => [[...$fight, 'challenge' => null]];
-        yield 'unknown format version' => [[...$fight, 'schemaVersion' => 8]];
-        yield 'previous format version' => [[...$fight, 'schemaVersion' => 6]];
+        yield 'unknown format version' => [[...$fight, 'schemaVersion' => 9]];
+        yield 'previous format version' => [[...$fight, 'schemaVersion' => 7]];
         yield 'fight without a game' => [array_diff_key($fight, ['game' => true])];
         yield 'fight outside the game' => [[...$fight, 'game' => null]];
         yield 'fight that took the energy of the journey' => [[...$fight, 'game' => Documents::game('campaign')]];
@@ -144,6 +146,18 @@ final class AttemptControllerTest extends ApiTestCase
         yield 'duel outside the game' => [[...$duel, 'game' => null]];
         yield 'duel without its place in the round' => [[...$duel, 'config' => array_diff_key($duel['config'], ['from' => true])]];
         yield 'duel set without its exercise' => [[...$duel, 'config' => [...$duel['config'], 'sets' => [['reps' => 15]]]]];
+        // §6.6: a fight of «набір кількості» takes the energy of fights, ends in no draw and has sets of
+        // one repetition at least.
+        yield 'count fight that took the energy of the journey' => [[...$tally, 'game' => Documents::game('campaign')]];
+        yield 'count fight with a draw' => [[...$tally, 'result' => [...$tally['result'], 'outcome' => 'draw']]];
+        yield 'count fight in rounds' => [[...$tally, 'config' => Documents::fightConfig()]];
+        yield 'count of nothing' => [[...$tally, 'config' => ['mode' => 'tally', 'exercises' => [['id' => 'squats', 'name' => 'Присідання', 'target' => 0]]]]];
+        yield 'count of too many repetitions' => [[...$tally, 'config' => ['mode' => 'tally', 'exercises' => [['id' => 'squats', 'name' => 'Присідання', 'target' => 1000]]]]];
+        yield 'count set of nothing' => [[...$tally, 'result' => [...$tally['result'], 'exercises' => [['exercise' => ['id' => 'squats', 'name' => 'Присідання'], 'target' => 40, 'sets' => [0]]]]]];
+        // §24.14: a fight names its daily goal by the id of the goal, and the journey has none.
+        yield 'daily goal that is not UUID v7' => [[...$fight, 'dailyGoal' => 'every-day']];
+        yield 'level of a daily goal' => [[...$level, 'dailyGoal' => DailyGoalId::generate()->value]];
+        yield 'duel of a daily goal' => [[...$duel, 'dailyGoal' => DailyGoalId::generate()->value]];
         yield 'id that is not UUID v7' => [[...$fight, 'id' => '6f9619ff-8b86-4011-b42d-00cf4fc964ff']];
         yield 'time with an offset' => [[...$fight, 'finishedAt' => '2026-11-02T12:18:24.000+02:00']];
         yield 'date that does not exist' => [[...$fight, 'finishedAt' => '2026-02-30T10:00:00.000Z']];
@@ -207,11 +221,84 @@ final class AttemptControllerTest extends ApiTestCase
             'week' => ['2026-11-02' => ['pull-ups' => 11, 'push-ups' => 44, 'squats' => 50]],
             'duel' => [],
             'duelAt' => null,
+            'daily' => [],
         ], $this->responseData());
 
         // The history counts the same battles.
         $this->send('GET', '/api/v1/stats');
         self::assertSame(['total' => 6, 'wins' => 4, 'draws' => 0, 'losses' => 2], $this->responseData());
+    }
+
+    // §6.6: a fight of «набір кількості» is a fight of the game: it counts among the fights and brings
+    // every set to the statistics, a retreat the sets done before it.
+    public function testFightsOfACountCountAsFights(): void
+    {
+        $this->signUp();
+        $won = Documents::tally('win', '2026-11-02T10:30:00.000Z');
+        $lost = Documents::tally('loss', '2026-11-02T10:50:00.000Z');
+
+        foreach ([$won, $lost] as $attempt) {
+            $this->send('PUT', '/api/v1/attempts/'.$attempt['id'], $attempt);
+            self::assertResponseStatusCodeSame(201);
+
+            $this->send('GET', '/api/v1/attempts/'.$attempt['id']);
+            self::assertEquals($attempt, $this->responseData());
+        }
+
+        foreach (['mode=tally', 'pool=fight&exercise=squats'] as $query) {
+            $this->send('GET', '/api/v1/attempts?'.$query);
+            self::assertSame([$lost['id'], $won['id']], array_column($this->listedItems(), 'id'));
+        }
+
+        $this->send('GET', '/api/v1/game');
+        $record = $this->responseData();
+        self::assertSame(['wins' => 1, 'draws' => 0, 'losses' => 1], $record['fights'] ?? null);
+        // Push-ups 12, 10 and 8 in both; squats 20 and 20, then the 20 done before the retreat.
+        self::assertSame(['push-ups' => ['best' => 12, 'total' => 60], 'squats' => ['best' => 20, 'total' => 60]], $record['exercises'] ?? null);
+        self::assertSame(['2026-11-02' => ['push-ups' => 60, 'squats' => 60]], $record['week'] ?? null);
+        self::assertSame('2026-11-02T14:00:00.000Z', $record['energy']['fight'] ?? null);
+    }
+
+    // §24.14: a day of a daily goal is won by a fight of the goal won that day, by the calendar of the player.
+    public function testGameRecordKeepsTheDaysWonOfEachDailyGoal(): void
+    {
+        $this->signUp();
+        [$first, $second] = [DailyGoalId::generate()->value, DailyGoalId::generate()->value];
+        $day = static fn (string $date): array => ['startedAt' => $date.'T10:00:00.000Z', 'finishedAt' => $date.'T10:18:24.000Z'];
+        $attempts = [
+            // Late on November 1 by UTC, already November 2 in Kyiv.
+            Documents::fight('win', overrides: ['startedAt' => '2026-11-01T21:50:00.000Z', 'finishedAt' => '2026-11-01T22:10:00.000Z', 'dailyGoal' => $first]),
+            // A second fight won the same day wins it once.
+            Documents::fight('win', overrides: ['dailyGoal' => $first]),
+            // A fight of the goal lost or drawn wins no day, nor does a fight won without the goal.
+            Documents::fight('loss', overrides: [...$day('2026-10-30'), 'dailyGoal' => $first]),
+            Documents::fight('draw', overrides: [...$day('2026-10-31'), 'dailyGoal' => $first]),
+            Documents::fight('win', overrides: $day('2026-10-29')),
+            // A fight of «набір кількості» wins the days of its goal as well.
+            Documents::tally('win', overrides: [...$day('2026-10-28'), 'dailyGoal' => $second]),
+        ];
+
+        foreach ($attempts as $attempt) {
+            $this->send('PUT', '/api/v1/attempts/'.$attempt['id'], $attempt);
+            self::assertResponseStatusCodeSame(201);
+        }
+        // Another player wins a fight of the same goal, which wins no day here.
+        $mine = $this->deviceCookie();
+        $this->switchBrowser();
+        $this->signUp();
+        $this->send('PUT', '/api/v1/attempts/'.($other = Documents::fight('win', overrides: [...$day('2026-10-27'), 'dailyGoal' => $first]))['id'], $other);
+        self::assertResponseStatusCodeSame(201);
+        $this->switchBrowser($mine);
+
+        $kyiv = [$first => ['2026-11-02'], $second => ['2026-10-28']];
+        $utc = [$first => ['2026-11-01', '2026-11-02'], $second => ['2026-10-28']];
+        ksort($kyiv);
+        ksort($utc);
+
+        foreach (['/api/v1/game?tz=Europe/Kyiv' => $kyiv, '/api/v1/game' => $utc] as $uri => $daily) {
+            $this->send('GET', $uri);
+            self::assertSame($daily, $this->responseData()['daily'] ?? null);
+        }
     }
 
     // §24.9: the duel with the King counts the sets done in their places, whatever battle did them.
@@ -259,12 +346,14 @@ final class AttemptControllerTest extends ApiTestCase
             'week' => [],
             'duel' => [],
             'duelAt' => null,
+            'daily' => [],
         ];
 
         $this->send('GET', '/api/v1/game');
 
         self::assertSame($empty, $this->responseData());
         self::assertStringContainsString('"exercises":{},"days":[],"week":{},"duel":{}', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('"daily":{}', (string) $this->browser->getResponse()->getContent());
     }
 
     // §24.12, §24.10: the days with a battle and the repetitions of the last seven days go by the

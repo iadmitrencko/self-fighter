@@ -14,10 +14,14 @@ final readonly class FindSettings
     }
 
     /**
-     * @return array<string, array<mixed>> the last configuration of each mode, keyed by the mode
+     * @return array<string, array<mixed>|string> the last configuration of each mode, keyed by the mode,
+     *                                            and the mode saved last under «chosen» (§6.6)
      */
     public function __invoke(UserId $owner): array
     {
-        return $this->settings->find($owner)?->configurations() ?? [];
+        $settings = $this->settings->find($owner);
+        $chosen = $settings?->chosen();
+
+        return [...$settings?->configurations() ?? [], ...null === $chosen ? [] : ['chosen' => $chosen->value]];
     }
 }

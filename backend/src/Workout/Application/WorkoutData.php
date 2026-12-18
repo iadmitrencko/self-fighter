@@ -8,6 +8,7 @@ use App\Shared\Application\UserDataHolder;
 use App\Shared\Domain\UserId;
 use App\Workout\Domain\AttemptRepository;
 use App\Workout\Domain\CustomExerciseRepository;
+use App\Workout\Domain\DailyGoalRepository;
 use App\Workout\Domain\GoalRepository;
 use App\Workout\Domain\SettingsRepository;
 
@@ -21,6 +22,7 @@ final readonly class WorkoutData implements UserDataHolder
         private SettingsRepository $settings,
         private AttemptRepository $attempts,
         private GoalRepository $goals,
+        private DailyGoalRepository $dailyGoals,
     ) {
     }
 
@@ -30,5 +32,6 @@ final readonly class WorkoutData implements UserDataHolder
         $this->exercises->removeAllOf($user);
         $this->settings->remove($user);
         $this->goals->removeAllOf($user);
+        $this->dailyGoals->removeAllOf($user);
     }
 }

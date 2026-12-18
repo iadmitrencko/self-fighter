@@ -29,6 +29,8 @@ final class Attempt
         private readonly \DateTimeImmutable $startedAt,
         private readonly \DateTimeImmutable $finishedAt,
         private readonly array $document,
+        // §24.14: the daily goal the fight was fought for, when the player started it from the goal.
+        private readonly ?DailyGoalId $dailyGoal,
     ) {
     }
 
@@ -54,6 +56,7 @@ final class Attempt
         $pool = GamePool::tryFrom(self::text($game['pool'] ?? null));
         $energyFullAt = Instant::parse(self::text($game['energyFullAt'] ?? null));
         $config = \is_array($document['config'] ?? null) ? $document['config'] : [];
+        $dailyGoal = \array_key_exists('dailyGoal', $document) ? DailyGoalId::tryFrom(self::text($document['dailyGoal'])) : null;
         // §24.9: a battle of the duel names its round as a level names itself.
         $level = match ($mode) {
             Mode::Campaign => self::text($config['level'] ?? null),
@@ -63,12 +66,13 @@ final class Attempt
 
         if (null === $id || null === $mode || null === $outcome || null === $pool || null === $energyFullAt
             || null === $startedAt || null === $finishedAt || !\is_int($schemaVersion)
+            || (\array_key_exists('dailyGoal', $document) && null === $dailyGoal)
         ) {
             return null;
         }
         if (((Mode::Campaign === $mode || Mode::Duel === $mode) && (GamePool::Campaign !== $pool || '' === $level))
-            // §6: a fight of the game always takes the energy of fights.
-            || (Mode::Fight === $mode && GamePool::Fight !== $pool)
+            // §6, §6.6: a fight of the game always takes the energy of fights, in rounds or as a count.
+            || ((Mode::Fight === $mode || Mode::Tally === $mode) && GamePool::Fight !== $pool)
         ) {
             return null;
         }
@@ -85,6 +89,7 @@ final class Attempt
             $startedAt,
             $finishedAt,
             $document,
+            $dailyGoal,
         );
     }
 
@@ -103,6 +108,7 @@ final class Attempt
             $this->startedAt,
             $this->finishedAt,
             $this->document,
+            $this->dailyGoal,
         );
     }
 
@@ -135,6 +141,12 @@ final class Attempt
     public function energyFullAt(): \DateTimeImmutable
     {
         return $this->energyFullAt;
+    }
+
+    // §24.14: the daily goal the fight was fought for, or null for any other battle.
+    public function dailyGoal(): ?DailyGoalId
+    {
+        return $this->dailyGoal;
     }
 
     /**

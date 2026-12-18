@@ -156,7 +156,7 @@ describe('the editor of a fight', () => {
 
     const card = within(await screen.findByRole('region', { name: 'План бою' }));
     expect(card.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Раунд 1Відтискання 10', 'Раунд 2Відтискання 10']);
-    expect(await storage.settings.get('fight')).toEqual(fightConfig({ exercises: [{ ...pushUps, sets: [10, 10] }] }));
+    expect((await storage.settings.get()).fight).toEqual(fightConfig({ exercises: [{ ...pushUps, sets: [10, 10] }] }));
 
     // The briefing leads back to the same fight.
     await user.click(card.getByRole('link', { name: 'Змінити бій' }));
@@ -172,7 +172,7 @@ describe('the editor of a fight', () => {
     await user.click(grid.getByRole('button', { name: 'Більше: Присідання, раунд 1' }));
     await user.click(screen.getByRole('navigation', { name: 'Розділи гри' }).querySelector('a') ?? document.body);
 
-    expect(await storage.settings.get('fight')).toEqual(
+    expect((await storage.settings.get()).fight).toEqual(
       fightConfig({
         exercises: [
           { ...pushUps, sets: [10, 10, 10] },

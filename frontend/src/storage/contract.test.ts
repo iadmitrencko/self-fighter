@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createSession } from '../domain/engine/session';
 import { newGoal } from '../domain/kozak/goals';
-import { fightConfig, pullUps, pushUps, squats, testDeps } from '../domain/testing/fixtures';
+import { fightConfig, pullUps, pushUps, squats, tallyConfig, testDeps } from '../domain/testing/fixtures';
 import { createApiStorage } from './api';
 import { createBrowserBuffer } from './buffer';
 import type { GameStorage } from './contract';
@@ -10,7 +10,7 @@ import { newId } from './ids';
 import { createMemoryStorage, type TestGoogleAccount } from './memory';
 import { levelConfig } from '../domain/kozak/battle';
 import { findLevel, SICH } from '../domain/kozak/journey';
-import { duelAttempt, finishedFight, gameFight, levelAttempt } from './testing/attempts';
+import { duelAttempt, finishedFight, gameFight, gameTally, levelAttempt } from './testing/attempts';
 import { createFakeServer } from './testing/fakeServer';
 
 // Screens rely on these rules whichever storage runs underneath (section 3.7 of the plan). The game
@@ -112,12 +112,25 @@ describe.each([
   describe('settings', () => {
     // §6: the last fight of the player, so the next one starts from it.
     it('keeps the last fight', async () => {
-      expect(await storage.settings.get('fight')).toBeNull();
+      expect(await storage.settings.get()).toEqual({});
 
       await storage.settings.save(fightConfig({ exercises: [{ ...pullUps, sets: [3] }] }));
       await storage.settings.save(fightConfig());
 
-      expect(await storage.settings.get('fight')).toEqual(fightConfig());
+      expect((await storage.settings.get()).fight).toEqual(fightConfig());
+    });
+
+    // §6.6: the last fight of each kind, and the kind chosen last, which the editor opens.
+    it('keeps the last fight of each kind and the kind chosen last', async () => {
+      await storage.settings.save(tallyConfig());
+      await storage.settings.save(fightConfig());
+
+      expect(await storage.settings.get()).toEqual({ fight: fightConfig(), tally: tallyConfig(), chosen: 'fight' });
+
+      const pullUpsOnly = tallyConfig({ exercises: [{ ...pullUps, target: 20 }] });
+      await storage.settings.save(pullUpsOnly);
+
+      expect(await storage.settings.get()).toEqual({ fight: fightConfig(), tally: pullUpsOnly, chosen: 'tally' });
     });
   });
 
@@ -229,8 +242,38 @@ describe.each([
         week: { '2026-11-01': { 'push-ups': 32, squats: 50 }, '2026-11-02': { 'pull-ups': 3, 'push-ups': 35 } },
         duel: { 'final-battle/1/1': [0, 1] },
         duelAt: '2026-11-02T11:00:00.000Z',
+        daily: {},
       });
       expect((await storage.attempts.stats()).total).toBe(4);
+    });
+
+    // §6.6: a fight of «набір кількості» counts as a fight: its sets, and a loss when left.
+    it('counts the fights of «набір кількості»', async () => {
+      await storage.attempts.save(gameTally('win', '2026-11-01T11:00:00.000Z', '2026-11-01T13:00:00.000Z'));
+      await storage.attempts.save(gameTally('loss', '2026-11-02T11:00:00.000Z', '2026-11-02T13:00:00.000Z'));
+      await storage.attempts.flush();
+
+      expect(await storage.attempts.game('UTC')).toMatchObject({
+        fights: { wins: 1, draws: 0, losses: 1 },
+        // Push-ups 10, 10 and 10, squats 10 four times; then a set of each before the retreat.
+        exercises: { 'push-ups': { best: 10, total: 40 }, squats: { best: 10, total: 50 } },
+        week: { '2026-11-01': { 'push-ups': 30, squats: 40 }, '2026-11-02': { 'push-ups': 10, squats: 10 } },
+      });
+      expect(await storage.attempts.stats({ mode: 'tally' })).toEqual({ total: 2, wins: 1, draws: 0, losses: 1 });
+    });
+
+    // §24.14: a fight of a daily goal won wins its day, on the calendar of the player; a loss and a
+    // fight of no goal win none.
+    it('counts the days won of the daily goals', async () => {
+      const goal = newId();
+
+      await storage.attempts.save(gameTally('win', '2026-11-01T22:30:00.000Z', '2026-11-02T00:30:00.000Z', goal));
+      await storage.attempts.save(gameTally('loss', '2026-11-03T10:00:00.000Z', '2026-11-03T12:00:00.000Z', goal));
+      await storage.attempts.save(gameTally('win', '2026-11-04T10:00:00.000Z', '2026-11-04T12:00:00.000Z'));
+      await storage.attempts.flush();
+
+      expect((await storage.attempts.game('UTC')).daily).toEqual({ [goal]: ['2026-11-01'] });
+      expect((await storage.attempts.game('Europe/Kyiv')).daily).toEqual({ [goal]: ['2026-11-02'] });
     });
 
     // §24.12: the days go by the calendar of the player, wherever the record is counted.
@@ -256,6 +299,7 @@ describe.each([
         week: {},
         duel: {},
         duelAt: null,
+        daily: {},
       });
     });
 
@@ -325,6 +369,33 @@ describe.each([
       await storage.goals.save(earlier);
 
       expect((await storage.goals.list()).map(({ id }) => id)).toEqual([earlier.id, later.id]);
+    });
+  });
+
+  // §24.14: the daily goals of the player.
+  describe('daily goals', () => {
+    it('sets and removes a daily goal', async () => {
+      // The server keeps the moment of a goal to the second.
+      const goal = { id: newId(), plan: tallyConfig(), days: [1, 3, 5] as const, createdAt: '2026-11-02T10:00:00.400Z' };
+
+      await storage.dailyGoals.save(goal);
+
+      expect(await storage.dailyGoals.list()).toEqual([{ ...goal, createdAt: '2026-11-02T10:00:00.000Z' }]);
+
+      await storage.dailyGoals.remove(goal.id);
+      await storage.dailyGoals.remove(goal.id);
+
+      expect(await storage.dailyGoals.list()).toEqual([]);
+    });
+
+    it('lists the daily goals in the order they were set', async () => {
+      const later = { id: newId(), plan: fightConfig(), days: [7] as const, createdAt: '2026-11-02T10:00:00.000Z' };
+      const earlier = { id: newId(), plan: tallyConfig(), days: [1, 2, 3, 4, 5, 6, 7] as const, createdAt: '2026-11-01T10:00:00.000Z' };
+
+      await storage.dailyGoals.save(later);
+      await storage.dailyGoals.save(earlier);
+
+      expect((await storage.dailyGoals.list()).map(({ id }) => id)).toEqual([earlier.id, later.id]);
     });
   });
 
@@ -401,7 +472,7 @@ describe.each([
   // §23.1: the game needs an account, so a browser nobody signed in on has no data and saves none.
   it('saves nothing until the person signs in', async () => {
     expect(await browser.storage.exercises.list()).toEqual([]);
-    expect(await browser.storage.settings.get('fight')).toBeNull();
+    expect(await browser.storage.settings.get()).toEqual({});
     expect(await browser.storage.attempts.list()).toEqual({ items: [], nextCursor: null });
     expect(await browser.storage.goals.list()).toEqual([]);
 

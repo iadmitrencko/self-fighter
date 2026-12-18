@@ -1,6 +1,7 @@
-import { isFightSession, isJourneySession } from '../domain/engine/session';
+import { isArenaSession, isJourneySession } from '../domain/engine/session';
 import type { Attempt } from '../domain/history/attempt';
 import { computeStatistics } from '../domain/history/statistics';
+import type { DailyGoal } from '../domain/kozak/daily';
 import { advanceGoal, type TrackedGoal } from '../domain/kozak/goals';
 import { addGameRecords, computeGameRecord, EMPTY_RECORD, type GameRecord } from '../domain/kozak/record';
 import {
@@ -20,6 +21,7 @@ import type {
   AttemptQuery,
   AttemptStore,
   CustomExercise,
+  DailyGoalStore,
   ExerciseStore,
   GameStorage,
   GoalStore,
@@ -33,6 +35,7 @@ import { expectStatus, failure, send, type Fetch, type Reply } from './http';
 import {
   parseAnalytics,
   parseAttempt,
+  parseDailyGoals,
   parseExercise,
   parseExercises,
   parseGameRecord,
@@ -70,7 +73,7 @@ export function createBrowserStorage(): GameStorage {
 export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStorage {
   const outbox = createOutbox(buffer);
   const gameSessions = {
-    fight: createActiveSessionStore(buffer, `${GAME_SESSION}fight`, isFightSession),
+    fight: createActiveSessionStore(buffer, `${GAME_SESSION}fight`, isArenaSession),
     campaign: createActiveSessionStore(buffer, `${GAME_SESSION}campaign`, isJourneySession),
   };
   // Who used the browser at the last answer.
@@ -83,8 +86,9 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
   let flushing: Promise<void> | null = null;
   // What the server last said about the game of this user: a battle starts without the network (§15.4).
   let lastGame: GameRecord | null = null;
-  // And about the goals of this user, so they show without the network too (§24.13).
+  // And about the goals of this user, so they show without the network too (§24.13, §24.14).
   let lastGoals: readonly TrackedGoal[] | null = null;
+  let lastDailyGoals: readonly DailyGoal[] | null = null;
   let retryDelay = RETRY_FIRST_MS;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -107,6 +111,7 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
       analyticsChoice.clear();
       lastGame = null;
       lastGoals = null;
+      lastDailyGoals = null;
     }
     known = browser;
     answered = true;
@@ -278,12 +283,10 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
   };
 
   const settings: SettingsStore = {
-    async get(mode) {
-      return (await settingsMap.get())[mode] ?? null;
-    },
+    get: () => settingsMap.get(),
     async save(config) {
       expectStatus(await write('PUT', `/api/v1/settings/${config.mode}`, config), 204);
-      settingsMap.update((map) => ({ ...map, [config.mode]: config }));
+      settingsMap.update((map) => ({ ...map, [config.mode]: config, chosen: config.mode }));
     },
   };
 
@@ -393,6 +396,30 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
     },
   };
 
+  const dailyGoals: DailyGoalStore = {
+    async list() {
+      let saved: readonly DailyGoal[];
+
+      try {
+        saved = await read([], '/api/v1/daily-goals', parseDailyGoals);
+        lastDailyGoals = saved;
+      } catch (error) {
+        if (lastDailyGoals === null || !isOffline(error)) {
+          throw error;
+        }
+        saved = lastDailyGoals;
+      }
+
+      return saved;
+    },
+    async save({ id, plan, days, createdAt }) {
+      expectStatus(await write('PUT', `/api/v1/daily-goals/${id}`, { plan, days, createdAt }), 201, 204);
+    },
+    async remove(id) {
+      expectStatus(await write('DELETE', `/api/v1/daily-goals/${id}`), 204);
+    },
+  };
+
   return {
     get persistent() {
       return buffer.persistent;
@@ -402,6 +429,7 @@ export function createApiStorage({ fetch, buffer }: ApiStorageOptions): GameStor
     settings,
     attempts,
     goals,
+    dailyGoals,
     gameSessions,
   };
 }

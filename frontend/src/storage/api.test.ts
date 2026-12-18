@@ -43,7 +43,7 @@ describe('storage over the API', () => {
     it('asks the server who the user is only once', async () => {
       await storage.account.current();
       await storage.exercises.list();
-      await storage.settings.get('fight');
+      await storage.settings.get();
 
       expect(server.requests.filter((request) => request === 'GET /api/v1/me')).toHaveLength(1);
     });
@@ -55,8 +55,8 @@ describe('storage over the API', () => {
       const requests = server.requests.length;
 
       await Promise.all([storage.exercises.list(), storage.exercises.list()]);
-      await storage.settings.get('fight');
-      await storage.settings.get('fight');
+      await storage.settings.get();
+      await storage.settings.get();
 
       expect(server.requests.slice(requests)).toEqual(['GET /api/v1/exercises', 'GET /api/v1/settings']);
     });
@@ -65,7 +65,7 @@ describe('storage over the API', () => {
     it('keeps the loaded data up to date after changes', async () => {
       const burpees = await storage.exercises.save({ id: newId(), name: 'Бурпі', description: '' });
       await storage.exercises.list();
-      await storage.settings.get('fight');
+      await storage.settings.get();
       const requests = server.requests.length;
 
       const pullUps = await storage.exercises.save({ id: newId(), name: 'Підтягування', description: '' });
@@ -73,7 +73,7 @@ describe('storage over the API', () => {
       await storage.settings.save(fightConfig());
 
       expect(await storage.exercises.list()).toEqual([renamed, pullUps]);
-      expect(await storage.settings.get('fight')).toEqual(fightConfig());
+      expect((await storage.settings.get()).fight).toEqual(fightConfig());
       expect(server.requests.slice(requests)).toEqual([
         `PUT /api/v1/exercises/${pullUps.id}`,
         `PUT /api/v1/exercises/${burpees.id}`,
@@ -465,7 +465,7 @@ describe('storage over the API', () => {
       ['an account without the name of the cossack', '/api/v1/me', { user: { id: 'a', createdAt: '' } }, (s: GameStorage) => s.account.current()],
       ['an account without a name', '/api/v1/me', { user: { id: 'a', createdAt: '', nickname: null } }, (s: GameStorage) => s.account.current()],
       ['an exercise without a name', '/api/v1/exercises', [{ id: 'a' }], (s: GameStorage) => s.exercises.list()],
-      ['settings as a list', '/api/v1/settings', [], (s: GameStorage) => s.settings.get('fight')],
+      ['settings as a list', '/api/v1/settings', [], (s: GameStorage) => s.settings.get()],
       ['a page without items', '/api/v1/attempts', { nextCursor: null }, (s: GameStorage) => s.attempts.list()],
       ['an attempt without an id', '/api/v1/attempts', { items: [{}], nextCursor: null }, (s: GameStorage) => s.attempts.list()],
       ['statistics without numbers', '/api/v1/stats', { total: '1' }, (s: GameStorage) => s.attempts.stats()],

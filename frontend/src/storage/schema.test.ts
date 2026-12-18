@@ -3,9 +3,17 @@ import { resolve } from 'node:path';
 import Ajv from 'ajv';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DONE_REPS_MAX, EXERCISE_NAME_MAX, EXERCISES_MAX, ROUNDS_MAX, SET_REPS_MAX } from '../domain/config/limits';
-import type { FightConfig } from '../domain/config/types';
-import { createSession, type FightStage } from '../domain/engine/session';
+import {
+  DONE_REPS_MAX,
+  EXERCISE_NAME_MAX,
+  EXERCISES_MAX,
+  ROUNDS_MAX,
+  SET_REPS_MAX,
+  TALLY_SET_MAX,
+  TALLY_TARGET_MAX,
+} from '../domain/config/limits';
+import type { FightConfig, TallyConfig } from '../domain/config/types';
+import { createSession, nextStageIndex, type FightStage } from '../domain/engine/session';
 import { finalize } from '../domain/history/attempt';
 import { completeSet, enterBattle, levelConfig, retreat } from '../domain/kozak/battle';
 import { DUEL, duelConfig, duelProgress, roundSets } from '../domain/kozak/duel';
@@ -21,6 +29,7 @@ import {
   repsFor,
   squats,
   STARTED_AT,
+  tallyConfig,
   testDeps,
 } from '../domain/testing/fixtures';
 import { newId } from './ids';
@@ -58,6 +67,37 @@ function fightOf(config: FightConfig, reps?: (stage: FightStage) => number, retr
 
   return finalize(playFight(start, reps, retreat ? start.stages.length - 1 : null), FINISHED_AT);
 }
+
+// §6.6: a fight of «набір кількості» as the player finishes it: sets of `reps` repetitions, each of
+// the exercise whose turn it is or of the one `pick` takes, until every count is reached or the
+// player leaves after `left` sets. A fight of a daily goal names it (§24.14).
+function tallyOf(
+  config: TallyConfig,
+  sets: readonly { readonly reps: number; readonly pick: number }[],
+  left: number | null = null,
+  dailyGoal?: string,
+) {
+  const created = createSession(config, testDeps({ newId: () => newId() }));
+  let session = enterBattle(dailyGoal === undefined ? created : { ...created, dailyGoal }, 'fight', null);
+
+  if (session === null) {
+    throw new Error('A full pool refuses no fight');
+  }
+  for (let set = 0; set < 3000 && nextStageIndex(session) !== null && set !== left; set += 1) {
+    const { reps, pick } = sets[set % sets.length] ?? { reps: 1, pick: 0 };
+
+    session = completeSet(session, reps, config.exercises[pick % config.exercises.length]?.id);
+  }
+
+  return finalize(left === null ? session : retreat(session), FINISHED_AT);
+}
+
+const tallyConfigArbitrary: fc.Arbitrary<TallyConfig> = fc
+  .array(fc.integer({ min: 1, max: TALLY_TARGET_MAX }), { minLength: 1, maxLength: EXERCISES_MAX })
+  .map((targets) => ({
+    mode: 'tally' as const,
+    exercises: targets.map((target, index) => ({ id: `exercise-${index + 1}`, name: `Вправа ${index + 1}`, target })),
+  }));
 
 describe('the format of attempts', () => {
   // §6.4: any repetitions done, more or fewer than planned, and a retreat in the middle.
@@ -100,10 +140,65 @@ describe('the format of attempts', () => {
     expect(check(null, fightOf({ mode: 'fight', exercises }))).toBeNull();
   });
 
+  // §6.6: any sets of any exercises, won or left in the middle, and as the settings of the player.
+  it('accepts every fight of «набір кількості» the game can finish', () => {
+    fc.assert(
+      fc.property(
+        tallyConfigArbitrary,
+        fc.array(fc.record({ reps: fc.integer({ min: 1, max: TALLY_SET_MAX }), pick: fc.nat() }), { minLength: 1, maxLength: 40 }),
+        fc.option(fc.nat({ max: 30 })),
+        (config, sets, left) => {
+          expect(check(null, tallyOf(config, sets, left))).toBeNull();
+          expect(check('tallyConfig', config)).toBeNull();
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
+
+  // §6.6: the most sets a count takes: one repetition at a time.
+  it('accepts the longest fight of «набір кількості»', () => {
+    const config = tallyConfig({ exercises: [{ ...pushUps, target: TALLY_TARGET_MAX }] });
+    const attempt = tallyOf(config, [{ reps: 1, pick: 0 }]);
+
+    expect(attempt.result.outcome).toBe('win');
+    expect(check(null, attempt)).toBeNull();
+  });
+
+  // §24.14: a fight started from a daily goal names it, in rounds or as a count.
+  it('accepts a fight of a daily goal', () => {
+    const goal = newId();
+    const start = enterBattle({ ...createSession(fightConfig(), testDeps({ newId: () => newId() })), dailyGoal: goal }, 'fight', null);
+
+    expect(check(null, tallyOf(tallyConfig(), [{ reps: 10, pick: 0 }], null, goal))).toBeNull();
+    expect(check(null, finalize(playFight(start ?? (undefined as never)), FINISHED_AT))).toBeNull();
+  });
+
+  it.each([
+    ['a draw', { outcome: 'draw' }],
+    ['a set of none', { exercises: [{ exercise: pushUps, target: 30, sets: [0] }] }],
+    ['more repetitions than a set takes', { exercises: [{ exercise: pushUps, target: 30, sets: [TALLY_SET_MAX + 1] }] }],
+    ['a count of none', { exercises: [{ exercise: pushUps, target: 0, sets: [] }] }],
+    ['the sets of a round', { exercises: [{ exercise: pushUps, target: 30, sets: [{ target: 10, reps: 10 }] }] }],
+  ])('refuses a fight of «набір кількості» with %s', (_, change) => {
+    const attempt = tallyOf(tallyConfig(), [{ reps: 10, pick: 0 }]);
+
+    expect(check(null, { ...attempt, result: { ...attempt.result, ...change } })).not.toBeNull();
+  });
+
+  it.each([
+    ['a daily goal the browser did not create', { dailyGoal: 'morning' }],
+    ['the energy of the journey', { game: { pool: 'campaign', energyFullAt: '2026-11-02T12:00:00.000Z' } }],
+    ['the previous version', { schemaVersion: 7 }],
+    ['the configuration of rounds', { config: fightConfig() }],
+  ])('refuses a fight of «набір кількості» with %s', (_, change) => {
+    expect(check(null, { ...tallyOf(tallyConfig(), [{ reps: 10, pick: 0 }]), ...change })).not.toBeNull();
+  });
+
   it.each([
     ['an unknown field', { rating: 5 }],
-    ['an unknown format version', { schemaVersion: 8 }],
-    ['the previous version', { schemaVersion: 6 }],
+    ['an unknown format version', { schemaVersion: 9 }],
+    ['the previous version', { schemaVersion: 7 }],
     ['no game', { game: null }],
     ['the energy of the journey', { game: { pool: 'campaign', energyFullAt: '2026-11-02T12:00:00.000Z' } }],
     // The ready-made challenges of the old site are gone, and so is their field (§21.3).

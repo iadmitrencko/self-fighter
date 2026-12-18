@@ -15,5 +15,16 @@ export const SET_REPS_DEFAULT = 10;
 export const DONE_REPS_MIN = 0;
 export const DONE_REPS_MAX = SET_REPS_MAX;
 
+// §6.6: a fight of «набір кількості»: the repetitions of an exercise to reach, 30 for a new one, as
+// many as three rounds of a new exercise of the grid. A set takes at least one repetition and may go
+// past what is left, up to the limit of a set. So an exercise never takes more sets than its count.
+export const TALLY_TARGET_MIN = 1;
+export const TALLY_TARGET_MAX = 999;
+export const TALLY_TARGET_DEFAULT = ROUNDS_DEFAULT * SET_REPS_DEFAULT;
+export const TALLY_SET_MIN = 1;
+export const TALLY_SET_MAX = SET_REPS_MAX;
+// The first set of an exercise offers this many, or what is left when that is less.
+export const TALLY_SET_DEFAULT = SET_REPS_DEFAULT;
+
 export const EXERCISE_NAME_MAX = 60;
 export const EXERCISE_DESCRIPTION_MAX = 200;

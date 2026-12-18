@@ -10,6 +10,7 @@ import {
   trackGoal,
   type Goal,
 } from '../../domain/kozak/goals';
+import { oldestDailyFirst, WEEKDAYS, type DailyGoal, type Weekday } from '../../domain/kozak/daily';
 import { computeGameRecord } from '../../domain/kozak/record';
 import type { Outcome } from '../../domain/results/results';
 import { isRecord } from '../buffer';
@@ -20,8 +21,9 @@ import type { Fetch } from '../http';
 import type { TestGoogleAccount } from '../memory';
 import { cleanNickname } from '../nickname';
 
-// §6: the fight keeps the last settings of the player; the journey has none.
-const MODES: readonly string[] = ['fight'];
+// §6, §6.6: the fight keeps the last settings of the player of either kind, and which one came
+// last; the journey has none.
+const MODES: readonly string[] = ['fight', 'tally'];
 
 interface User {
   readonly id: string;
@@ -39,6 +41,8 @@ interface User {
   attempts: Attempt[];
   // §24.13: in the order they were set.
   goals: Goal[];
+  // §24.14: in the order they were set.
+  dailyGoals: DailyGoal[];
 }
 
 // What the device cookie of the browser leads to (section 3.7 of the plan): an account.
@@ -140,7 +144,7 @@ export function createFakeServer(): FakeServer {
         if (id === undefined || !MODES.includes(id) || !isRecord(body) || body.mode !== id) {
           return reply(422, { error: 'invalid-settings' });
         }
-        user.settings = { ...user.settings, [id]: body };
+        user.settings = { ...user.settings, [id]: body, chosen: id as 'fight' | 'tally' };
 
         return reply(204);
       case 'GET attempts':
@@ -166,6 +170,14 @@ export function createFakeServer(): FakeServer {
         return saveGoal(user, id ?? '', body);
       case 'DELETE goals/:id':
         user.goals = user.goals.filter((goal) => goal.id !== id);
+
+        return reply(204);
+      case 'GET daily-goals':
+        return reply(200, user.dailyGoals);
+      case 'PUT daily-goals/:id':
+        return saveDailyGoal(user, id ?? '', body);
+      case 'DELETE daily-goals/:id':
+        user.dailyGoals = user.dailyGoals.filter((goal) => goal.id !== id);
 
         return reply(204);
       default:
@@ -205,6 +217,21 @@ export function createFakeServer(): FakeServer {
     user.goals = [...user.goals.filter((item) => item.id !== id), goal].sort(oldestGoalFirst);
 
     return reply(created ? 201 : 200, trackGoal(goal, user.attempts));
+  }
+
+  function saveDailyGoal(user: User, id: string, body: unknown): Response {
+    const goal = dailyGoalOf(id, body);
+
+    if (goal === null) {
+      return reply(422, { error: 'invalid-daily-goal' });
+    }
+    if ([...users.values()].some((other) => other !== user && other.dailyGoals.some((item) => item.id === id))) {
+      return reply(409, { error: 'conflict' });
+    }
+    const created = !user.dailyGoals.some((item) => item.id === id);
+    user.dailyGoals = [...user.dailyGoals.filter((item) => item.id !== id), goal].sort(oldestDailyFirst);
+
+    return reply(created ? 201 : 204);
   }
 
   function saveAttempt(user: User, id: string, body: unknown): Response {
@@ -265,6 +292,7 @@ export function createFakeServer(): FakeServer {
         settings: {},
         attempts: [],
         goals: [],
+        dailyGoals: [],
       };
       Object.assign(account, { name, email });
       users.set(account.id, account);
@@ -317,6 +345,24 @@ function goalOf(id: string, body: unknown): Goal | null {
     target <= GOAL_TARGET_MAX;
 
   return valid ? { id, exercises, target, createdAt: toTheSecond(body.createdAt) } : null;
+}
+
+// The rules of backend/schema/daily-goal.schema.json, roughly: a fight with an exercise and the days of
+// the week, each once. The server keeps the moment of the goal to the second.
+function dailyGoalOf(id: string, body: unknown): DailyGoal | null {
+  if (!isRecord(body) || Object.keys(body).length !== 3 || !isRecord(body.plan) || !Array.isArray(body.days) || typeof body.createdAt !== 'string') {
+    return null;
+  }
+  const { plan, days } = body;
+  const valid =
+    (plan.mode === 'fight' || plan.mode === 'tally') &&
+    Array.isArray(plan.exercises) &&
+    plan.exercises.length > 0 &&
+    days.length > 0 &&
+    days.every((day: unknown) => WEEKDAYS.includes(day as Weekday)) &&
+    new Set(days).size === days.length;
+
+  return valid ? ({ id, plan, days, createdAt: toTheSecond(body.createdAt) } as unknown as DailyGoal) : null;
 }
 
 function filterOf(params: URLSearchParams): AttemptFilter {

@@ -7,6 +7,7 @@ namespace App\Tests\Workout\Domain;
 use App\Shared\Domain\UserId;
 use App\Tests\Workout\Documents;
 use App\Workout\Domain\Attempt;
+use App\Workout\Domain\DailyGoalId;
 use App\Workout\Domain\GamePool;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -64,6 +65,23 @@ final class AttemptTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2026-11-02 15:00:00 UTC'), $level->energyFullAt());
     }
 
+    // §6.6, §24.14: a fight of «набір кількості» takes the energy of fights, and a fight started from a
+    // daily goal names it, so the days of the goal can be counted.
+    public function testRemembersTheDailyGoalOfItsFight(): void
+    {
+        $owner = UserId::generate();
+        $goal = DailyGoalId::generate();
+
+        $tally = $this->attemptOf($owner, Documents::tally(overrides: ['dailyGoal' => $goal->value]));
+
+        self::assertSame(GamePool::Fight, $tally->pool());
+        self::assertEquals($goal, $tally->dailyGoal());
+        self::assertEquals($goal, $tally->withEnergyFullAt(new \DateTimeImmutable('2026-11-02 12:00:00 UTC'))->dailyGoal());
+        self::assertEquals($goal, $this->attemptOf($owner, Documents::fight(overrides: ['dailyGoal' => $goal->value]))->dailyGoal());
+        self::assertNull($this->attemptOf($owner, Documents::fight())->dailyGoal());
+        self::assertNull(Attempt::fromDocument($owner, [...Documents::tally(), 'game' => Documents::game('campaign')]));
+    }
+
     /**
      * @param array<string, mixed> $change
      */
@@ -83,12 +101,14 @@ final class AttemptTest extends TestCase
         yield 'outcome' => [['result' => []]];
         yield 'start time' => [['startedAt' => 'this morning']];
         yield 'finish time' => [['finishedAt' => '2026-02-30T10:00:00.000Z']];
-        yield 'format version' => [['schemaVersion' => '7']];
+        yield 'format version' => [['schemaVersion' => '8']];
         // Every attempt is a battle of the game and names the energy it took (§24.4).
         yield 'game' => [['game' => null]];
         yield 'pool of the game' => [['game' => ['pool' => 'arena', 'energyFullAt' => '2026-11-02T12:00:00.000Z']]];
         yield 'pool of fights' => [['game' => Documents::game('campaign')]];
         yield 'time the energy is full' => [['game' => ['pool' => 'fight', 'energyFullAt' => 'soon']]];
+        // §24.14: a fight names its daily goal by the id of the goal.
+        yield 'daily goal' => [['dailyGoal' => 'every-day']];
     }
 
     /**

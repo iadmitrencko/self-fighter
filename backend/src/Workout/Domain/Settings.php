@@ -7,7 +7,8 @@ namespace App\Workout\Domain;
 use App\Shared\Domain\UserId;
 
 /**
- * The last configuration of each mode of one user, so the next workout starts from it.
+ * The last configuration of each mode of one user, so the next fight starts from it, and the mode
+ * chosen last, so the editor opens it (§6.2, §6.6).
  */
 final class Settings
 {
@@ -18,12 +19,13 @@ final class Settings
         private readonly UserId $owner,
         private array $configurations,
         private \DateTimeImmutable $updatedAt,
+        private ?Mode $chosen,
     ) {
     }
 
     public static function empty(UserId $owner, \DateTimeImmutable $now): self
     {
-        return new self($owner, [], $now);
+        return new self($owner, [], $now, null);
     }
 
     /**
@@ -33,6 +35,7 @@ final class Settings
     {
         $this->configurations[$mode->value] = $configuration;
         $this->updatedAt = $now;
+        $this->chosen = $mode;
     }
 
     /**
@@ -41,5 +44,11 @@ final class Settings
     public function configurations(): array
     {
         return $this->configurations;
+    }
+
+    // The mode saved last, or null before any.
+    public function chosen(): ?Mode
+    {
+        return $this->chosen;
     }
 }

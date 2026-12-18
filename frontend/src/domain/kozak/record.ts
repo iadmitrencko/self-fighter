@@ -1,4 +1,4 @@
-import type { Attempt } from '../history/attempt';
+import { isArenaAttempt, type Attempt } from '../history/attempt';
 import type { Outcome } from '../results/results';
 import { lastDays, localDate } from './calendar';
 import { addDuelDone, donePlaces, type DuelDone } from './duel';
@@ -41,6 +41,8 @@ export interface GameRecord {
   readonly duel: DuelDone;
   // When the latest battle of the duel ended, or null before the first one.
   readonly duelAt: string | null;
+  // §24.14: by the id of a daily goal, the days of the player a fight of the goal was won on, in order.
+  readonly daily: Readonly<Record<string, readonly string[]>>;
 }
 
 const NO_TALLY: Tally = { wins: 0, draws: 0, losses: 0 };
@@ -57,6 +59,7 @@ export const EMPTY_RECORD: GameRecord = {
   week: {},
   duel: {},
   duelAt: null,
+  daily: {},
 };
 
 // Every attempt adds to the record, whatever order they come in. Its day goes by the time zone of the player.
@@ -86,6 +89,9 @@ function recordOf(attempt: Attempt, timeZone: string): GameRecord {
     week: reps.length === 0 ? {} : { [day]: Object.fromEntries(reps) },
     duel: attempt.mode === 'duel' ? { [attempt.config.round]: donePlaces(attempt) } : {},
     duelAt: attempt.mode === 'duel' ? attempt.finishedAt : null,
+    // §24.14: a fight won wins the day of the daily goal it was fought for.
+    daily:
+      isArenaAttempt(attempt) && attempt.dailyGoal !== undefined && result.outcome === 'win' ? { [attempt.dailyGoal]: [day] } : {},
   };
 }
 
@@ -122,6 +128,11 @@ export function addGameRecords(a: GameRecord, b: GameRecord): GameRecord {
     ),
     duel: addDuelDone(a.duel, b.duel),
     duelAt: a.duelAt === null || b.duelAt === null ? (a.duelAt ?? b.duelAt) : a.duelAt > b.duelAt ? a.duelAt : b.duelAt,
+    daily: Object.fromEntries(
+      [...new Set([...Object.keys(a.daily), ...Object.keys(b.daily)])]
+        .sort()
+        .map((goal) => [goal, [...new Set([...(a.daily[goal] ?? []), ...(b.daily[goal] ?? [])])].sort()]),
+    ),
   };
 }
 
@@ -164,7 +175,7 @@ function exercisesOf(attempt: Attempt): Readonly<Record<string, ExerciseTotal>> 
 }
 
 // The sets of a battle done, with their exercise: in a battle won or left in the middle alike. A set
-// of a fight brings the repetitions the player did (§6.4), whatever the plan was, and one of the
+// of a fight brings the repetitions the player did (§6.4, §6.6), whatever the plan was, and one of the
 // journey those planned. The goals of the player count them as the statistics do (§24.13).
 export function setsDone(attempt: Attempt): readonly (readonly [exercise: string, reps: number])[] {
   switch (attempt.mode) {
@@ -172,6 +183,8 @@ export function setsDone(attempt: Attempt): readonly (readonly [exercise: string
       return attempt.result.exercises.flatMap(({ exercise, sets }) =>
         sets.flatMap(({ reps }) => (reps === null || reps === 0 ? [] : [[exercise.id, reps] as const])),
       );
+    case 'tally':
+      return attempt.result.exercises.flatMap(({ exercise, sets }) => sets.map((reps) => [exercise.id, reps] as const));
     case 'campaign':
       return attempt.result.sets.filter(({ done }) => done).map(({ target }) => [attempt.config.exercise.id, target] as const);
     case 'duel':

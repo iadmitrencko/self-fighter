@@ -5,9 +5,9 @@ import type { Attempt } from '../../domain/history/attempt';
 import type { Statistics } from '../../domain/history/statistics';
 import type { EnergyPool } from '../../domain/kozak/energy';
 import { levelPlace } from '../../domain/kozak/place';
-import { roundScore, type Outcome } from '../../domain/results/results';
+import { roundScore, tallyReps, type Outcome } from '../../domain/results/results';
 import { formatShortDateTime } from '../../i18n/format';
-import { gameHistoryTexts } from '../../i18n/kozak';
+import { dailyTexts, gameHistoryTexts } from '../../i18n/kozak';
 import { campaignName, levelName } from '../../i18n/kozak-names';
 import { commonTexts, historyTexts, outcomeTexts } from '../../i18n/uk';
 import type { AttemptFilter, StoredAttempt } from '../../storage/contract';
@@ -337,9 +337,16 @@ function Empty({ filtered }: { filtered: boolean }) {
   );
 }
 
-// A fight of the game, a level of the journey or a battle of the duel.
+// A fight of the game in rounds or of «набір кількості», a level of the journey or a battle of the duel.
 function kindOf(attempt: Attempt): keyof typeof gameHistoryTexts.kinds {
   return attempt.mode === 'campaign' ? 'journey' : attempt.mode;
+}
+
+// §24.14: a fight of a daily goal says so after its kind.
+function kindLine(attempt: Attempt): string {
+  const kind = gameHistoryTexts.kinds[kindOf(attempt)];
+
+  return (attempt.mode === 'fight' || attempt.mode === 'tally') && attempt.dailyGoal !== undefined ? `${kind}, ${dailyTexts.history}` : kind;
 }
 
 // A level or a round of the duel by its name, a fight by its exercises.
@@ -350,6 +357,7 @@ function nameOf(attempt: Attempt): string {
     case 'duel':
       return levelName(attempt.config.round);
     case 'fight':
+    case 'tally':
       return attempt.config.exercises.map(({ name }) => name).join(', ');
   }
 }
@@ -370,6 +378,11 @@ function details(attempt: Attempt): string {
     const { sets } = attempt.result;
 
     return gameHistoryTexts.round(levelPlace(attempt.config.round)?.number ?? 0, sets.filter(({ done }) => done).length, sets.length);
+  }
+  if (attempt.mode === 'tally') {
+    const { done, target } = tallyReps(attempt.result.exercises);
+
+    return gameHistoryTexts.tally(attempt.config.exercises.length, done, target);
   }
   // §6.4: a fight by its rounds won, lost and drawn.
   return historyTexts.fightDetails(attempt.config.exercises.length, roundScore(attempt.result.exercises));
@@ -415,7 +428,7 @@ function HistoryEntry({ stored: { attempt, status }, address, onOpen }: EntryPla
           </span>{' '}
           <span className="k-entry__outcome">{name}</span>{' '}
           <span className="k-entry__details">
-            {gameHistoryTexts.kinds[kindOf(attempt)]} · {details(attempt)}
+            {kindLine(attempt)} · {details(attempt)}
           </span>{' '}
           <span className="k-entry__meta">
             <time dateTime={attempt.finishedAt}>{formatShortDateTime(attempt.finishedAt)}</time>{' '}

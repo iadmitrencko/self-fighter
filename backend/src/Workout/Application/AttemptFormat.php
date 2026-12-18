@@ -12,11 +12,12 @@ use App\Workout\Domain\Mode;
  */
 interface AttemptFormat
 {
-    // Version 7 knows the battles of the game only: a fight (§6), a level of the journey (§24.5) and a
-    // battle of the duel with the King of robbers (§24.9). A set of a fight keeps the repetitions the
-    // player did, so a fight may end in a draw (§6.4). No other version is accepted (section 3.7 of
+    // Version 8 knows the battles of the game only: a fight in rounds (§6), a fight of «набір кількості»
+    // (§6.6), a level of the journey (§24.5) and a battle of the duel with the King of robbers (§24.9).
+    // A set of a fight keeps the repetitions the player did, so a fight may end in a draw (§6.4), and a
+    // fight started from a daily goal names it (§24.14). No other version is accepted (section 3.7 of
     // the plan).
-    public const int VERSION = 7;
+    public const int VERSION = 8;
 
     /**
      * @return array<mixed>|null the attempt, or null when the JSON is not a finished attempt of the current version

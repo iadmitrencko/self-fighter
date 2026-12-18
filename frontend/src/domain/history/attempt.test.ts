@@ -26,7 +26,7 @@ describe('finalize', () => {
     const attempt = finalize(session, FINISHED_AT);
 
     expect(attempt).toMatchObject({
-      schemaVersion: 7,
+      schemaVersion: 8,
       id: session.id,
       game: null,
       mode: 'fight',

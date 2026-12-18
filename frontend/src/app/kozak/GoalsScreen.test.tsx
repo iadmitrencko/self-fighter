@@ -11,9 +11,9 @@ import { renderKozak } from '../testing/render';
 // A goal as it reads on its tile, line by line: the exercises, the repetitions done of the target, and
 // since when it counts with what is left, or when it was reached. Thousands keep a space of their own.
 function goalTiles(): string[] {
-  return screen
+  return within(screen.getByRole('region', { name: 'Довгострокові цілі' }))
     .queryAllByRole('listitem')
-    .map((tile) => [...tile.querySelectorAll('h2, p')].map(({ textContent }) => (textContent ?? '').trim()).join(' | '));
+    .map((tile) => [...tile.querySelectorAll('h3, p')].map(({ textContent }) => (textContent ?? '').trim()).join(' | '));
 }
 
 async function addGoal(user: ReturnType<typeof renderKozak>['user']) {
@@ -64,7 +64,7 @@ describe('the section of the goals', () => {
     await waitFor(() =>
       expect(goalTiles()).toEqual(['Відтискання і Присідання | 0 з 1\u00a0500 повторень | з 30 жовтня · ще 1\u00a0500 повторень']),
     );
-    expect(screen.getByRole('heading', { level: 2, name: 'Відтискання і Присідання' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Відтискання і Присідання' })).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Поступ до цілі: Відтискання і Присідання' }).getAttribute('aria-valuemax')).toBe('1500');
     expect(await storage.goals.list()).toMatchObject([{ exercises: [pushUps, squats], target: 1500 }]);
   });
@@ -154,7 +154,7 @@ describe('the section of the goals', () => {
     await user.click(within(screen.getByRole('dialog', { name: 'Видалити ціль?' })).getByRole('button', { name: 'Видалити' }));
 
     await waitFor(() => expect(goalTiles()).toEqual([]));
-    expect(screen.getByText(/^Ще жодної цілі/)).toBeTruthy();
+    expect(screen.getByText(/^Ще жодної цілі\. /)).toBeTruthy();
     // The bin of the goal left with it, so the focus waits on the title of the screen.
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Цілі' }));
     expect(await storage.goals.list()).toEqual([]);
@@ -191,6 +191,6 @@ describe('the section of the goals', () => {
     fails = false;
     await user.click(screen.getByRole('button', { name: 'Спробувати ще раз' }));
 
-    expect(await screen.findByText(/^Ще жодної цілі/)).toBeTruthy();
+    expect(await screen.findByText(/^Ще жодної цілі\. /)).toBeTruthy();
   });
 });

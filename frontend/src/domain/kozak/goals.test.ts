@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 import { EXERCISE_NAME_MAX } from '../config/limits';
-import { createSession, markSet, type FightSession, type Session } from '../engine/session';
+import { createSession, markSet, type FightSession, type StagedSession } from '../engine/session';
+import { addTallySet } from '../engine/tally';
 import { finalize, type FightAttempt } from '../history/attempt';
 import {
   campaignAttempt,
@@ -15,6 +16,7 @@ import {
   pullUps,
   pushUps,
   squats,
+  tallyConfig,
   testDeps,
 } from '../testing/fixtures';
 import {
@@ -219,7 +221,7 @@ describe('goals', () => {
       { ...goal([pushUps], 100), id: 'push-ups', reps: 75, achievedAt: null },
       { ...goal([squats], 25), id: 'squats', reps: 0, achievedAt: null },
     ];
-    const reachedIn = (first: Session): string[][] => {
+    const reachedIn = (first: StagedSession): string[][] => {
       const reached: string[][] = [];
       let session = first;
 
@@ -251,6 +253,21 @@ describe('goals', () => {
     expect(reachedIn(duel)).toEqual([[], ['squats'], ['push-ups']]);
     // A set left undone brings nothing.
     expect(goalsReachedBy(goals, duel, markSet(markSet(duel, true), false))).toEqual([]);
+  });
+
+  // §6.6: a set of «набір кількості» brings all its repetitions, past the count too.
+  it('are reached by the sets of «набір кількості» too', () => {
+    const goals: TrackedGoal[] = [
+      { ...goal([pushUps], 100), id: 'push-ups', reps: 80, achievedAt: null },
+      { ...goal([squats], 1000), id: 'squats', reps: 0, achievedAt: null },
+    ];
+    const start = createSession(tallyConfig(), testDeps());
+    const first = addTallySet(start, pushUps.id, 15);
+    const second = addTallySet(first, pushUps.id, 25);
+
+    expect(goalsReachedBy(goals, start, first)).toEqual([]);
+    expect(goalsReachedBy(goals, first, second).map(({ id }) => id)).toEqual(['push-ups']);
+    expect(goalsReachedBy(goals, second, addTallySet(second, squats.id, 40))).toEqual([]);
   });
 
   // The toast of a battle names the exercises of a goal as the battle names them now.

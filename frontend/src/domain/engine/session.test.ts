@@ -19,14 +19,14 @@ describe('createSession', () => {
     const session = createSession(fightConfig(), testDeps());
 
     expect(session).toMatchObject({
-      schemaVersion: 7,
+      schemaVersion: 8,
       id: 'attempt-1',
       startedAt: STARTED_AT.toISOString(),
       game: null,
       mode: 'fight',
     });
     expect(session).not.toHaveProperty('challenge');
-    expect(SCHEMA_VERSION).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
   });
 
   // §6: every exercise of the first round, then every one of the second.

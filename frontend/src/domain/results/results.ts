@@ -1,9 +1,9 @@
 import type { ExerciseRef } from '../catalog/exercise';
-import type { FightConfig } from '../config/types';
-import type { DuelStage, FightStage, SetStage } from '../engine/session';
+import type { FightConfig, TallyConfig } from '../config/types';
+import type { DuelStage, FightStage, SetStage, TallyStage } from '../engine/session';
 
-// The result of a whole battle (§14.2). A fight may end in a draw (§6.4); a level of the journey and a
-// battle of the duel are won or lost.
+// The result of a whole battle (§14.2). A fight in rounds may end in a draw (§6.4); a fight of «набір
+// кількості», a level of the journey and a battle of the duel are won or lost.
 export type Outcome = 'win' | 'draw' | 'loss';
 export type BattleOutcome = Exclude<Outcome, 'draw'>;
 
@@ -30,6 +30,20 @@ export interface FightExerciseResult {
 export interface FightResult {
   readonly exercises: readonly FightExerciseResult[];
   readonly outcome: Outcome;
+}
+
+// §6.6: an exercise of a fight of «набір кількості»: the repetitions to reach and every set done of it,
+// in order.
+export interface TallyExerciseResult {
+  readonly exercise: ExerciseRef;
+  readonly target: number;
+  readonly sets: readonly number[];
+}
+
+// §6.6: a fight of «набір кількості» is won when every count is reached, and a retreat loses it.
+export interface TallyResult {
+  readonly exercises: readonly TallyExerciseResult[];
+  readonly outcome: BattleOutcome;
 }
 
 // §24.5: a level of the journey is won when every set is done.
@@ -147,6 +161,37 @@ export function computeFightResult(config: FightConfig, stages: readonly FightSt
   }));
 
   return { exercises, outcome: decideFight(exercises) };
+}
+
+// §6.6: the repetitions an exercise of a fight of «набір кількості» has done.
+export function tallyDone({ sets }: TallyExerciseResult): number {
+  return sets.reduce((total, reps) => total + reps, 0);
+}
+
+export function tallyReached(exercise: TallyExerciseResult): boolean {
+  return tallyDone(exercise) >= exercise.target;
+}
+
+// The repetitions the counts asked for and those the player did, past a count too.
+export function tallyReps(exercises: readonly TallyExerciseResult[]): { readonly done: number; readonly target: number } {
+  return {
+    done: exercises.reduce((total, exercise) => total + tallyDone(exercise), 0),
+    target: exercises.reduce((total, { target }) => total + target, 0),
+  };
+}
+
+/**
+ * §6.6, §12.4: a fight of «набір кількості» is over once every count is reached, which wins it, or once
+ * the player leaves it, which loses it whatever is done.
+ */
+export function computeTallyResult(config: TallyConfig, stages: readonly TallyStage[], retreated: boolean): TallyResult {
+  const exercises = config.exercises.map(({ id, name, target }) => ({
+    exercise: { id, name },
+    target,
+    sets: stages.filter(({ exercise }) => exercise.id === id).map(({ reps }) => reps),
+  }));
+
+  return { exercises, outcome: !retreated && exercises.every(tallyReached) ? 'win' : 'loss' };
 }
 
 export function computeCampaignResult(stages: readonly SetStage[]): CampaignResult {

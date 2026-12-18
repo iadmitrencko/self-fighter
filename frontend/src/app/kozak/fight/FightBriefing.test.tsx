@@ -147,7 +147,7 @@ describe('the briefing of a fight', () => {
     expect(session?.game?.pool).toBe('fight');
     expect(session?.config).toEqual(config);
     expect(analytics.events).toEqual([{ name: 'workout_started', mode: 'fight' }]);
-    expect(await storage.settings.get('fight')).toEqual(config);
+    expect((await storage.settings.get()).fight).toEqual(config);
   });
 
   // §6.2: the last fight of the player comes back, its rounds one by one when they differ.

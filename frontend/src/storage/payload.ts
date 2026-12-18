@@ -1,5 +1,7 @@
+import type { ArenaConfig } from '../domain/config/types';
 import type { Attempt } from '../domain/history/attempt';
 import type { Statistics } from '../domain/history/statistics';
+import { WEEKDAYS, type DailyGoal, type Weekday } from '../domain/kozak/daily';
 import type { TrackedGoal } from '../domain/kozak/goals';
 import type { ExerciseTotal, GameRecord, Tally } from '../domain/kozak/record';
 import { isRecord } from './buffer';
@@ -132,7 +134,17 @@ export function parseGameRecord(body: unknown): GameRecord {
     week: parseWeek(body.week),
     duel: parseDuel(body.duel),
     duelAt: body.duelAt,
+    daily: parseDaily(body.daily),
   };
+}
+
+// §24.14: the days a fight of each daily goal was won, by the id of the goal.
+function parseDaily(value: unknown): Readonly<Record<string, readonly string[]>> {
+  if (!isRecord(value)) {
+    throw unexpected();
+  }
+
+  return Object.fromEntries(Object.entries(value).map(([goal, days]) => [goal, parseDays(days)]));
 }
 
 // §24.10: the largest set and every repetition done of each exercise, by its id.
@@ -247,6 +259,37 @@ function parseGoal(value: unknown): TrackedGoal {
     reps: value.reps,
     achievedAt: value.achievedAt,
   };
+}
+
+// §24.14: the daily goals of the player (backend/src/Workout/Application/DailyGoalView.php). The server
+// checked every fight of a goal against the schema when it was saved.
+export function parseDailyGoals(body: unknown): DailyGoal[] {
+  if (!Array.isArray(body)) {
+    throw unexpected();
+  }
+
+  return body.map(parseDailyGoal);
+}
+
+function parseDailyGoal(value: unknown): DailyGoal {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    !isRecord(value.plan) ||
+    (value.plan.mode !== 'fight' && value.plan.mode !== 'tally') ||
+    !Array.isArray(value.plan.exercises) ||
+    !Array.isArray(value.days) ||
+    !value.days.every(isWeekday) ||
+    typeof value.createdAt !== 'string'
+  ) {
+    throw unexpected();
+  }
+
+  return { id: value.id, plan: value.plan as unknown as ArenaConfig, days: value.days, createdAt: value.createdAt };
+}
+
+function isWeekday(value: unknown): value is Weekday {
+  return WEEKDAYS.includes(value as Weekday);
 }
 
 function parseTally(value: unknown): Tally {

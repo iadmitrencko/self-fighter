@@ -1441,8 +1441,19 @@
   gap: var(--space-m);
 }
 
-.k-goals-screen__head .k-head {
+/* §24.13, §24.14: the section has two parts, the daily goals and those of a number of repetitions,
+   each with its title and words, and the way to a new goal beside them while it fits. */
+.k-goals-screen__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.k-goals-screen__intro {
+  display: flex;
   flex: 1 1 20rem;
+  flex-direction: column;
+  gap: var(--space-2xs);
   min-width: 0;
 }
 
@@ -1484,6 +1495,105 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
+}
+
+/* §24.14: the days of a daily goal this week, a chip each: won in gold with a check, lost in ember,
+   today in a gold rim, ahead plain, and those that do not count dimmed. */
+.k-daily__week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.k-daily__day {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-r-pill);
+  color: var(--k-parchment-dim);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.k-daily__day--won {
+  border-color: var(--k-line-active);
+  background: var(--k-badge-done-bg);
+  color: var(--k-badge-done-fg);
+}
+
+.k-daily__day--lost {
+  border-color: var(--k-ember-line);
+  background: var(--k-badge-boss-bg);
+  color: var(--k-ember-soft);
+}
+
+.k-daily__day--due {
+  border-color: var(--k-gold);
+  color: var(--k-gold-light);
+}
+
+/* A day before the goal was set keeps the colour of the text, which must stay readable, and stands apart by its dashed line. */
+.k-daily__day--off {
+  border-style: dashed;
+}
+
+.k-daily__day-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+/* The fight of today, the way to it beside the words while they fit. */
+.k-daily__today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-m);
+}
+
+.k-daily__due {
+  color: var(--k-gold-light);
+  font-weight: 700;
+}
+
+/* §24.14: a new daily goal: the fight as in the editor, the days of the week under it, and the bar of
+   the editor with the way back beside the button that sets the goal. */
+.k-daily-form__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+}
+
+.k-daily-form__day {
+  justify-content: center;
+  min-width: 3rem;
+}
+
+.k-daily-form__actions {
+  display: flex;
+  flex: 1 1 100%;
+  gap: var(--space-s);
+}
+
+.k-daily-form__actions > * {
+  flex: 1 1 0;
+}
+
+@media (min-width: 40rem) {
+  .k-daily-form__actions {
+    flex: none;
+  }
+
+  .k-daily-form__actions > * {
+    flex: none;
+    min-width: 9rem;
+  }
 }
 
 /* §24.10: what the cossack has done, the table of the exercises and the chart of the last days side
@@ -3455,6 +3565,25 @@
   font-size: var(--text-m);
 }
 
+/* §24.14: the fight of a daily goal names the goal and its days under the title. */
+.k-brief__goal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--k-gold-light);
+  font-size: var(--text-s);
+  font-weight: 700;
+  letter-spacing: var(--k-tracking-label);
+  text-transform: uppercase;
+}
+
+.k-brief__goal-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--k-gold);
+}
+
 
 /* The plan of the fight: what the foe does, round by round. */
 .k-plan {
@@ -5014,6 +5143,78 @@ button.k-marker::before {
   color: var(--k-ember-soft);
 }
 
+/* §6.6: the exercises of a count, the one of the set chosen, each with what is done of its count. One
+   whose count is reached takes no more sets and shows a check. The real radio covers its option. */
+.k-battle__pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+  max-width: 34rem;
+  margin: 0 0 var(--space-xs);
+  padding: 0;
+  border: 0;
+}
+
+.k-battle__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--k-hit);
+  padding: 0 var(--space-m);
+  border: 1px solid var(--k-battle-line);
+  border-radius: var(--k-r-pill);
+  color: var(--k-parchment-dim);
+  font-size: var(--text-m);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.k-battle__option-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.k-battle__option:has(:checked) {
+  border-color: var(--k-gold);
+  background: var(--k-gold-wash);
+  color: var(--k-gold-light);
+}
+
+.k-battle__option:has(:disabled) {
+  color: var(--k-disabled-text);
+}
+
+.k-battle__option-input:disabled {
+  cursor: default;
+}
+
+.k-battle__option:has(:focus-visible) {
+  outline: 2px solid var(--k-gold);
+  outline-offset: 2px;
+}
+
+.k-battle__option-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--k-ash);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.k-battle__option-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--k-gold);
+}
+
 /* A short screen, such as a small phone, keeps the set, the plan and the main button in view. */
 @media (max-height: 45rem) {
   .k-battle__set {
@@ -5204,6 +5405,84 @@ button.k-marker::before {
   color: var(--k-gold-light);
   font-family: var(--k-font-display);
   font-size: 1.5rem;
+}
+
+/* §24.14: what a fight of a daily goal did for the day. */
+.k-outcome__daily {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-s) var(--space-m);
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-r-btn);
+  color: var(--k-parchment-dim);
+  font-weight: 700;
+}
+
+.k-outcome__daily--won {
+  border-color: var(--k-line-active);
+  background: var(--k-badge-done-bg);
+  color: var(--k-badge-done-fg);
+}
+
+.k-outcome__daily-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+}
+
+/* §6.6: the counts of a fight of «набір кількості»: each exercise with what is done of its count, gold
+   once reached, and its sets under it. */
+.k-tally-result {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.k-tally-result__list {
+  display: grid;
+  gap: var(--space-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.k-tally-result__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2xs) var(--space-m);
+  padding: var(--space-m);
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-r-tile);
+  background: var(--k-surface);
+}
+
+.k-tally-result__name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--k-parchment-bright);
+  font-weight: 800;
+  overflow-wrap: break-word;
+}
+
+.k-tally-result__count {
+  color: var(--k-gold-light);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.k-tally-result__count--short {
+  color: var(--k-ember-soft);
+}
+
+.k-tally-result__sets {
+  grid-column: 1 / -1;
+  color: var(--k-ash);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
 }
 
 /* §24.6: the foe the new rank brings, a line of its own under the rank. */

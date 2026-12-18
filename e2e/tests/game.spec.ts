@@ -197,7 +197,7 @@ test('a fight of the game spends energy and brings glory', async ({ page }) => {
 // goals in progress.
 test('a goal counts the repetitions of the fights up to its target', async ({ page }) => {
   await openSignedIn(page, '/game');
-  const card = page.getByRole('region', { name: 'Цілі' });
+  const card = page.getByRole('region', { name: 'Цілі', exact: true });
   await card.getByRole('link', { name: 'Постав собі ціль' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Цілі' })).toBeVisible();
   await expectAccessible(page);
@@ -210,7 +210,7 @@ test('a goal counts the repetitions of the fights up to its target', async ({ pa
   await dialog.getByRole('button', { name: 'Додати ціль' }).click();
 
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('heading', { level: 2, name: 'Відтискання' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'Відтискання' })).toBeVisible();
   await expect(page.locator('.k-goal__count')).toHaveText('0 з 50 повторень');
   await expectAccessible(page);
 
@@ -245,6 +245,90 @@ test('a goal counts the repetitions of the fights up to its target', async ({ pa
   await expect(page.locator('.k-goal__count')).toHaveText('50 з 50 повторень');
   await expect(page.locator('.k-goal .k-badge')).toHaveText('Досягнуто');
   await expectAccessible(page);
+});
+
+// §6.6: «Набір кількості»: the player sets how many repetitions of each exercise to reach, writes
+// down every set, of any exercise still short of its count, and wins once every count is reached.
+// The editor then opens the kind chosen last.
+test('a fight of «набір кількості» is won once every count is reached', async ({ page }) => {
+  await openSignedIn(page, '/game/fight/edit');
+  await page.getByRole('radio', { name: 'Набір кількості' }).check();
+  // The counts start from the fight of the hall: push-ups and squats, 10 of each in 3 rounds.
+  await expect(page.getByRole('spinbutton', { name: 'Присідання: скільки набрати' })).toHaveValue('30');
+  await page.getByRole('spinbutton', { name: 'Відтискання: скільки набрати' }).fill('20');
+  await page.getByRole('spinbutton', { name: 'Присідання: скільки набрати' }).fill('15');
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'Готово' }).click();
+  await expect(page.getByText('Набір кількості · 2 вправи · 35 повторень')).toBeVisible();
+  await page.getByRole('button', { name: /^До бою/ }).click();
+
+  const battle = page.getByRole('dialog', { name: 'Бій' });
+  const reps = (exercise: string) => battle.getByRole('spinbutton', { name: `${exercise}: зроблено повторів` });
+  // The player picks the exercise of the set; 10 repetitions are offered.
+  await battle.getByRole('radio', { name: /^Присідання/ }).check();
+  await expect(reps('Присідання')).toHaveValue('10');
+  await expect(battle.getByText('Лишилося 15')).toBeVisible();
+  await expectAccessible(page);
+  await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+
+  // The exercise with fewer sets comes next, and a set may reach its whole count.
+  await reps('Відтискання').fill('20');
+  await expect(battle.getByText('Цим підходом кількість набрано')).toBeVisible();
+  await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+  await expect(battle.getByRole('radio', { name: /^Відтискання/ })).toBeDisabled();
+
+  // The last set offers what is left of the count.
+  await expect(reps('Присідання')).toHaveValue('5');
+  await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+  await expect(battle.getByText('Кількість набрано', { exact: true })).toBeVisible();
+  await battle.getByRole('button', { name: 'Завершити бій' }).click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
+  const squats = page.getByRole('region', { name: 'Підходи кожної вправи' }).getByRole('listitem').filter({ hasText: 'Присідання' });
+  await expect(squats).toContainText('15 з 15');
+  await expect(squats).toContainText('10 · 5');
+  await expectAccessible(page);
+  await expect.poll(async () => (await gameRecord(page))?.fights).toEqual({ wins: 1, draws: 0, losses: 0 });
+
+  await page.goto('/game/fight/edit');
+  await expect(page.getByRole('radio', { name: 'Набір кількості' })).toBeChecked();
+  await expect(page.getByRole('spinbutton', { name: 'Присідання: скільки набрати' })).toHaveValue('15');
+});
+
+// §24.14: a daily goal is a fight to win on chosen days of the week. Its fight starts straight from
+// the goal, a win wins the day, and the fight of the player stays as it was.
+test('a daily goal is won by winning its fight on one of its days', async ({ page }) => {
+  await openSignedIn(page, '/game/goals');
+  await page.getByRole('link', { name: 'Ціль на день', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Нова ціль на день' })).toBeVisible();
+  // A new daily goal asks for every day until the player leaves some out.
+  await expect(page.getByRole('checkbox', { name: 'неділя' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Набір кількості' }).check();
+  await page.getByRole('button', { name: 'Прибрати вправу Присідання' }).click();
+  await page.getByRole('spinbutton', { name: 'Відтискання: скільки набрати' }).fill('15');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Додати ціль' }).click();
+
+  const goals = page.getByRole('region', { name: 'Цілі на день' });
+  await expect(goals.getByRole('heading', { level: 3, name: 'Відтискання' })).toBeVisible();
+  await expect(goals.getByText('Сьогодні — бій цілі')).toBeVisible();
+  await expectAccessible(page);
+  await goals.getByRole('button', { name: /^До бою/ }).click();
+
+  const battle = page.getByRole('dialog', { name: 'Бій' });
+  await battle.getByRole('spinbutton', { name: 'Відтискання: зроблено повторів' }).fill('15');
+  await battle.getByRole('button', { name: 'Підхід виконано' }).click();
+  await battle.getByRole('button', { name: 'Завершити бій' }).click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
+  await expect(page.getByText('Ціль на день виконано: день виграно.')).toBeVisible();
+  await expectAccessible(page);
+
+  await openSection(page, 'Козак');
+  await expect(page.getByRole('region', { name: 'Цілі на день' }).getByText('Сьогодні виконано')).toBeVisible();
+  await expectAccessible(page);
+  await page.goto('/game/fight/edit');
+  await expect(page.getByRole('radio', { name: 'Раунди' })).toBeChecked();
 });
 
 // §6.4: a set takes the repetitions done, and as many rounds won as lost is a draw.

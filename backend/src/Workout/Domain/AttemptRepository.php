@@ -62,6 +62,13 @@ interface AttemptRepository
      */
     public function duelDone(UserId $owner): array;
 
+    /**
+     * §24.14: when the fights won for a daily goal finished, by the goal, in the order they finished.
+     *
+     * @return list<array{goal: DailyGoalId, finishedAt: \DateTimeImmutable}>
+     */
+    public function dailyWins(UserId $owner): array;
+
     // §24.9: when the latest battle of the duel ended, or null before the first one.
     public function duelAt(UserId $owner): ?\DateTimeImmutable;
 
