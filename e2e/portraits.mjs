@@ -8,10 +8,9 @@
 //
 // It draws the parts of the scene of a fight of the player too (§24.6), which the game lays over
 // one another: the Sich on a clear day in the frames of the scene, and every cossack and every foe
-// of the era (foes/*.png, cut out of the sheet of the twenty foes the same way after Real-ESRGAN drew
-// it four times larger, their faces drawn anew by GFPGAN and their eyes painted over it, alike and
-// looking at the player) as a figure of its own on a clear ground, all of one height, with its shadow,
-// into frontend/src/app/kozak/art/versus.
+// of the era (foes/*.png, a picture of every foe on a clear ground, larger than his frame, looking at
+// the player) as a figure of its own on a clear ground, all of one height, with its shadow, into
+// frontend/src/app/kozak/art/versus.
 // `node portraits.mjs versus` draws only those. It is no test: like og.mjs, it lives next to the
 // end-to-end tests for the browser of Playwright.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -187,8 +186,8 @@ const FOES = [
   'reiter', 'szlachcic', 'boyar', 'murza', 'magnate', 'pasha', 'voivode', 'crown-hetman', 'khan', 'sultan',
 ];
 const FOE_EYES = {
-  robber: 257, nogai: 220, tatar: 242, corsair: 221, muscovite: 227, sipahi: 212, landsknecht: 217, janissary: 225, hussar: 216, mamluk: 237,
-  reiter: 151, szlachcic: 136, boyar: 142, murza: 149, magnate: 143, pasha: 144, voivode: 141, 'crown-hetman': 150, khan: 150, sultan: 148,
+  robber: 303, nogai: 323, tatar: 338, corsair: 146, muscovite: 402, sipahi: 483, landsknecht: 298, janissary: 470, hussar: 385, mamluk: 197,
+  reiter: 232, szlachcic: 226, boyar: 222, murza: 243, magnate: 273, pasha: 245, voivode: 277, 'crown-hetman': 292, khan: 235, sultan: 318,
 };
 
 // The frame of a figure: its soles at y = 960, the middle of its body at x = 330, 744 from its eyes to
@@ -263,10 +262,10 @@ async function composeArena({ backdrop, frame }) {
  * Runs in the browser: a figure of the scene on a clear ground, in the frame of a figure. It stands
  * as tall as every other, warmed a little by the day, the sun high on the left lighting its left edge
  * and laying its shadow on the ground behind it to the right; a dark pool lies right under its boots.
- * A foe, drawn a little larger than his cut-out, is sharpened back; a cossack, whose photo has the
- * light of an evening, is brought up by `exposure` to the day of the foes.
+ * A cossack, whose photo has the light of an evening, is brought up by `exposure` to the day of the
+ * foes.
  */
-async function composeFigure({ data, eyes, sharpen, exposure, heads, frame }) {
+async function composeFigure({ data, eyes, exposure, heads, frame }) {
   const { width: W, height: H, feet: FEET, middle: MIDDLE, tall: TALL, head: HEAD } = frame;
   const image = await new Promise((resolve, reject) => {
     const element = new Image();
@@ -335,9 +334,6 @@ async function composeFigure({ data, eyes, sharpen, exposure, heads, frame }) {
   figure.setTransform(new DOMMatrix().translate(MIDDLE, FEET).scale(scale, scale).translate(-middle, -bottom));
   figure.drawImage(image, 0, 0);
   const F = pixels(figure);
-  // Drawn larger, a foe gets its edges back: the picture plus a part of its difference from itself
-  // blurred.
-  const S = sharpen > 0 ? blurred(placed, 1.1) : F;
 
   const [silhouette, black] = canvas();
   black.drawImage(placed, 0, 0);
@@ -392,7 +388,7 @@ async function composeFigure({ data, eyes, sharpen, exposure, heads, frame }) {
       const alpha = a + shade * (1 - a);
 
       for (let k = 0; k < 3; k += 1) {
-        const own = (F[p + k] + sharpen * (F[p + k] - S[p + k])) * exposure;
+        const own = F[p + k] * exposure;
         const front = 1 - (1 - Math.min(1, Math.max(0, own / 255)) * warmth[k]) * (1 - light * sun[k]);
         O[p + k] = alpha === 0 ? 0 : Math.round(((front * 255 * a + shadow[k] * shade * (1 - a)) / alpha));
       }
@@ -489,12 +485,12 @@ try {
   }
 
   const fighters = [
-    ...LOOKS.map((look) => [look, figures[look], LOOK_EYES[look], 0, 1.06, false]),
-    ...FOES.map((foe) => [foe, readFileSync(new URL(`foes/${foe}.png`, import.meta.url), 'base64'), FOE_EYES[foe], 0.3, 1, true]),
+    ...LOOKS.map((look) => [look, figures[look], LOOK_EYES[look], 1.06, false]),
+    ...FOES.map((foe) => [foe, readFileSync(new URL(`foes/${foe}.png`, import.meta.url), 'base64'), FOE_EYES[foe], 1, true]),
   ];
 
-  for (const [name, data, eyes, sharpen, exposure, heads] of fighters) {
-    const pictures = await page.evaluate(composeFigure, { data, eyes, sharpen, exposure, heads, frame: FIGURE });
+  for (const [name, data, eyes, exposure, heads] of fighters) {
+    const pictures = await page.evaluate(composeFigure, { data, eyes, exposure, heads, frame: FIGURE });
     write(VERSUS, Object.fromEntries(Object.entries(pictures).map(([width, url]) => [`${name}-${width}`, url])));
   }
 } finally {
