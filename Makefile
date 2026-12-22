@@ -87,19 +87,22 @@ e2e: ## Запустити E2E-тести на prod-образі в Playwright
 		status=$$?; $(E2E_COMPOSE) down --volumes --remove-orphans; exit $$status
 
 # The browser of Playwright draws the images with the fonts from frontend/node_modules (make up).
-og: ## Перемалювати favicon, іконку iOS і og.png у кольорах гри
+# The icons and og.png of the site are the owner's pictures painted over these drafts: it overwrites them.
+og: ## Намалювати чернетки favicon, іконки iOS і og.png у кольорах гри. Перезаписує малюнки власника
 	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
 		sh -c 'npm ci --no-audit --no-fund && node og.mjs'
 
 # The browser of Playwright draws the Sich and stands the cossack of every look on it, and draws the
 # parts of the scene of a fight: the Sich of a clear day, every cossack and every foe of the era.
-portraits: ## Перемалювати портрети козака й частини сцени бою: Січ ясного дня, козаків і суперників
+# The pictures of the game are the owner's, painted over these drafts: it overwrites them.
+portraits: ## Намалювати чернетки портретів козака й частин сцени бою. Перезаписує малюнки власника
 	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
 		sh -c 'npm ci --no-audit --no-fund && node portraits.mjs'
 
 # The browser of Playwright draws the pictures of the journey: the cards of its campaigns, the scenes
-# of its battles and its maps, painted from their sketches.
-journey: ## Перемалювати картинки походу: картки кампаній, сцени боїв і мапи
+# of its battles and its maps, painted from their sketches. The pictures of the game are the owner's,
+# painted over these drafts: it overwrites them.
+journey: ## Намалювати чернетки картинок походу: карток кампаній, сцен боїв і мап. Перезаписує малюнки власника
 	docker run --rm -v "$(CURDIR):/repo" -w /repo/e2e $(PLAYWRIGHT_IMAGE) \
 		sh -c 'npm ci --no-audit --no-fund && node journey.mjs'
 

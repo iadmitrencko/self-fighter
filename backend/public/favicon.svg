@@ -1,1 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 32 32"><path fill="#c9a24a" d="M3 6 16 18 3 30Z"/><path fill="#e0685c" d="M33 6 20 18 33 30Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 32 32">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.76" y2="1">
+      <stop stop-color="#ad691b"/>
+      <stop offset=".26" stop-color="#ffd883"/>
+      <stop offset=".5" stop-color="#eaae45"/>
+      <stop offset=".73" stop-color="#c89135"/>
+      <stop offset="1" stop-color="#935113"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0.1" y1="0" x2="0.88" y2="1">
+      <stop stop-color="#b73323"/>
+      <stop offset=".35" stop-color="#ff8566"/>
+      <stop offset=".59" stop-color="#e1573e"/>
+      <stop offset=".83" stop-color="#bd3828"/>
+      <stop offset="1" stop-color="#922415"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#gold)" d="M3 6 16 18 3 30Z"/>
+  <path fill="#ffeab2" d="M3 6 16 18H14.8L3.65 7.73Z"/>
+  <path fill="#814209" d="M3 30 16 18H14.8L3.65 28.27Z"/>
+  <path fill="#ac6b16" d="M3 6V30L3.65 28.27V7.73Z"/>
+  <path fill="url(#ember)" d="M33 6 20 18 33 30Z"/>
+  <path fill="#ffb39a" d="M33 6 20 18H21.2L32.35 7.73Z"/>
+  <path fill="#801d15" d="M33 30 20 18H21.2L32.35 28.27Z"/>
+  <path fill="#af2719" d="M33 6V30L32.35 28.27V7.73Z"/>
+</svg>

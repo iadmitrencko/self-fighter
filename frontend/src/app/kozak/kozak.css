@@ -978,7 +978,7 @@
 }
 
 /* A phone shows the cossack whole across the card, above the rank. The box keeps the width of the
-   card even when its height stops growing; the wide picture of the cossack covers it (Cossack.tsx). */
+   card even when its height stops growing; the wide picture of the cossack covers it (CossackFigure.tsx). */
 .k-hero__portrait {
   position: relative;
   overflow: hidden;

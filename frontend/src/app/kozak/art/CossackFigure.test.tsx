@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Look } from '../../../domain/kozak/ranks';
-import { CossackFigure } from './Cossack';
+import { CossackFigure } from './CossackFigure';
 
 const LOOKS: readonly Look[] = ['recruit', 'cossack', 'officer', 'general', 'hetman'];
 

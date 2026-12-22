@@ -11,8 +11,10 @@
 // of the era (foes/*.png, a picture of every foe on a clear ground, larger than his frame, looking at
 // the player) as a figure of its own on a clear ground, all of one height, with its shadow, into
 // frontend/src/app/kozak/art/versus.
-// `node portraits.mjs versus` draws only those. It is no test: like og.mjs, it lives next to the
-// end-to-end tests for the browser of Playwright.
+// `node portraits.mjs versus` draws only those. They are drafts: the pictures in the game are the
+// owner's, painted over them with the same names, sizes, clear ground and places of the figures,
+// and this overwrites them. It is no test: like og.mjs, it lives next to the end-to-end tests for
+// the browser of Playwright.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import sich from './sich.mjs';

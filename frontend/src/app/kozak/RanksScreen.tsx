@@ -4,7 +4,7 @@ import { foeOfRank } from '../../domain/kozak/foes';
 import { RANKS, rankGroups, type RankGroup, type Standing } from '../../domain/kozak/ranks';
 import { foeTexts, gloryRewards, lookTexts, rankNames, ranksTexts } from '../../i18n/kozak';
 import { Title } from '../components/Screen';
-import { FoePortrait } from './art/Versus';
+import { FoePortrait } from './art/VersusScene';
 import { Glory } from './Glory';
 import { kozakPaths } from './paths';
 import { KozakIcon, KozakScreen, WithCossack } from './parts';

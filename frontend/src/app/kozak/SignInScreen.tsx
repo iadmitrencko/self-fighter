@@ -7,7 +7,7 @@ import { SignInWithGoogle, useCanSignIn } from '../components/SignIn';
 import { ErrorNotice } from '../components/notices';
 import { useGame } from '../game';
 import { useLoad } from '../useLoad';
-import { CossackFigure } from './art/Cossack';
+import { CossackFigure } from './art/CossackFigure';
 import { KozakScreen } from './parts';
 
 /**

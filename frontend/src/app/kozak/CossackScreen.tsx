@@ -8,7 +8,7 @@ import { cossackTexts, lookTexts, rankNames } from '../../i18n/kozak';
 import { Title } from '../components/Screen';
 import { useGame } from '../game';
 import { useLoad } from '../useLoad';
-import { CossackFigure } from './art/Cossack';
+import { CossackFigure } from './art/CossackFigure';
 import { Glory } from './Glory';
 import { DailyCard } from './DailyGoals';
 import { GoalsCard } from './Goals';

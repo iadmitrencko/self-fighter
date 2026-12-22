@@ -1,8 +1,9 @@
-// Draws the icons of the site and its image for social networks in the colors of the game:
-// `make og` (section 6.3 of the plan). The mark comes from the logo of the header, the colors from
-// the palette of the game and the hetman from his portrait in the game (`make portraits`), so
-// whenever one of them changes, `make og` draws the images anew. It is no test: it lives next to the
-// end-to-end tests for the browser of Playwright.
+// Draws the drafts of the icons of the site and its image for social networks in the colors of the
+// game: `make og` (section 6.3 of the plan). The mark comes from the logo of the header, the colors
+// from the palette of the game and the hetman from his portrait in the game, so whenever one of them
+// changes, the images need drawing anew. The files in backend/public are the owner's pictures painted
+// over these drafts, which this overwrites. It is no test: it lives next to the end-to-end tests for
+// the browser of Playwright.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
@@ -59,11 +60,11 @@ function face(family, weight) {
     .join('\n');
 }
 
-// The words of the landing (home.hero in messages.uk.yaml). site.og_image_alt describes the image,
-// so it changes together with them.
+// The words of the landing (home.hero and home.sign_in_note in messages.uk.yaml). site.og_image_alt
+// describes the image, so it changes together with them.
 const EYEBROW = 'Гра «Козак»';
 const TITLE = 'Від джури до&nbsp;гетьмана&nbsp;— підхід за&nbsp;підходом.';
-const LINES = ['Відтискання, присідання, підтягування.', 'Безкоштовно й без реєстрації.'];
+const LINES = ['Відтискання, присідання, підтягування.', 'Безкоштовно, вхід через Google'];
 
 // The image of a link in social networks, 1200×630: the hero of the landing in short.
 const og = `<!doctype html>

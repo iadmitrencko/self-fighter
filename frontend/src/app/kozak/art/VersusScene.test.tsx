@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FOES } from '../../../domain/kozak/foes';
 import type { Look } from '../../../domain/kozak/ranks';
-import { VersusScene } from './Versus';
+import { VersusScene } from './VersusScene';
 
 const LOOKS: readonly Look[] = ['recruit', 'cossack', 'officer', 'general', 'hetman'];
 

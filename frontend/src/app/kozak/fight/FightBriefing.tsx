@@ -19,7 +19,7 @@ import { Title } from '../../components/Screen';
 import { Loading, MemoryWarning } from '../../components/notices';
 import { useGame } from '../../game';
 import { useLoad } from '../../useLoad';
-import { VersusScene } from '../art/Versus';
+import { VersusScene } from '../art/VersusScene';
 import { kozakPaths } from '../paths';
 import { cossackName, EnergyCost, EnergyMeter, KozakIcon, KozakScreen, WithCossack } from '../parts';
 import { useNow, type Cossack } from '../record';
