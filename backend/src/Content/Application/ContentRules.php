@@ -52,7 +52,7 @@ final readonly class ContentRules
             $owners = [];
 
             foreach ($content->pages as $page) {
-                $name = \sprintf('%s page %s', $page->type()->value, $page->slug());
+                $name = \sprintf('page %s', $page->slug());
                 $value = $page->article()->{$field};
 
                 if (isset($owners[$value])) {
@@ -73,7 +73,7 @@ final readonly class ContentRules
         $fingerprints = [];
 
         foreach ($content->pages as $page) {
-            $fingerprints[\sprintf('%s page %s', $page->type()->value, $page->slug())] = TextSimilarity::fingerprint($page->article()->html);
+            $fingerprints[\sprintf('page %s', $page->slug())] = TextSimilarity::fingerprint($page->article()->html);
         }
         $names = array_keys($fingerprints);
         $problems = [];

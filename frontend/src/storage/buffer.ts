@@ -108,7 +108,8 @@ export function createActiveSessionStore<TSession extends Session>(
 export type Owner = Pick<CurrentUser, 'id'>;
 
 // Exactly what goes to the server. A previous release may have written another format version:
-// the server accepts it as is, so the browser never converts it (section 3.7 of the plan).
+// the browser never converts it, and the server accepts the current version only (section 3.7 of
+// the plan).
 export interface QueuedDocument {
   readonly id: string;
   readonly schemaVersion: number;

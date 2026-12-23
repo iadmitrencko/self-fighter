@@ -92,23 +92,6 @@ function stageProgress(stage: StageDefinition, open: boolean, won: ReadonlySet<s
   return { stage, status, levels, passed };
 }
 
-// The next level to take in a campaign, or null when it is passed or locked.
-export function currentLevel(campaign: CampaignProgress): LevelProgress | null {
-  return (
-    campaign.stages.flatMap(({ levels }) => levels).find(({ status }) => status === 'current') ?? null
-  );
-}
-
-// The stage to show first: the one in progress, the last one of a passed campaign, the first one
-// of a locked campaign.
-export function currentStage(campaign: CampaignProgress): StageProgress | null {
-  return (
-    campaign.stages.find(({ status }) => status === 'current') ??
-    (campaign.status === 'done' ? campaign.stages.at(-1) : campaign.stages[0]) ??
-    null
-  );
-}
-
 export function levelProgress(journey: JourneyProgress, id: string): LevelProgress | null {
   return (
     journey.campaigns

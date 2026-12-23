@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Content\Infrastructure\Files;
 
 use App\Content\Application\InvalidContent;
-use App\Content\Domain\PageType;
 use App\Content\Infrastructure\Files\FileContentSource;
 use PHPUnit\Framework\TestCase;
 
@@ -22,8 +21,8 @@ final class FileContentSourceTest extends TestCase
         );
         // YAML reads an unquoted date as a timestamp and a quoted one as a text.
         self::assertSame(
-            [[PageType::Service, 'about', '2026-10-04', false], [PageType::Service, 'tip', '2026-10-03', true]],
-            array_map(static fn ($page): array => [$page->type(), $page->slug(), $page->updatedAt()->format('Y-m-d'), $page->indexable()], $content->pages),
+            [['about', '2026-10-04', false], ['tip', '2026-10-03', true]],
+            array_map(static fn ($page): array => [$page->slug(), $page->updatedAt()->format('Y-m-d'), $page->indexable()], $content->pages),
         );
         self::assertSame('Вступ до поради.', $content->pages[1]->article()->lead);
     }

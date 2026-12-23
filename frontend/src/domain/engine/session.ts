@@ -97,16 +97,8 @@ export type ArenaSession = FightSession | TallySession;
 // The battles of the journey take its energy, so one of them is in progress at a time (§24.4).
 export type JourneySession = CampaignSession | DuelSession;
 
-export function isFightSession(session: Session): session is FightSession {
-  return session.mode === 'fight';
-}
-
 export function isArenaSession(session: Session): session is ArenaSession {
   return session.mode === 'fight' || session.mode === 'tally';
-}
-
-export function isCampaignSession(session: Session): session is CampaignSession {
-  return session.mode === 'campaign';
 }
 
 export function isJourneySession(session: Session): session is JourneySession {

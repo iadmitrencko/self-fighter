@@ -105,10 +105,6 @@ export function roundSets({ exercises }: DuelRound): RoundSet[] {
     .map((set, position) => ({ position, ...set }));
 }
 
-export function roundReps(round: DuelRound): number {
-  return round.exercises.reduce((total, { sets }) => sets.reduce((sum, reps) => sum + reps, total), 0);
-}
-
 /**
  * The damage the sets done of a round deal. Every exercise of the round deals an equal part of its
  * 20 by the share of its repetitions done. The King loses whole units only, rounded down, so a
@@ -204,8 +200,4 @@ export function addDuelDone(a: DuelDone, b: DuelDone): DuelDone {
       .sort()
       .map((id) => [id, [...new Set([...(a[id] ?? []), ...(b[id] ?? [])])].sort((x, y) => x - y)]),
   );
-}
-
-export function findRound(duel: DuelDefinition, id: string): DuelRound | null {
-  return duel.rounds.find((item) => item.id === id) ?? null;
 }

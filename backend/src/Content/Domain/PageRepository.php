@@ -11,10 +11,5 @@ interface PageRepository
      */
     public function replaceAll(array $pages): void;
 
-    /**
-     * @return list<Page> in the order of the catalog
-     */
-    public function ofType(PageType $type): array;
-
-    public function find(PageType $type, string $slug): ?Page;
+    public function find(string $slug): ?Page;
 }

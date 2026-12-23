@@ -116,7 +116,7 @@ function FightOutcome({ attempt, status }: { attempt: ArenaAttempt; status: Atte
           <span>{resultTexts.duration(formatDuration(attempt.durationMs))}</span>
         </p>
         <div className="k-actions k-actions--stack">
-          {/* §13.4: the same fight again opens in the editor and starts from the briefing, as any
+          {/* §13.3: the same fight again opens in the editor and starts from the briefing, as any
               other; the old attempt stays as it was. A fight of a daily goal goes back to the goal,
               which keeps its fight (§24.14). */}
           {attempt.dailyGoal === undefined ? (

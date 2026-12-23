@@ -7,7 +7,7 @@ import { CampaignArt } from '../art/Scenes';
 import { kozakPaths } from '../paths';
 import { Badge, Bar, KozakIcon, KozakScreen, WithCossack } from '../parts';
 
-// Screen 1 of kozak_design: the journey «Січ» and the choice of a campaign (§24.5).
+// §24.5: the journey «Січ» and the choice of a campaign.
 export function JourneyScreen() {
   return (
     <KozakScreen title={journeyTexts.title} className="k-journey">

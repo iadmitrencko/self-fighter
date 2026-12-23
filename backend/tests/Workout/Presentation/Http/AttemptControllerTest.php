@@ -115,10 +115,8 @@ final class AttemptControllerTest extends ApiTestCase
         yield 'unknown field' => [[...$fight, 'rating' => 5]];
         yield 'missing result' => [array_diff_key($fight, ['result' => true])];
         yield 'mode of another config' => [[...$fight, 'mode' => 'campaign']];
-        // The modes of the site before a fight was put together freely (§6) are gone, and so is the
-        // field of their ready-made challenges.
+        // The modes of the site before a fight was put together freely (§6) are gone.
         yield 'mode of the old site' => [[...$fight, 'mode' => 'ladder']];
-        yield 'field of a ready-made challenge' => [[...$fight, 'challenge' => null]];
         yield 'unknown format version' => [[...$fight, 'schemaVersion' => 9]];
         yield 'previous format version' => [[...$fight, 'schemaVersion' => 7]];
         yield 'fight without a game' => [array_diff_key($fight, ['game' => true])];

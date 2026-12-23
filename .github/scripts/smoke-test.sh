@@ -30,8 +30,6 @@ expect_status 200 /
 expect_status 200 /game
 expect_status 200 /game/fight
 expect_status 404 /game/unknown
-# §24.1: the workouts of /workout are gone, and their old addresses lead into the game.
-expect_status 302 /workout
 expect_status 404 /missing
 expect_status 200 /favicon.ico
 expect_status 200 /api/v1/me
@@ -58,12 +56,12 @@ case "$robots" in
 *) fail 'robots.txt closes the site from search engines' ;;
 esac
 expect_status 200 /sitemap.xml
-expect_status 200 /guides
+expect_status 200 /about
 expect_status 200 /og.png
 
 if [ -n "${SMOKE_WWW:-}" ]; then
-	redirect=$(request --output /dev/null --write-out '%{http_code} %{redirect_url}' "$SMOKE_WWW/guides")
-	[ "$redirect" = "301 $base_url/guides" ] || fail "$SMOKE_WWW/guides answered \"$redirect\" instead of a redirect to $base_url"
+	redirect=$(request --output /dev/null --write-out '%{http_code} %{redirect_url}' "$SMOKE_WWW/about")
+	[ "$redirect" = "301 $base_url/about" ] || fail "$SMOKE_WWW/about answered \"$redirect\" instead of a redirect to $base_url"
 	echo 'ok: the www address leads to the main one'
 fi
 

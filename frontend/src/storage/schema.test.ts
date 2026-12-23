@@ -201,8 +201,6 @@ describe('the format of attempts', () => {
     ['the previous version', { schemaVersion: 7 }],
     ['no game', { game: null }],
     ['the energy of the journey', { game: { pool: 'campaign', energyFullAt: '2026-11-02T12:00:00.000Z' } }],
-    // The ready-made challenges of the old site are gone, and so is their field (§21.3).
-    ['the field of a ready-made challenge', { challenge: null }],
     ['an id the browser did not create', { id: 'attempt-1' }],
     ['a time with an offset', { finishedAt: '2026-11-02T12:00:00.000+02:00' }],
     ['the mode of another configuration', { mode: 'campaign' }],
@@ -261,7 +259,6 @@ describe('the format of attempts', () => {
   it.each([
     ['no game', { game: null }],
     ['the energy of fights', { game: { pool: 'fight', energyFullAt: '2026-11-02T12:00:00.000Z' } }],
-    ['the field of a ready-made challenge', { challenge: null }],
     ['the previous version', { schemaVersion: 6 }],
     ['a draw', { result: { sets: [{ target: 1, done: true }], outcome: 'draw' } }],
     // A level of the journey only knows whether a set is done.

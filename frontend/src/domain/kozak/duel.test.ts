@@ -6,10 +6,8 @@ import {
   DUEL,
   duelConfig,
   duelProgress,
-  findRound,
   KING_HEALTH,
   kingStage,
-  roundReps,
   roundSets,
   type DuelRound,
 } from './duel';
@@ -25,7 +23,7 @@ describe('the duel with the King', () => {
   it('has the rounds of the brief', () => {
     expect(DUEL.health).toBe(KING_HEALTH);
     expect(DUEL.rounds.map(({ id }) => id)).toEqual([1, 2, 3, 4, 5].map((number) => `final-battle/1/${number}`));
-    expect(DUEL.rounds.map(roundReps)).toEqual([60, 150, 30, 170, 249]);
+    expect(DUEL.rounds.map((round) => roundSets(round).reduce((sum, { reps }) => sum + reps, 0))).toEqual([60, 150, 30, 170, 249]);
 
     const total = (exercise: string) =>
       DUEL.rounds.flatMap(({ exercises }) => exercises).filter((item) => item.exercise === exercise).flatMap(({ sets }) => sets).reduce((sum, reps) => sum + reps, 0);
@@ -140,10 +138,5 @@ describe('the duel with the King', () => {
       'final-battle/1/1': [1],
       'final-battle/1/2': [0, 1, 3],
     });
-  });
-
-  it('finds a round by its id', () => {
-    expect(findRound(DUEL, 'final-battle/1/3')?.number).toBe(3);
-    expect(findRound(DUEL, 'final-battle/1/6')).toBeNull();
   });
 });

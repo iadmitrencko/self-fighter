@@ -25,7 +25,7 @@ import { useCossack, useFresh, type Cossack } from '../record';
 import { KozakNotFound, Pending } from './common';
 import { DuelOutcome } from './DuelOutcome';
 
-// Screens 7–8 of kozak_design and the retreat: how a level of the journey ended.
+// §24.5: how a level of the journey ended, won or left.
 export function OutcomeScreen() {
   const { id = '' } = useParams();
   const { storage } = useGame();

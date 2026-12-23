@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Content\Presentation\Http;
 
 use App\Content\Domain\PageRepository;
-use App\Content\Domain\PageType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -34,7 +33,7 @@ final class PageController extends AbstractController
     private function service(string $slug): Response
     {
         return $this->render('content/service.html.twig', [
-            'page' => $this->pages->find(PageType::Service, $slug) ?? throw $this->createNotFoundException(),
+            'page' => $this->pages->find($slug) ?? throw $this->createNotFoundException(),
         ]);
     }
 }

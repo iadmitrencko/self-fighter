@@ -10,7 +10,6 @@ doctrine:
             exercise_id: App\Workout\Infrastructure\Doctrine\ExerciseIdType
             goal_id: App\Workout\Infrastructure\Doctrine\GoalIdType
             daily_goal_id: App\Workout\Infrastructure\Doctrine\DailyGoalIdType
-            page_type: App\Content\Infrastructure\Doctrine\PageTypeType
             event_id: App\Analytics\Infrastructure\Doctrine\EventIdType
     orm:
         validate_xml_mapping: true

@@ -1,5 +1,4 @@
 ---
-position: 1
 title: 'Про проєкт'
 description: 'Опис проєкту.'
 heading: 'Про проєкт'

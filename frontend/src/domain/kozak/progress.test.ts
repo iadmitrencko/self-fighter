@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DUEL, roundSets } from './duel';
 import { allLevels, SICH, type JourneyDefinition } from './journey';
-import { campaignOf, currentLevel, currentStage, journeyProgress, levelProgress } from './progress';
+import { campaignOf, journeyProgress, levelProgress } from './progress';
 
 const RAVENS = 'forest-ravens';
 // Every level of «Лісові круки» up to and including the given one.
@@ -34,8 +34,6 @@ describe('the progress of the journey', () => {
     expect(ravens?.passed).toBe(0);
     expect(ravens?.stages.map(({ status }) => status)).toEqual(['current', ...Array<string>(9).fill('locked')]);
     expect(ravens?.stages[0]?.levels.map(({ status }) => status)).toEqual(['current', 'locked', 'locked', 'locked']);
-    expect(currentLevel(ravens ?? (undefined as never))?.level.id).toBe('forest-ravens/1/1');
-    expect(currentStage(ravens ?? (undefined as never))?.stage.number).toBe(1);
   });
 
   it('opens the next level after the one passed', () => {
@@ -52,7 +50,7 @@ describe('the progress of the journey', () => {
 
     expect(ravens?.stages.slice(0, 3).map(({ status }) => status)).toEqual(['done', 'current', 'locked']);
     expect(ravens?.passed).toBe(1);
-    expect(currentLevel(ravens ?? (undefined as never))?.level.id).toBe('forest-ravens/2/1');
+    expect(ravens?.stages[1]?.levels[0]?.status).toBe('current');
   });
 
   it('passes the campaign with its last boss', () => {
@@ -61,8 +59,6 @@ describe('the progress of the journey', () => {
 
     expect(ravens?.status).toBe('done');
     expect(ravens?.passed).toBe(10);
-    expect(currentLevel(ravens ?? (undefined as never))).toBeNull();
-    expect(currentStage(ravens ?? (undefined as never))?.stage.number).toBe(10);
     // The other campaigns are not passed yet, so the final battle waits.
     expect(campaignOf(journey, 'final-battle')?.status).toBe('locked');
   });
@@ -97,7 +93,6 @@ describe('the progress of the journey', () => {
 
     expect(ravens?.stages[0]?.levels.map(({ status }) => status)).toEqual(['current', 'locked', 'done', 'current']);
     expect(ravens?.stages[1]?.levels[0]?.status).toBe('locked');
-    expect(currentLevel(ravens ?? (undefined as never))?.level.id).toBe('forest-ravens/1/1');
   });
 
   it('finds a level and a campaign by id', () => {
@@ -107,14 +102,6 @@ describe('the progress of the journey', () => {
     expect(levelProgress(journey, 'forest-ravens/1/2')?.status).toBe('current');
     expect(levelProgress(journey, 'forest-ravens/1/9')).toBeNull();
     expect(campaignOf(journey, 'white-swans')).toBeNull();
-  });
-
-  it('shows the first stage of a locked campaign', () => {
-    const journey = journeyProgress(SICH, []);
-    const locked = { ...(ravensOf([]) ?? (undefined as never)), status: 'locked' as const };
-
-    expect(currentStage(locked)?.stage.number).toBe(1);
-    expect(currentStage(campaignOf(journey, 'final-battle') ?? (undefined as never))).toBeNull();
   });
 
   // §24.5: the final battle opens once every other campaign is passed, and its win ends the journey.

@@ -417,7 +417,6 @@ export const fightEditorTexts = {
   exercise: 'Вправа',
   // «Р» for «раунд» in the head of a column; a screen reader hears the whole word.
   round: (round: number) => `Р${round}`,
-  roundName: (round: number) => `Раунд ${round}`,
   // The number of rounds in the corner of the grid: «Раунди − 3 +».
   roundsLabel: 'Раунди',
   addRound: 'Додати раунд',
@@ -691,7 +690,6 @@ export const journeyTexts = {
   progress: 'Прогрес',
   stagesOf: (passed: number, total: number) => `${passed} / ${total} етапів`,
   peak: (exercise: string, peak: number) => `${exercise} · до ${peak} за підхід`,
-  toJourney: 'Кампанії',
 };
 
 export const campaignTexts: Record<
@@ -744,13 +742,11 @@ export const statusNames: Record<Status, string> = {
 export const counts = {
   reps: (n: number) => plural(n, { one: '{n} повторення', few: '{n} повторення', many: '{n} повторень' }),
   sets: (n: number) => plural(n, { one: '{n} підхід', few: '{n} підходи', many: '{n} підходів' }),
-  levels: (n: number) => plural(n, { one: '{n} рівень', few: '{n} рівні', many: '{n} рівнів' }),
 };
 
 export const mapTexts = {
   toJourney: 'Кампанії',
   campaign: (journey: string) => `${journey} · Кампанія`,
-  campaignShort: 'Кампанія',
   passedStages: 'Пройдено',
   stagesOf: (total: number) => `/ ${total} етапів`,
   legend: 'Позначки на карті',
@@ -770,7 +766,6 @@ export const mapTexts = {
 export const stageMapTexts = {
   toCampaign: 'Карта кампанії',
   eyebrow: (campaign: string, number: number) => `${campaign} · Етап ${number}`,
-  stage: (number: number) => `Етап ${number}`,
   levels: 'Рівні',
   selected: 'Вибраний рівень',
   hint: 'Натисни на точку на карті, щоб переглянути рівень.',
@@ -882,7 +877,6 @@ export const defeatTexts = {
 
 export const resultTexts = {
   notFound: 'Бій не знайдено',
-  notFoundText: 'Можливо, його вже видалили разом із даними. Повертайся до походу.',
   pending: 'Бій збережено в цьому браузері. Він надішлеться на сервер, щойно з’явиться зв’язок.',
   rejected: 'Сервер не прийняв цей бій. Слава за нього не зарахується.',
 };
@@ -913,7 +907,6 @@ export const duelTexts = {
   busy: (name: string) => `Ти ще в бою на рівні «${name}». Заверши його або відступи, щоб вийти на двобій.`,
   glory: (glory: number) => `За раунд: +${glory} слави`,
   portrait: (stage: string) => `Король розбійників: ${stage}`,
-  won: 'Короля розбійників переможено',
   toCossack: 'До козака',
   toJourney: 'До походу',
 };
@@ -929,7 +922,6 @@ export const kingStageTexts: Record<KingStage, { name: string; text: string }> =
 
 // §24.9: how a battle of the duel ended.
 export const duelOutcomeTexts = {
-  badge: 'Двобій',
   struck: 'Удар по Королю',
   title: (damage: number) => (damage > 0 ? `Король утратив ${damage} здоров’я` : 'Король устояв'),
   held: 'Король ще тримається. Відпочинь і повертайся: двобій продовжиться з першого невиконаного підходу.',

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Content\Presentation\Http;
 
 use App\Content\Domain\PageRepository;
-use App\Content\Domain\PageType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -27,7 +26,7 @@ final class SitemapController extends AbstractController
 
         // The pages about the service are named after their routes.
         foreach (['about', 'privacy'] as $slug) {
-            $page = $this->pages->find(PageType::Service, $slug);
+            $page = $this->pages->find($slug);
 
             if (null !== $page && $page->indexable()) {
                 $urls[] = ['path' => $this->generateUrl($slug), 'updated' => $page->updatedAt()];

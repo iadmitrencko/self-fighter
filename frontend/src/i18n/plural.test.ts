@@ -4,24 +4,18 @@ import { accountTexts, counts } from './uk';
 
 describe('plural forms', () => {
   it.each([
-    [1, '1 раунд'],
-    [2, '2 раунди'],
-    [5, '5 раундів'],
-    [11, '11 раундів'],
-    [21, '21 раунд'],
-    [22, '22 раунди'],
-  ])('says %i rounds as «%s»', (count, text) => {
-    expect(counts.rounds(count)).toBe(text);
+    [1, '1 бій'],
+    [2, '2 бої'],
+    [5, '5 боїв'],
+    [11, '11 боїв'],
+    [21, '21 бій'],
+    [22, '22 бої'],
+  ])('says %i fights as «%s»', (count, text) => {
+    expect(counts.fights(count)).toBe(text);
   });
 
-  it('agrees the rest of the words with numbers as well', () => {
-    expect([counts.exercises(3), counts.exercises(5), counts.fights(1), counts.fights(3), counts.fights(5)]).toEqual([
-      '3 вправи',
-      '5 вправ',
-      '1 бій',
-      '3 бої',
-      '5 боїв',
-    ]);
+  it('agrees the exercises with their number as well', () => {
+    expect([counts.exercises(1), counts.exercises(3), counts.exercises(5)]).toEqual(['1 вправа', '3 вправи', '5 вправ']);
   });
 
   // One fight waits as «він», more of them as «вони», «21 бій» too.

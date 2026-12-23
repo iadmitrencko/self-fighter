@@ -12,9 +12,7 @@ final class Page
     private string $slug;
 
     public function __construct(
-        private PageType $type,
         string $slug,
-        private int $position,
         private Article $article,
         private bool $reviewed,
         private \DateTimeImmutable $updatedAt,
@@ -22,19 +20,9 @@ final class Page
         $this->slug = Slug::check($slug);
     }
 
-    public function type(): PageType
-    {
-        return $this->type;
-    }
-
     public function slug(): string
     {
         return $this->slug;
-    }
-
-    public function position(): int
-    {
-        return $this->position;
     }
 
     public function article(): Article

@@ -4,11 +4,11 @@ import { useSvgId } from './svgId';
 import { FIELD, FIELD_DARK, FIELD_LIGHT, Ford, Grass, Horse, Kurgan, Pavises, Ravine, Standard, Wolf } from './WildField';
 
 /*
- * Screen 2 of kozak_design: the map of a campaign. The wide map runs from the start of the route
- * on the left to its end on the right, the tall one of a phone from the bottom up. The route of
- * «Лісові круки» leads from the edge of the forest to the Nest, the route of «Чорний прапор» from
- * the Sich along the roads to the fortress of the king, the route of «Степові вовки» from the Sich
- * across the Wild Field to the last camp of the Grey Wolf. Coordinates come from the mockups.
+ * §24.5: the map of a campaign. The wide map runs from the start of the route on the left to its
+ * end on the right, the tall one of a phone from the bottom up. The route of «Лісові круки» leads
+ * from the edge of the forest to the Nest, the route of «Чорний прапор» from the Sich along the
+ * roads to the fortress of the king, the route of «Степові вовки» from the Sich across the Wild
+ * Field to the last camp of the Grey Wolf. Coordinates come from the mockups.
  */
 
 type Point = readonly [x: number, y: number];

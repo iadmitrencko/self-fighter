@@ -33,7 +33,6 @@ export const outcomeTexts: Record<Outcome, { symbol: string; name: string; plura
 };
 
 export const counts = {
-  rounds: (n: number) => plural(n, { one: '{n} раунд', few: '{n} раунди', many: '{n} раундів' }),
   exercises: (n: number) => plural(n, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' }),
   fights: (n: number) => plural(n, { one: '{n} бій', few: '{n} бої', many: '{n} боїв' }),
 };
@@ -48,8 +47,6 @@ export const commonTexts = {
   retry: 'Спробувати ще раз',
   cancel: 'Скасувати',
   save: 'Зберегти',
-  toHistory: 'До історії',
-  history: 'Історія',
   pending: 'Очікує надсилання',
   rejected: 'Не прийнято сервером',
 };

@@ -13,9 +13,12 @@ if ($_SERVER['APP_DEBUG']) {
     umask(0000);
 }
 
-// Tests that switch debugging off render the error pages, and without debugging Twig never
-// checks whether its compiled templates are still fresh.
-(new Filesystem())->remove(dirname(__DIR__).'/var/cache/test/twig');
+// Tests that switch debugging off render the error pages, and without debugging neither Symfony
+// nor Twig checks whether its compiled container and templates are still fresh.
+(new Filesystem())->remove([
+    dirname(__DIR__).'/var/cache/test/App_KernelTestContainer.php',
+    dirname(__DIR__).'/var/cache/test/twig',
+]);
 
 // The test database follows the same migrations as production and holds the content of the
 // site, as a deployment leaves it. Separate processes keep these changes away from the connection

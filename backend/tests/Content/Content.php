@@ -7,7 +7,6 @@ namespace App\Tests\Content;
 use App\Content\Domain\Article;
 use App\Content\Domain\Exercise;
 use App\Content\Domain\Page;
-use App\Content\Domain\PageType;
 
 // Content for tests: exercises of the catalog and pages, each with a title and a description of its own.
 final class Content
@@ -22,8 +21,8 @@ final class Content
         return new Exercise($slug, ucfirst($slug), $position);
     }
 
-    public static function page(PageType $type, string $slug, string $html = ''): Page
+    public static function page(string $slug, string $html = ''): Page
     {
-        return new Page($type, $slug, 1, self::article($type->value.' '.$slug, $html), true, new \DateTimeImmutable('2026-11-03'));
+        return new Page($slug, self::article('page '.$slug, $html), true, new \DateTimeImmutable('2026-11-03'));
     }
 }

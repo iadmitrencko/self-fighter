@@ -13,7 +13,7 @@ const GROUPS = rankGroups();
 
 type RankState = 'done' | 'current' | 'next' | 'later';
 
-// §24.2, resesign/zvannya.html: every rank by the look it gives, and the way to the next one.
+// §24.2: every rank by the look it gives, and the way to the next one.
 export function RanksScreen() {
   const progressId = useId();
   const howId = useId();

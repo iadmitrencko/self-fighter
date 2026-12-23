@@ -5,8 +5,8 @@ import type { LabelSide } from '../art/CampaignMap';
 import { KozakIcon, Raven } from '../parts';
 
 /*
- * The markers of kozak_design (section 3): gold with a check for a passed point, a glowing
- * circle with its number for the current one, grey for a locked one, a rhombus for a boss.
+ * The markers of the maps: gold with a check for a passed point, a glowing circle with its number
+ * for the current one, grey for a locked one, a rhombus for a boss.
  */
 
 export interface MarkerLook {

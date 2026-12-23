@@ -55,10 +55,10 @@ interface SaidSet {
 const SEGMENTS_MAX = 30;
 
 /**
- * Screen 6 of kozak_design for a level of the journey and a fight alike: one set after another,
- * as big as can be read from two meters. There is no timer: the player rests as long as needed and
- * says when a set is done (§6, §24.5). A fight of «набір кількості» goes set by set until every count
- * is reached (§6.6). Leaving in the middle loses the battle. The set that takes a goal of the player
+ * The battle of a level of the journey and of a fight alike: one set after another, as big as can
+ * be read from two meters. There is no timer: the player rests as long as needed and says when a
+ * set is done (§6, §24.5). A fight of «набір кількості» goes set by set until every count is
+ * reached (§6.6). Leaving in the middle loses the battle. The set that takes a goal of the player
  * to its target says so in a toast (§24.13).
  */
 export function Battle<TSession extends Session>({

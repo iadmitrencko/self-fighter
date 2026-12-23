@@ -12,7 +12,7 @@ import {
   STARTED_AT,
   testDeps,
 } from '../testing/fixtures';
-import { createSession, doneReps, isCampaignSession, isFightSession, markSet, nextStageIndex, SCHEMA_VERSION } from './session';
+import { createSession, doneReps, isArenaSession, isJourneySession, markSet, nextStageIndex, SCHEMA_VERSION } from './session';
 
 describe('createSession', () => {
   it('fixes the id, the start time and the schema version', () => {
@@ -25,7 +25,6 @@ describe('createSession', () => {
       game: null,
       mode: 'fight',
     });
-    expect(session).not.toHaveProperty('challenge');
     expect(SCHEMA_VERSION).toBe(8);
   });
 
@@ -52,8 +51,8 @@ describe('createSession', () => {
       { target: 2, done: null },
       { target: 3, done: null },
     ]);
-    expect(isCampaignSession(session)).toBe(true);
-    expect(isFightSession(session)).toBe(false);
+    expect(isJourneySession(session)).toBe(true);
+    expect(isArenaSession(session)).toBe(false);
   });
 
   // A row shorter than the others leaves out the rounds it does not have.

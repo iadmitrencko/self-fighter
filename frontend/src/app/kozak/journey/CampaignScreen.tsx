@@ -11,7 +11,7 @@ import { KozakNotFound, useJourneyPlace } from './common';
 import { DuelScreen } from './DuelScreen';
 import { MarkerLink, MarkerStill, Pin } from './markers';
 
-// Screen 2 of kozak_design: the map of the ten stages of a campaign.
+// §24.5: the map of the ten stages of a campaign.
 export function CampaignScreen() {
   const { campaign } = useJourneyPlace();
 

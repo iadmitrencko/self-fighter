@@ -9,10 +9,10 @@ import { useFightPlan } from './FightPlan';
 import { draftTotals, PlanEditor } from './PlanEditor';
 
 /**
- * §6.2, §6.6, §11: the editor of a fight, resesign/Main.dc.html: the kind of the fight, then the grid
- * of exercises and rounds or the count of every exercise across the whole width, and a bar under it
- * that keeps the sums of the fight in view with «Готово», which leads back to the briefing. The fight
- * is kept however the player leaves: by «Готово», by a section of the game or by the back of the browser.
+ * §6.2, §6.6, §11: the editor of a fight: the kind of the fight, then the grid of exercises and
+ * rounds or the count of every exercise across the whole width, and a bar under it that keeps the
+ * sums of the fight in view with «Готово», which leads back to the briefing. The fight is kept
+ * however the player leaves: by «Готово», by a section of the game or by the back of the browser.
  */
 export function FightEditor() {
   const { draft, setDraft, catalog, custom, customError, reloadCustom, keep } = useFightPlan();

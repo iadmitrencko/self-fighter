@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createSession, isCampaignSession, isFightSession } from '../domain/engine/session';
+import { createSession, isArenaSession, isJourneySession } from '../domain/engine/session';
 import { levelConfig } from '../domain/kozak/battle';
 import { findLevel, SICH } from '../domain/kozak/journey';
 import { fightConfig, pullUps, testDeps } from '../domain/testing/fixtures';
@@ -91,7 +91,7 @@ describe('browser buffer', () => {
 describe('fight in progress', () => {
   const session = createSession(fightConfig(), testDeps());
 
-  const store = () => createActiveSessionStore(createBrowserBuffer(localStorage), `${GAME_SESSION}fight`, isFightSession);
+  const store = () => createActiveSessionStore(createBrowserBuffer(localStorage), `${GAME_SESSION}fight`, isArenaSession);
 
   it('survives a reload', () => {
     store().save(session);
@@ -106,7 +106,7 @@ describe('fight in progress', () => {
     const campaign = createActiveSessionStore(
       createBrowserBuffer(localStorage),
       `${GAME_SESSION}campaign`,
-      isCampaignSession,
+      isJourneySession,
     );
 
     campaign.save(battle);

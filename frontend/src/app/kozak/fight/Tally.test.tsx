@@ -234,7 +234,7 @@ describe('a fight of «набір кількості»', () => {
 });
 
 describe('the result of a fight of «набір кількості»', () => {
-  // §13.4: «Повторити» opens the same count in the editor.
+  // §13.3: «Повторити» opens the same count in the editor.
   it('repeats the count in the editor', async () => {
     const storage = createMemoryStorage();
     const attempt = gameTally('win', '2026-10-30T09:00:00.000Z', '2026-10-30T11:00:00.000Z');

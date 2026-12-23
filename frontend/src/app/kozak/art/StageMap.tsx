@@ -21,11 +21,10 @@ import {
 } from './WildField';
 
 /*
- * Screens 3–4 of kozak_design: the local map of a stage with a point for every level. The first
- * stage of «Лісові круки» follows the mockup; the others are put together from the same pieces,
- * each with the places its story names: the river, the traps and the nest of the forest, the
- * roads, camps and the fortress of «Чорний прапор», the mounds, ravines and camps of riders of
- * «Степові вовки».
+ * §24.5: the local map of a stage with a point for every level. The stages are put together from
+ * the same pieces, each with the places its story names: the river, the traps and the nest of the
+ * forest, the roads, camps and the fortress of «Чорний прапор», the mounds, ravines and camps of
+ * riders of «Степові вовки».
  */
 
 type Point = readonly [number, number];

@@ -13,7 +13,7 @@ import { Badge, Bar, KozakIcon, KozakScreen, StatusBadge, WithCossack } from '..
 import { KozakNotFound, scheme, useCampaignExercise, useJourneyPlace } from './common';
 import { MarkerButton, Pin } from './markers';
 
-// Screens 3–4 of kozak_design: the local map of a stage and the card of the chosen level.
+// §24.5: the local map of a stage and the card of the chosen level.
 export function StageScreen() {
   const { campaign, stage } = useJourneyPlace();
 

@@ -1,5 +1,4 @@
 ---
-position: 2
 title: 'Приватність у Self-Fighter'
 description: 'Які дані зберігає Self-Fighter, навіщо cookie пристрою й вхід через Google, що рахує аналітика, як її вимкнути і як видалити дані.'
 heading: 'Приватність'

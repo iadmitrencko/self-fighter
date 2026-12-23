@@ -29,7 +29,7 @@ function rankRow(name: string): HTMLElement {
 }
 
 describe('the ranks', () => {
-  // §24.2, resesign/zvannya.html: all twenty ranks by the look they give.
+  // §24.2: all twenty ranks by the look they give.
   it('stand in groups by the look', async () => {
     renderKozak('/ranks');
 

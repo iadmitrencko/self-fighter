@@ -75,7 +75,7 @@ export async function finishSets(page: Page): Promise<void> {
 }
 
 // §6: the fight the hall offers, every set done, or left at once, which loses it (§24.6).
-// §13.4: «Повторити» on the result of a fight opens it in the editor; it starts from the briefing.
+// §13.3: «Повторити» on the result of a fight opens it in the editor; it starts from the briefing.
 export async function repeatFight(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Повторити' }).click();
   await page.getByRole('link', { name: 'Готово' }).click();

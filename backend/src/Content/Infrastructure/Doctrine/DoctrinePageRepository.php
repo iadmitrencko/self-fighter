@@ -6,7 +6,6 @@ namespace App\Content\Infrastructure\Doctrine;
 
 use App\Content\Domain\Page;
 use App\Content\Domain\PageRepository;
-use App\Content\Domain\PageType;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class DoctrinePageRepository implements PageRepository
@@ -24,13 +23,8 @@ final readonly class DoctrinePageRepository implements PageRepository
         }
     }
 
-    public function ofType(PageType $type): array
+    public function find(string $slug): ?Page
     {
-        return $this->entityManager->getRepository(Page::class)->findBy(['type' => $type], ['position' => 'ASC', 'slug' => 'ASC']);
-    }
-
-    public function find(PageType $type, string $slug): ?Page
-    {
-        return $this->entityManager->find(Page::class, ['type' => $type, 'slug' => $slug]);
+        return $this->entityManager->find(Page::class, $slug);
     }
 }

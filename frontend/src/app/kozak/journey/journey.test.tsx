@@ -179,7 +179,7 @@ describe('the map of a stage', () => {
 });
 
 describe('the battle of a level', () => {
-  // Screens 5–7 of kozak_design: the task, the sets one by one and the victory.
+  // §24.5: the task, the sets one by one and the victory.
   it('is prepared, played set by set and won', async () => {
     const { user, storage } = renderKozak('/journey/forest-ravens/1/1');
 

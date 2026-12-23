@@ -15,12 +15,12 @@ import { fightEditorTexts } from '../../../i18n/kozak';
 import { KozakIcon } from '../parts';
 
 /**
- * §6.2, resesign/Main.dc.html: the exercises in the rows, the rounds in the columns and the
- * repetitions of a set in every cell. A row keeps its exercise on the left while the rounds fit
- * beside it and puts them under it when they do not, so the grid never scrolls sideways, and the
- * grid is no wider than its rounds need. The sums show only where they add something: of every
- * exercise with two rounds or more, of every round with two exercises or more. The number of rounds
- * changes in the corner, where the rounds begin.
+ * §6.2: the exercises in the rows, the rounds in the columns and the repetitions of a set in every
+ * cell. A row keeps its exercise on the left while the rounds fit beside it and puts them under it
+ * when they do not, so the grid never scrolls sideways, and the grid is no wider than its rounds
+ * need. The sums show only where they add something: of every exercise with two rounds or more, of
+ * every round with two exercises or more. The number of rounds changes in the corner, where the
+ * rounds begin.
  */
 export function FightGrid({ grid, onChange, onAdd }: { grid: Grid; onChange: (grid: Grid) => void; onAdd: () => void }) {
   const totals = gridTotals(grid);

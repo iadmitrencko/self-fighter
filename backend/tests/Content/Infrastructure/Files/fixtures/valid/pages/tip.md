@@ -1,5 +1,4 @@
 ---
-position: 1
 title: 'Порада'
 description: 'Опис поради.'
 heading: 'Порада'

@@ -10,7 +10,6 @@ use App\Content\Application\InvalidContent;
 use App\Content\Domain\Article;
 use App\Content\Domain\Exercise;
 use App\Content\Domain\Page;
-use App\Content\Domain\PageType;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\FrontMatter\FrontMatterExtension;
@@ -27,8 +26,6 @@ use Symfony\Component\Yaml\Yaml;
  */
 final readonly class FileContentSource implements ContentSource
 {
-    private const array PAGE_TYPES = ['pages' => PageType::Service];
-
     private MarkdownConverter $markdown;
 
     public function __construct(
@@ -47,18 +44,12 @@ final readonly class FileContentSource implements ContentSource
     {
         $problems = [];
         $exercises = $this->exercises($problems);
-        $pages = [];
-
-        foreach (self::PAGE_TYPES as $directory => $type) {
-            $pages = [...$pages, ...$this->documents($directory, static fn (string $slug, FrontMatter $front, string $html): Page => new Page(
-                $type,
-                $slug,
-                $front->int('position'),
-                self::article($front, $html),
-                $front->bool('reviewed'),
-                $front->date('updated'),
-            ), $problems)];
-        }
+        $pages = $this->documents('pages', static fn (string $slug, FrontMatter $front, string $html): Page => new Page(
+            $slug,
+            self::article($front, $html),
+            $front->bool('reviewed'),
+            $front->date('updated'),
+        ), $problems);
 
         if ([] !== $problems) {
             throw new InvalidContent($problems);

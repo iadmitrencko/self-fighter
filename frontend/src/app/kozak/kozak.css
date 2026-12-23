@@ -1,8 +1,7 @@
 /*
- * §24: the screens of the cossack game, from kozak_design/screens. Mobile first: the header tells
- * the state of the cossack, and the sections of the game stand in a bar at the bottom of a phone and
- * on the left of a wide screen. The screens and dialogs the game shares (app.css) take its colors as
- * well.
+ * §24: the screens of the cossack game. Mobile first: the header tells the state of the cossack,
+ * and the sections of the game stand in a bar at the bottom of a phone and on the left of a wide
+ * screen. The screens and dialogs the game shares (app.css) take its colors as well.
  */
 @import '../app.css';
 @import '../../styles/kozak.css';
@@ -496,8 +495,8 @@
   padding: 0;
 }
 
-/* resesign: a narrow column of the sections beside the screen; the menu of the player moves into
-   the header. */
+/* A wide screen: a narrow column of the sections beside the screen; the menu of the player moves
+   into the header. */
 @media (min-width: 64rem) {
   .player-menu--header {
     display: block;
@@ -959,9 +958,9 @@
   color: var(--k-ember-soft);
 }
 
-/* The cossack, resesign/kozak.html: the cossack at full height beside his rank, the way to the next
-   one, his record of battles and the ways to the battles; and what he has done of every exercise. The
-   header of the game shows the energy (§24.1), so the screen leaves it out. */
+/* The cossack: the cossack at full height beside his rank, the way to the next one, his record of
+   battles and the ways to the battles; and what he has done of every exercise. The header of the
+   game shows the energy (§24.1), so the screen leaves it out. */
 
 .k-cossack {
   container: k-cossack / inline-size;
@@ -2127,8 +2126,8 @@
   font-weight: 800;
 }
 
-/* The ranks, resesign/zvannya.html: the ladder by looks; the progress beside it on a wide screen and
-   above it on a phone, where the ladder is long. */
+/* The ranks: the ladder by looks; the progress beside it on a wide screen and above it on a phone,
+   where the ladder is long. */
 
 .k-ranks-screen {
   container: k-ranks / inline-size;

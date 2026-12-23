@@ -12,7 +12,7 @@ import {
   type SessionDeps,
   type TallySession,
 } from '../engine/session';
-import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt, type TallyAttempt } from '../history/attempt';
+import { finalize, type CampaignAttempt, type DuelAttempt, type FightAttempt } from '../history/attempt';
 import { completeSet, levelConfig, retreat } from '../kozak/battle';
 import { DUEL, duelConfig, duelProgress, type DuelDone } from '../kozak/duel';
 import { findLevel, SICH } from '../kozak/journey';
@@ -153,17 +153,6 @@ export function playTally(session: TallySession, reps = 10, sets = Number.POSITI
   }
 
   return current;
-}
-
-/**
- * §6.6: a fight of «набір кількості» of the game, won set by set or left after two sets, for a daily
- * goal when it names one (§24.14).
- */
-export function tallyAttempt(outcome: BattleOutcome, game: GameMark = fightGame(), dailyGoal?: string): TallyAttempt {
-  const created = createSession(tallyConfig(), testDeps());
-  const session = dailyGoal === undefined ? created : { ...created, dailyGoal };
-
-  return { ...finalize(outcome === 'win' ? playTally(session) : retreat(playTally(session, 10, 2)), FINISHED_AT), game };
 }
 
 export function fightGame(energyFullAt = '2026-10-30T12:00:00.000Z'): GameMark {

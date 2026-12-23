@@ -24,7 +24,7 @@ import { EnergyMeter, KozakIcon, KozakScreen, WithCossack } from '../parts';
 import { useCossack, useNow, type Cossack } from '../record';
 import { journeyBattleName, KozakNotFound, scheme, useCampaignExercise, useJourneyPlace } from './common';
 
-// Screen 5 of kozak_design: the task of a level before the battle.
+// §24.5: the task of a level before the battle.
 export function PrepScreen() {
   const { campaign, level } = useJourneyPlace();
 

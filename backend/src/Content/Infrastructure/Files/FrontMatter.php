@@ -28,17 +28,6 @@ final readonly class FrontMatter
         return trim($value);
     }
 
-    public function int(string $key): int
-    {
-        $value = $this->fields[$key] ?? null;
-
-        if (!\is_int($value)) {
-            throw new \InvalidArgumentException(\sprintf('"%s" must be a whole number.', $key));
-        }
-
-        return $value;
-    }
-
     public function bool(string $key): bool
     {
         $value = $this->fields[$key] ?? null;

@@ -112,7 +112,7 @@ describe('the result of a fight', () => {
     expect(within(screen.getByRole('region', { name: 'Підходи бою' })).getByText('Раунд 2: нічия')).toBeTruthy();
   });
 
-  // §13.4: the same fight again opens in the editor, not the last fight of the player, and starts from
+  // §13.3: the same fight again opens in the editor, not the last fight of the player, and starts from
   // the briefing as any other; the old attempt stays as it was.
   it('repeats the fight through the editor', async () => {
     const fight = gameFight('loss', '2026-10-30T09:50:00.000Z', '2026-10-30T11:50:00.000Z');

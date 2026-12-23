@@ -7,14 +7,12 @@
 
 {% block meta %}
     {{ include('site/_social.html.twig') }}
-    {% block structured_data %}{% endblock %}
 {% endblock %}
 
 {% block main %}
     <div class="container page">
         {{ include('site/_breadcrumbs.html.twig') }}
         <header class="page-head">
-            {% block eyebrow %}{% endblock %}
             <h1 class="page-head__title">{{ heading }}</h1>
             <p class="page-head__lead">{{ lead }}</p>
         </header>

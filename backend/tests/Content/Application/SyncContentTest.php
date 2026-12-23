@@ -11,7 +11,6 @@ use App\Content\Application\InvalidContent;
 use App\Content\Application\SyncContent;
 use App\Content\Domain\ExerciseRepository;
 use App\Content\Domain\PageRepository;
-use App\Content\Domain\PageType;
 use App\Shared\Application\Transaction;
 use App\Tests\Content\Content;
 use Doctrine\DBAL\Connection;
@@ -24,13 +23,14 @@ final class SyncContentTest extends KernelTestCase
     {
         $this->sync(new SiteContent(
             [Content::exercise('side-plank', 2), Content::exercise('plank')],
-            [Content::page(PageType::Service, 'terms')],
+            [Content::page('terms')],
         ));
         $slugs = static fn (array $items): array => array_map(static fn ($item): string => $item->slug(), $items);
 
         // In the order of the catalog.
         self::assertSame(['plank', 'side-plank'], $slugs(self::service(ExerciseRepository::class)->all()));
-        self::assertSame(['terms'], $slugs(self::service(PageRepository::class)->ofType(PageType::Service)));
+        self::assertNotNull(self::service(PageRepository::class)->find('terms'));
+        self::assertNull(self::service(PageRepository::class)->find('about'));
     }
 
     // A broken release never reaches the site, not even in part.
@@ -40,7 +40,7 @@ final class SyncContentTest extends KernelTestCase
         $before = $database->fetchFirstColumn('SELECT slug FROM exercise ORDER BY position');
 
         try {
-            $this->sync(new SiteContent([Content::exercise('plank'), Content::exercise('plank', 2)], [Content::page(PageType::Service, 'terms')]));
+            $this->sync(new SiteContent([Content::exercise('plank'), Content::exercise('plank', 2)], [Content::page('terms')]));
             self::fail('The broken content reached the site.');
         } catch (InvalidContent $invalid) {
             self::assertSame(['Exercise plank appears more than once.'], $invalid->problems);

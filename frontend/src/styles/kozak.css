@@ -1,8 +1,8 @@
 /*
- * §24: the fonts and tokens of the cossack game, from kozak_design/tokens.css. Every page loads
- * them, so the whole site wears the colors of the game. Cormorant names the journey, its campaigns,
- * stages, levels and bosses and heads the pages of the site; Manrope writes everything else, the
- * numbers included. Both are served from this site (OFL).
+ * §24: the fonts and tokens of the cossack game. Every page loads them, so the whole site wears the
+ * colors of the game. Cormorant names the journey, its campaigns, stages, levels and bosses and
+ * heads the pages of the site; Manrope writes everything else, the numbers included. Both are
+ * served from this site (OFL).
  */
 
 @font-face {
@@ -118,7 +118,6 @@
   /* Nature: the maps and the scenes */
   --k-forest: #1f3a2e;
   --k-pine: #2f5b45;
-  --k-oak: #3b2a1e;
   --k-map-ground: #2a2c22;
 
   /* Accent: gold for the main action and the progress only */
