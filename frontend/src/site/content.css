@@ -77,7 +77,8 @@
   color: var(--k-gold-light);
 }
 
-/* The head of a page, as the game heads its screens */
+/* The head of a page, as the game heads its screens. It and the text take the whole column, as the
+   landing and the game do: the divider under the head is as long as the line over the footer. */
 
 .page-head {
   /* The heading scales with the column, so a long word always fits. */
@@ -86,7 +87,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-m);
-  max-width: 48rem;
   margin-bottom: var(--space-xl);
   padding-block: var(--space-2xl) var(--space-xl);
   border-bottom: 1px solid var(--k-line);
@@ -103,7 +103,6 @@
 }
 
 .page-head__lead {
-  max-width: 40rem;
   color: var(--k-parchment-dim);
   font-size: 1.125rem;
   line-height: 1.6;
@@ -123,7 +122,6 @@
 /* Text written in Markdown */
 
 .prose {
-  max-width: 44rem;
   color: var(--k-parchment-dim);
   font-size: 1.0625rem;
   line-height: 1.7;
