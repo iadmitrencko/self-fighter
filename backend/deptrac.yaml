@@ -7,7 +7,6 @@ deptrac:
     - ./src
   exclude_files:
     - '#/src/Kernel\.php$#'
-    - '#/src/Migrations/#'
   cache_file: var/deptrac.cache
 
   layers:

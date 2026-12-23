@@ -57,7 +57,7 @@ final class SeoTest extends WebTestCase
 
         // §24.1: everything else is the game, which search engines do not index.
         self::assertSame(
-            ['/', '/about', '/privacy'],
+            ['/', '/about', '/terms'],
             array_map(static fn (string $url): string => substr($url, \strlen(self::SITE)), array_keys($titles)),
         );
         self::assertSame(array_unique($titles), $titles);
@@ -69,14 +69,14 @@ final class SeoTest extends WebTestCase
     {
         $client = self::createClient();
         $this->reviewEverything();
-        $this->database()->executeStatement("UPDATE content_page SET reviewed = 0 WHERE slug = 'privacy'");
+        $this->database()->executeStatement("UPDATE content_page SET reviewed = 0 WHERE slug = 'terms'");
         $sitemap = $this->sitemap($client);
 
-        self::assertNotContains(self::SITE.'/privacy', $sitemap);
-        $crawler = $client->request('GET', '/privacy');
+        self::assertNotContains(self::SITE.'/terms', $sitemap);
+        $crawler = $client->request('GET', '/terms');
         self::assertResponseIsSuccessful();
         self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertCount(1, $client->request('GET', '/')->filter('footer a[href="/privacy"]'));
+        self::assertCount(1, $client->request('GET', '/')->filter('footer a[href="/terms"]'));
         self::assertContains(self::SITE.'/about', $sitemap);
     }
 
@@ -111,7 +111,7 @@ final class SeoTest extends WebTestCase
     {
         $client = self::createClient();
         $this->reviewEverything();
-        $this->database()->executeStatement("UPDATE content_page SET updated_at = '2026-12-01 00:00:00' WHERE slug = 'privacy'");
+        $this->database()->executeStatement("UPDATE content_page SET updated_at = '2026-12-01 00:00:00' WHERE slug = 'terms'");
         $client->request('GET', '/sitemap.xml');
 
         self::assertResponseIsSuccessful();
@@ -122,8 +122,8 @@ final class SeoTest extends WebTestCase
             $changes[(string) $url->loc] = isset($url->lastmod) ? (string) $url->lastmod : null;
         }
         self::assertNull($changes[self::SITE.'/']);
-        self::assertSame('2026-12-01', $changes[self::SITE.'/privacy']);
-        self::assertSame('2026-11-30', $changes[self::SITE.'/about']);
+        self::assertSame('2026-12-01', $changes[self::SITE.'/terms']);
+        self::assertSame('2026-12-23', $changes[self::SITE.'/about']);
     }
 
     // Section 6.3: production opens the site to every crawler, AI search included.

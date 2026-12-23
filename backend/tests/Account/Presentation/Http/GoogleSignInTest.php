@@ -41,7 +41,7 @@ final class GoogleSignInTest extends ApiTestCase
         FakeGoogle::willIdentify(['sub' => '1001']);
         $this->browser->request('GET', '/connect/google/check?'.http_build_query(['state' => $parameters['state'], 'code' => 'the-code']));
 
-        self::assertResponseRedirects('/game/history?sign-in=done');
+        self::assertResponseRedirects('/connect/google/register');
         [$exchange] = FakeGoogle::requests();
         self::assertSame('https://oauth2.googleapis.com/token', $exchange['url']);
         self::assertSame('authorization_code', $exchange['body']['grant_type']);
@@ -54,6 +54,81 @@ final class GoogleSignInTest extends ApiTestCase
             $parameters['code_challenge'],
             rtrim(strtr(base64_encode(hash('sha256', $exchange['body']['code_verifier'], true)), '+/', '-_'), '='),
         );
+    }
+
+    public function testOnlyAConfirmedFormCanCreateAnAccountAndOpenTheDevice(): void
+    {
+        $this->chooseGoogleAccount(['sub' => '1001']);
+        self::assertResponseRedirects('/connect/google/register');
+        self::assertResponseNotHasCookie(self::DEVICE_COOKIE);
+        $form = $this->browser->followRedirect()->filter('form');
+        self::assertSelectorExists('form a[href="/terms"]');
+        self::assertSelectorExists('input[type="checkbox"][name="terms"][required]:not([checked])');
+        self::assertSelectorTextContains('form', 'на власний ризик');
+        self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
+        $fields = $form->form()->getPhpValues();
+        $terms = $form->filter('input[name="terms"]')->attr('value');
+        self::assertSame($this->database()->fetchOne("SELECT DATE(updated_at) FROM content_page WHERE slug = 'terms'"), $terms);
+
+        $this->browser->request('POST', '/connect/google/register', $fields);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[role="alert"]');
+        $this->browser->request('POST', '/connect/google/register', $fields + ['terms' => 'old']);
+        self::assertResponseStatusCodeSame(422);
+        $this->browser->request('POST', '/connect/google/register', ['token' => 'wrong', 'terms' => $terms]);
+        self::assertResponseRedirects('/game/history?sign-in=failed');
+        self::assertSame(0, $this->rowCount('user'));
+        self::assertSame(0, $this->rowCount('user_identity'));
+        self::assertSame(0, $this->rowCount('device'));
+        self::assertSame(['user' => null], $this->me());
+
+        $this->browser->request('POST', '/connect/google/register', $fields + ['terms' => $terms]);
+        self::assertResponseRedirects('/game/history?sign-in=done');
+        self::assertTrue($this->sessionCookie()->isCleared());
+        self::assertSame($terms, $this->database()->fetchOne('SELECT terms_version FROM user'));
+        self::assertNotNull($this->me()['user']);
+
+        $this->browser->request('POST', '/connect/google/register', $fields + ['terms' => $terms]);
+        self::assertResponseRedirects('/game?sign-in=failed');
+        self::assertResponseNotHasCookie(self::DEVICE_COOKIE);
+        self::assertSame(1, $this->rowCount('user'));
+    }
+
+    public function testCancellingRegistrationDiscardsTheVerifiedIdentity(): void
+    {
+        $this->chooseGoogleAccount();
+        $this->browser->followRedirect();
+        $this->browser->submitForm('Скасувати');
+        self::assertResponseRedirects('/game/history?sign-in=cancelled');
+        self::assertTrue($this->sessionCookie()->isCleared());
+        self::assertSame(0, $this->rowCount('user'));
+    }
+
+    public function testRegistrationExpires(): void
+    {
+        $clock = self::mockTime('2026-12-23 10:00:00');
+        $this->chooseGoogleAccount();
+        $form = $this->browser->followRedirect()->filter('form')->form();
+        $clock->sleep(901);
+        $this->browser->submit($form, ['terms' => true]);
+        self::assertResponseRedirects('/game/history?sign-in=failed');
+        self::assertSame(0, $this->rowCount('user'));
+    }
+
+    public function testAnEarlierFormCannotConfirmAnotherGoogleAccount(): void
+    {
+        $this->chooseGoogleAccount(['sub' => 'first']);
+        $first = $this->browser->followRedirect()->filter('form')->form();
+        $this->chooseGoogleAccount(['sub' => 'second']);
+        $second = $this->browser->followRedirect()->filter('form')->form();
+
+        $this->browser->submit($first, ['terms' => true]);
+        self::assertResponseRedirects('/game/history?sign-in=failed');
+        self::assertSame(0, $this->rowCount('user'));
+
+        $this->browser->submit($second, ['terms' => true]);
+        self::assertResponseRedirects('/game/history?sign-in=done');
+        self::assertSame(['second'], $this->database()->fetchFirstColumn('SELECT subject FROM user_identity'));
     }
 
     // §23.1: a Google account used for the first time creates the account the game needs.
@@ -227,8 +302,8 @@ final class GoogleSignInTest extends ApiTestCase
     {
         yield 'another site' => ['https://evil.example/game'];
         yield 'a protocol-relative address' => ['//evil.example/game'];
-        yield 'a page of the site' => ['/privacy'];
-        yield 'a path that climbs out' => ['/game/../privacy'];
+        yield 'a page of the site' => ['/terms'];
+        yield 'a path that climbs out' => ['/game/../terms'];
         yield 'a query' => ['/game?next=https://evil.example'];
         yield 'a section that only starts like the game' => ['/gameover'];
         // §24.1: the workouts of /workout are gone, and so is the way back to them.
@@ -255,16 +330,25 @@ final class GoogleSignInTest extends ApiTestCase
         yield 'the result of a fight of the game' => ['/game/fight/result/019a3b2c-1d2e-7f30-8a41-b52c63d74e85'];
     }
 
-    // Only signing in starts a session, and the answer of Google ends it.
-    public function testTheSessionEndsWithTheAnswerOfGoogle(): void
+    public function testReturningPlayersSkipRegistrationAndEndTheSessionAtGoogleCallback(): void
     {
-        $this->browser->request('GET', '/connect/google');
+        $this->signInWithGoogle();
+        $this->switchBrowser();
+        $this->chooseGoogleAccount();
 
-        self::assertFalse($this->sessionCookie()->isCleared());
-
-        $this->browser->request('GET', '/connect/google/check?'.http_build_query(['state' => $this->authorizationParameters()['state'] ?? '', 'code' => 'the-code']));
-
+        self::assertResponseRedirects('/game/history?sign-in=done');
         self::assertTrue($this->sessionCookie()->isCleared());
+    }
+
+    public function testEarlierAccountsAreNeverMarkedAsHavingAcceptedTerms(): void
+    {
+        $this->signInWithGoogle();
+        $this->database()->executeStatement('UPDATE user SET terms_version = NULL');
+        $this->switchBrowser();
+        $this->chooseGoogleAccount();
+
+        self::assertResponseRedirects('/game/history?sign-in=done');
+        self::assertNull($this->database()->fetchOne('SELECT terms_version FROM user'));
     }
 
     public function testStartsAreLimitedPerAddress(): void

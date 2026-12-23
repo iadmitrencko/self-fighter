@@ -61,7 +61,7 @@ describe('the briefing of a fight', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій із розбійником' })).toBeTruthy();
     // The tab takes the title once the record of the cossack tells the foe.
     await waitFor(() => expect(document.title).toBe('Бій із розбійником — Self-Fighter'));
-    expect(screen.getByText('Виконай план — забери раунд. Зробиш менше — програєш.')).toBeTruthy();
+    expect(screen.getByText('Виконай план, щоб виграти підхід.')).toBeTruthy();
     const scene = screen.getByRole('img', { name: /^Джура у вишиванці.* Навпроти стоїть розбійник у пошарпаному каптані/ });
     expect(scene.querySelector('.k-versus__fighter--hero')?.getAttribute('src')).toMatch(/recruit-760\.webp$/);
     expect(scene.querySelector('.k-versus__fighter--foe')?.getAttribute('src')).toMatch(/robber-760\.webp$/);
@@ -202,7 +202,7 @@ describe('the briefing of a fight', () => {
     storage.exercises.list = () => Promise.reject(new Error('offline'));
     renderKozak('/fight', { storage });
 
-    expect(await screen.findByText('Не вдалося завантажити твої вправи, доступні лише готові.')).toBeTruthy();
+    expect(await screen.findByText('Не вдалося завантажити твої вправи. Показуємо лише готові.')).toBeTruthy();
     expect((await plan()).rounds).toEqual(['Раунд 1Відтискання 10Присідання 10', 'Раунд 2Відтискання 10Присідання 10', 'Раунд 3Відтискання 10Присідання 10']);
   });
 });

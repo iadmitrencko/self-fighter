@@ -311,7 +311,7 @@ test('a daily goal is won by winning its fight on one of its days', async ({ pag
 
   const goals = page.getByRole('region', { name: 'Цілі на день' });
   await expect(goals.getByRole('heading', { level: 3, name: 'Відтискання' })).toBeVisible();
-  await expect(goals.getByText('Сьогодні — бій цілі')).toBeVisible();
+  await expect(goals.getByText('Бій заплановано на сьогодні')).toBeVisible();
   await expectAccessible(page);
   await goals.getByRole('button', { name: /^До бою/ }).click();
 
@@ -321,7 +321,7 @@ test('a daily goal is won by winning its fight on one of its days', async ({ pag
   await battle.getByRole('button', { name: 'Завершити бій' }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');
-  await expect(page.getByText('Ціль на день виконано: день виграно.')).toBeVisible();
+  await expect(page.getByText('Ціль на день виконано.')).toBeVisible();
   await expectAccessible(page);
 
   await openSection(page, 'Козак');

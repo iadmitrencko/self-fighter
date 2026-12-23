@@ -98,7 +98,7 @@ const levelNames: Readonly<Record<string, string>> = {
   'black-flag/9/5': 'Перед покоями ватажка',
   'black-flag/9/6': 'Правиця Короля',
   'black-flag/10/1': 'Остання фортеця',
-  'black-flag/10/2': 'Варта короля',
+  'black-flag/10/2': 'Варта Короля',
   'black-flag/10/3': 'Брама фортеці',
   'black-flag/10/4': 'Залізна зала',
   'black-flag/10/5': 'Тронний двір',

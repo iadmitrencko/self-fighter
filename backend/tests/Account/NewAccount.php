@@ -30,7 +30,8 @@ final readonly class NewAccount
         $subject ??= 'sub-'.bin2hex(random_bytes(8));
         $signIn = $container->get(SignIn::class);
         Assert::assertInstanceOf(SignIn::class, $signIn);
-        $token = $signIn(new ExternalIdentity(IdentityProvider::Google, $subject, null, null), null);
+        $token = $signIn(new ExternalIdentity(IdentityProvider::Google, $subject, null, null), null, acceptedTerms: true);
+        Assert::assertNotNull($token);
 
         $connection = $container->get(Connection::class);
         Assert::assertInstanceOf(Connection::class, $connection);

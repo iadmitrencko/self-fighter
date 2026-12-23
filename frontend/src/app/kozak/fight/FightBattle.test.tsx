@@ -166,7 +166,7 @@ describe('a fight', () => {
 
     await user.click(view.dialog.getByRole('button', { name: 'Завершити' }));
     const question = within(screen.getByRole('dialog', { name: 'Відступити з бою?' }));
-    expect(question.getByText(/^Підходи, що лишилися, не буде виконано/)).toBeTruthy();
+    expect(question.getByText(/^Гра зарахує поразку за будь-якого рахунку/)).toBeTruthy();
     await user.click(question.getByRole('button', { name: 'Продовжити бій' }));
 
     expect(storage.gameSessions.fight.load()).toEqual(session);

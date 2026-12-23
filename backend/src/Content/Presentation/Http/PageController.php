@@ -23,11 +23,11 @@ final class PageController extends AbstractController
         return $this->service('about');
     }
 
-    // §22: what the site keeps and why. The final policy and the terms come at stage 10 of the plan.
-    #[Route('/privacy', name: 'privacy', methods: ['GET'])]
-    public function privacy(): Response
+    // The terms a new player accepts at registration (§23.1).
+    #[Route('/terms', name: 'terms', methods: ['GET'])]
+    public function terms(): Response
     {
-        return $this->service('privacy');
+        return $this->service('terms');
     }
 
     private function service(string $slug): Response

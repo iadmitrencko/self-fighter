@@ -72,7 +72,7 @@ describe('the result of a fight', () => {
     renderKozak(`/fight/result/${fight.id}`, { storage: await saved(fight) });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій програно' })).toBeTruthy();
-    expect(screen.getByText(/^Бій покинуто посередині, тож це поразка/)).toBeTruthy();
+    expect(screen.getByText(/^Відступ зараховано як поразку/)).toBeTruthy();
     expect(tiles()).toEqual(['виграно 2, програно 0, 1 нічия', '62 з 82', '0']);
     const grid = within(screen.getByRole('region', { name: 'Підходи бою' }));
     expect(grid.getByText('Раунд 3: не виконано')).toBeTruthy();

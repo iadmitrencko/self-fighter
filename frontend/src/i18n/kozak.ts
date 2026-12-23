@@ -109,7 +109,7 @@ export const gloryTexts = {
 export const gloryRewards = [
   ['Перемога в бою', '+1'],
   ['Рівень походу', '+2'],
-  ['Бос етапу', '+5'],
+  ['Перемога над ватажком', '+5'],
   ['Раунд фінальної битви', '+5'],
   ['Кампанію пройдено', '+10'],
   ['Похід пройдено', '+30'],
@@ -140,7 +140,7 @@ export const cossackTexts = {
   physicalWeek: 'За 7 днів',
   physicalTotal: 'Усього повторень',
   // Before the first set done, one card instead of a table of zeros and an empty chart.
-  physicalEmpty: 'Після першого бою тут з’являться рекорди й повторення кожної вправи, а графік покаже останні 7 днів.',
+  physicalEmpty: 'Після першого бою тут з’являться твої рекорди, кількість повторень кожної вправи й графік за останні 7 днів.',
   // §24.10: the repetitions of every day of the last seven, «840 повторень» over the chart.
   week: 'Останні 7 днів',
   // The exercises chosen in the table take the chart to themselves, and over it a pill with its name
@@ -152,7 +152,7 @@ export const cossackTexts = {
   dayReps: (count: number) => plural(count, { one: '{n} повторення', few: '{n} повторення', many: '{n} повторень' }),
   weekEmpty: 'За ці дні повторень не було. Наступний бій з’явиться тут.',
   weekNone: (exercises: number) => (exercises === 1 ? 'За ці дні цієї вправи не було.' : 'За ці дні цих вправ не було.'),
-  customFailed: 'Не вдалося завантажити твої вправи, тут лише готові.',
+  customFailed: 'Не вдалося завантажити твої вправи. Показуємо лише готові.',
 };
 
 // «Відтискання, Присідання і Підтягування»
@@ -165,10 +165,10 @@ const repsWord = (count: number) => plural(count, { one: 'повторення',
 // so: a level of the journey and a battle of the duel are battles too.
 export const goalTexts = {
   title: 'Цілі',
-  lead: 'Постав собі ціль: бій, який треба вигравати у вибрані дні тижня, або кількість повторень однієї вправи чи кількох разом.',
+  lead: 'Заплануй бій на певні дні тижня або визнач, скільки повторень хочеш зробити загалом.',
   // §24.13: the goals of a number of repetitions, under the daily goals of the section.
   totalTitle: 'Довгострокові цілі',
-  totalLead: 'Кількість повторень однієї вправи чи кількох разом. Рахуються повторення і з боїв, і з походу.',
+  totalLead: 'Вибери одну або кілька вправ. Гра підсумує їхні повторення в боях і поході.',
   add: 'Додати ціль',
   // Before the first goal, the start of the sentence leads to the section of the goals.
   setFirst: 'Постав собі ціль',
@@ -195,14 +195,14 @@ export const goalTexts = {
   bar: (names: string) => `Поступ до цілі: ${names}`,
   remove: (names: string, target: number) => `Видалити ціль: ${names}, ${formatCount(target)} ${repsWord(target)}`,
   removeTitle: 'Видалити ціль?',
-  removeText: 'Бої, які вже наблизили ціль, лишаться в історії.',
+  removeText: 'Результати попередніх боїв залишаться в історії.',
   removeConfirm: 'Видалити',
   // The dialog of a new goal.
   create: 'Нова ціль',
   target: 'Скільки повторень',
   targetHint: `Від ${formatCount(GOAL_TARGET_MIN)} до ${formatCount(GOAL_TARGET_MAX)}. Повторення вибраних вправ рахуються разом.`,
   exercises: 'Вправи',
-  counts: 'Ціль рахує повторення з цієї хвилини: і в боях, і в поході.',
+  counts: 'Після створення цілі гра враховує повторення з кожного завершеного бою, зокрема й у поході.',
   errors: {
     'goal-exercise-required': 'Вибери хоча б одну вправу.',
     'goal-exercises-too-many': `Вибери не більше ${GOAL_EXERCISES_MAX} вправ.`,
@@ -243,7 +243,7 @@ function goalDays(days: readonly Weekday[]): string {
 // §24.14: the daily goals of the player: a fight to win on chosen days of the week, in rounds or as a count.
 export const dailyTexts = {
   title: 'Цілі на день',
-  lead: 'Бій, який треба вигравати у вибрані дні тижня. День без перемоги в ньому — поразка.',
+  lead: 'У вибрані дні запускай бій із картки цілі. Щоб зарахувати день, виграй цей бій.',
   add: 'Ціль на день',
   empty: 'Ще жодної цілі на день. Склади бій і вибери дні тижня, коли його треба вигравати.',
   // The fight of a goal in a line: «3 раунди · 96 повторень», «Набір кількості · 150 повторень».
@@ -253,7 +253,7 @@ export const dailyTexts = {
   weekday: (day: Weekday) => WEEKDAY_SHORT[day],
   weekdayName: (day: Weekday) => WEEKDAY_NAME[day],
   // What today asks of the goal.
-  due: 'Сьогодні — бій цілі',
+  due: 'Бій заплановано на сьогодні',
   won: 'Сьогодні виконано',
   next: (day: Weekday) => `Наступний бій ${WEEKDAY_ON[day]}`,
   fight: 'До бою',
@@ -270,12 +270,12 @@ export const dailyTexts = {
     `${WEEKDAY_NAME[day]}: ${{ won: 'виграно', lost: 'програно', due: 'сьогодні, ще можна виграти', ahead: 'попереду', off: 'не рахується' }[outcome]}`,
   remove: (names: string, days: readonly Weekday[]) => `Видалити ціль на день: ${names}, ${goalDays(days)}`,
   removeTitle: 'Видалити ціль на день?',
-  removeText: 'Бої цілі лишаться в історії.',
+  removeText: 'Зіграні бої залишаться в історії.',
   // The screen of a new daily goal.
   create: 'Нова ціль на день',
-  createLead: 'Склади бій і вибери дні тижня, коли його треба вигравати. Бій цілі не зміниться, а почати його можна з цілі.',
+  createLead: 'Склади бій і вибери дні тижня. Запускай його з картки цілі. Зміни у звичайному бою на цей план не вплинуть.',
   dayPicker: 'Дні тижня',
-  counts: 'Ціль рахує дні з сьогодні. Якщо сьогодні один із її днів, бій цілі треба виграти до кінця дня, інакше день програно.',
+  counts: 'Ціль діє відсьогодні. Якщо вибереш сьогоднішній день, виграй бій до опівночі, інакше гра зарахує поразку.',
   save: 'Додати ціль',
   cancel: 'Скасувати',
   errors: {
@@ -286,15 +286,15 @@ export const dailyTexts = {
   briefing: (days: readonly Weekday[]) => `Ціль на день · ${goalDays(days)}`,
   gone: 'Такої цілі на день уже немає, тож тут твій звичайний бій.',
   // The result of a fight of the goal.
-  resultWon: 'Ціль на день виконано: день виграно.',
-  resultNot: 'Це бій цілі на день. День виграє лише перемога.',
+  resultWon: 'Ціль на день виконано.',
+  resultNot: 'Щоб виконати ціль на день, потрібно виграти цей бій.',
   // The history marks the fights of a goal.
   history: 'ціль на день',
 };
 
 export const ranksTexts = {
   title: 'Звання',
-  lead: 'Звання зростає зі славою, а з ним багатшає й вигляд козака.',
+  lead: 'Здобувай славу, щоб підвищити звання й відкрити нові образи козака.',
   all: 'Усі звання',
   current: 'Зараз',
   left: (left: number) => `Ще ${gloryAmount(left)}`,
@@ -306,7 +306,7 @@ export const ranksTexts = {
   howTitle: 'Як здобути славу',
   // §24.6: the foe of every rank, the one the cossack fights while he holds it.
   foesTitle: 'Суперники',
-  foesLead: 'На кожному званні ти б’єшся зі своїм суперником.',
+  foesLead: 'Кожне звання дає нового суперника.',
   // Under the name of a foe stands the rank that brings him; a screen reader hears the word first.
   foeRank: 'Звання',
   // The foe of the rank the cossack holds, and the ones not met yet, which stand dark; a screen
@@ -401,7 +401,7 @@ export const fightEditorTexts = {
   // §6.6: the kind of the fight, «Раунди» or «Набір кількості».
   kind: 'Вид бою',
   kinds: { fight: 'Раунди', tally: 'Набір кількості' } satisfies Record<ArenaMode, string>,
-  leadTally: 'Вправи й скільки повторень набрати в кожній: підходами, скільки їх знадобиться.',
+  leadTally: 'Укажи загальну кількість повторень для кожної вправи. Кількість підходів визначаєш ти.',
   tallyList: 'Набір кількості',
   target: (exercise: string) => `${exercise}: скільки набрати`,
   targetLess: (exercise: string) => `Менше: ${exercise}`,
@@ -431,7 +431,7 @@ export const fightEditorTexts = {
   roundsTotal: 'Разом',
   grandTotal: 'Разом за бій',
   hint: 'Натисни число, щоб змінити повтори.',
-  customFailed: 'Не вдалося завантажити твої вправи, доступні лише готові.',
+  customFailed: 'Не вдалося завантажити твої вправи. Показуємо лише готові.',
   pickTitle: 'Додати вправу',
   pickNone: 'Усі вправи каталогу вже в бою. Додай власну.',
   custom: 'Власна вправа',
@@ -577,9 +577,9 @@ export const foeTexts: Readonly<
 // §6, §24.6: the fight before it starts: the cossack face to face with a foe of the era, who does the
 // plan, and the plan round by round. The title names the foe (foeTexts).
 export const fightBriefingTexts = {
-  lead: 'Виконай план — забери раунд. Зробиш менше — програєш.',
+  lead: 'Виконай план, щоб виграти підхід.',
   // §6.6: a fight of «набір кількості».
-  leadTally: 'Набери кожну кількість — підходами, скільки їх знадобиться. Відступиш — програєш.',
+  leadTally: 'Набери заплановану кількість повторень кожної вправи. Розподіли їх на зручні підходи.',
   tallyTitle: 'Набрати',
   // The picture: the cossack as his look shows him, and the foe facing him.
   scene: (figure: string, foe: string) => `${figure} Навпроти стоїть ${foe}`,
@@ -604,7 +604,7 @@ export const fightBriefingTexts = {
   resumeProgress: (done: number, total: number) => `Виконано ${done} з ${total} підходів`,
   resumeTally: (done: number, total: number) => `Набрано ${done} з ${total} повторень`,
   resume: 'Продовжити бій',
-  refusal: 'Енергії для бою немає. Відпочинь: вона відновиться сама.',
+  refusal: 'Енергії для бою немає. Відпочинь, доки вона відновиться.',
   busy: 'У тебе є незавершений бій. Продовж його або відступи, а тоді починай новий.',
 };
 
@@ -623,9 +623,9 @@ export const fightBattleTexts = {
   scoreValue: ({ won, lost }: RoundScore) => `${won} : ${lost}`,
   scoreDrawn: drawnRounds,
   scoreSpoken: ({ won, drawn, lost }: RoundScore) => `виграно ${won}, програно ${lost}${drawn > 0 ? `, ${drawnRounds(drawn)}` : ''}`,
-  rest: 'Відпочивай скільки потрібно. Якщо повторів вийшло більше чи менше, зміни число.',
+  rest: 'Відпочивай стільки, скільки потрібно. Якщо вдалося зробити більше чи менше повторень, зміни число.',
   finished: 'Бій завершено',
-  retreatText: 'Підходи, що лишилися, не буде виконано, а витрачена енергія не повернеться. У рахунку козака це поразка.',
+  retreatText: 'Гра зарахує поразку за будь-якого рахунку. Витрачена енергія не повернеться.',
   // §6.6: a fight of «набір кількості», set by set until every count is reached.
   tallySubtitle: (exercises: number) =>
     `Набір кількості · ${plural(exercises, { one: '{n} вправа', few: '{n} вправи', many: '{n} вправ' })}`,
@@ -634,9 +634,9 @@ export const fightBattleTexts = {
   tallyReached: 'Цим підходом кількість набрано',
   tallyPick: 'Вправа підходу',
   tallyCount: (done: number, target: number) => `${done} з ${target}`,
-  tallyRest: 'Відпочивай скільки потрібно. Зміни число, якщо повторів у підході вийшло інакше.',
+  tallyRest: 'Укажи, скільки повторень вдалося зробити за підхід. Відпочивай стільки, скільки потрібно.',
   tallyFinished: 'Кількість набрано',
-  tallyRetreatText: 'Кількість не буде набрано, а витрачена енергія не повернеться. У рахунку козака це поразка.',
+  tallyRetreatText: 'Гра зарахує поразку й збереже виконані повторення. Витрачена енергія не повернеться.',
 };
 
 // How a fight ended (§6.4, §24.3).
@@ -647,9 +647,9 @@ export const fightResultTexts = {
     draw: 'Виграних і програних раундів порівну.',
     loss: 'Програних раундів більше. Енергія відновиться, і можна спробувати знову.',
   } satisfies Record<Outcome, string>,
-  retreat: 'Бій покинуто посередині, тож це поразка. Енергія відновиться, і можна спробувати знову.',
+  retreat: 'Відступ зараховано як поразку. Виконані повторення збережено.',
   // §6.6: a fight of «набір кількості» won.
-  tallyWon: 'Кожну кількість набрано.',
+  tallyWon: 'План виконано для всіх вправ.',
   sets: 'Підходів',
   tallyGrid: 'Підходи кожної вправи',
   tallyCount: (done: number, target: number) => `${done} з ${target}`,
@@ -676,7 +676,7 @@ export const fightResultTexts = {
 
 export const journeyTexts = {
   title: 'Похід «Січ»',
-  lead: 'Неспокійно на землях Січі: зникають подорожні, грабують валки й хутори. За нападами стоять три розбійницькі ватаги, яких об’єднав таємничий Король розбійників. Обери кампанію — кожне випробування наближає перемогу.',
+  lead: 'На дорогах довкола Січі зникають подорожні. Три ватаги під проводом Короля розбійників грабують валки й хутори. Обери, з якої ватаги почнеш похід.',
   available: 'Доступна',
   started: (passed: number, total: number) => `Розпочато · ${passed}/${total}`,
   passed: 'Пройдено',
@@ -698,24 +698,24 @@ export const campaignTexts: Record<
 > = {
   'black-flag': {
     name: campaignNames['black-flag'],
-    lead: 'Велика, нахабна й добре озброєна ватага, яка тримає в страху дороги навколо Січі.',
-    story: '«Чорний прапор» — це не таємнича банда, яка ховається в лісах. Сила ватаги — чисельність, груба фізична сила, залякування та контроль над дорогами. Пройди від перших нападів до самого Короля розбійників.',
+    lead: 'Добре озброєна ватага перекрила дороги до Січі й вимагає від селян данини.',
+    story: 'На шляху до Січі стоїть розбитий віз. Від нього сліди ведуть до табору Чорного прапора. Вистеж розбійників і звільни дорогу.',
     exercise: 'Відтискання',
-    finale: 'Від перших нападів до тронного двору: Короля розбійників переможено, а дороги й поселення навколо Січі звільнено від влади Чорного прапора.',
+    finale: 'Чорний прапор упав. Король розбійників утратив ватагу, а селяни більше не платять данини.',
   },
   'steppe-wolves': {
     name: campaignNames['steppe-wolves'],
-    lead: 'Вершники тримають степові шляхи: швидкі нальоти, засідки й грабунок торгових валок.',
-    story: 'Швидкість, мобільність і напади зненацька. Вершників веде Сірий Вовк зі шаблею та списом. Пройди від перших слідів на степових дорогах до його останньої стоянки.',
+    lead: 'Вершники нападають на торгові валки й зникають у степу зі здобиччю.',
+    story: 'Сліди копит біля пограбованого воза ведуть у степ. Наздожени вершників і знайди стоянку їхнього ватажка, Сірого Вовка.',
     exercise: 'Присідання',
-    finale: 'Від перших слідів до вовчого гнізда: Сірого Вовка переможено, ватага Степових вовків розпалася, а степові шляхи звільнено від її нападів.',
+    finale: 'Сірого Вовка переможено. Його вершники розбіглися, і торгові валки знову вільно перетинають степ.',
   },
   'forest-ravens': {
     name: campaignNames['forest-ravens'],
     lead: 'Банда лісових розбійників тримає дороги й переправи, а награбоване ховає в глухих хащах.',
-    story: 'Банда «Лісових круків» тримає в страху дороги й переправи, а награбоване ховає в глухих хащах. Іди їхнім слідом — аж до Гнізда Чорного Крука.',
+    story: 'Круки залишають чорні пера там, де стежка веде в обхід пасток. Шукай ці знаки, щоб дістатися Гнізда Чорного Крука.',
     exercise: 'Підтягування',
-    finale: 'Від перших слідів до Гнізда Чорного Крука: найхитрішу банду лісу розбито, а лісові дороги знову безпечні.',
+    finale: 'Гніздо Чорного Крука захоплено. Подорожні знову можуть безпечно йти лісовими дорогами.',
   },
   'final-battle': {
     name: campaignNames['final-battle'],
@@ -831,7 +831,7 @@ export const battleTexts = {
   allDoneReps: (done: number, total: number) => `${done} з ${total} повторень`,
   finish: 'Завершити бій',
   retreatTitle: 'Відступити з бою?',
-  retreatText: 'Рівень не буде пройдено, а витрачена енергія не повернеться. У рахунку козака це поразка.',
+  retreatText: 'Гра зарахує поразку. Рівень можна буде пройти ще раз, але витрачена енергія не повернеться.',
   retreatConfirm: 'Відступити',
   keepGoing: 'Продовжити бій',
   saveFailedTitle: 'Не вдалося зберегти бій',
@@ -885,8 +885,8 @@ export const resultTexts = {
 export const duelTexts = {
   eyebrow: 'Похід «Січ» · Фінальна битва',
   title: 'Король розбійників',
-  story: 'Ти розбив усі три ватаги й нарешті дістався Короля розбійників. Колишній козак, що зрадив Січ, не тікає й не ховається за військом: він сам виходить на останній поєдинок. Це двобій двох козаків — зрадника й героя.',
-  rules: 'Двобій має п’ять раундів, і кожен може забрати в Короля до 20 здоров’я. Шкода залежить від виконаних повторень. Зупинитися можна будь-коли: завдана шкода лишиться, а наступний бій почнеться з першого невиконаного підходу.',
+  story: 'Усі три ватаги розбито. Перед тобою Король розбійників — колишній козак, який зрадив Січ. Цього разу він сам виходить на двобій.',
+  rules: 'У кожному з п’яти раундів Король може втратити до 20 очок здоров’я. Шкода залежить від кількості виконаних повторень. Можеш зупинитися будь-коли. Завдана шкода збережеться, а наступний бій почнеться з першого невиконаного підходу.',
   lockedTitle: 'Король чекає',
   lockedText: 'Двобій із Королем розбійників почнеться, коли ти пройдеш усі три кампанії походу.',
   health: 'Здоров’я Короля',
@@ -924,7 +924,7 @@ export const kingStageTexts: Record<KingStage, { name: string; text: string }> =
 export const duelOutcomeTexts = {
   struck: 'Удар по Королю',
   title: (damage: number) => (damage > 0 ? `Король утратив ${damage} здоров’я` : 'Король устояв'),
-  held: 'Король ще тримається. Відпочинь і повертайся: двобій продовжиться з першого невиконаного підходу.',
+  held: 'Король ще тримається. Відпочинь і повертайся. Двобій продовжиться з першого невиконаного підходу.',
   dealt: 'Шкода',
   sets: 'Підходів',
   setsOf: (done: number, total: number) => `${done} / ${total}`,

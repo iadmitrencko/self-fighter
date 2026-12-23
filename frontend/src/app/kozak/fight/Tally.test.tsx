@@ -60,7 +60,7 @@ describe('the editor of a fight of «набір кількості»', () => {
     expect(screen.queryByRole('region', { name: 'Сітка бою' })).toBeNull();
     expect([target('Відтискання').value, target('Присідання').value]).toEqual(['30', '30']);
     expect(totals()).toBe('2 вправи · 60 повторів');
-    expect(screen.getByText('Вправи й скільки повторень набрати в кожній: підходами, скільки їх знадобиться.')).toBeTruthy();
+    expect(screen.getByText('Укажи загальну кількість повторень для кожної вправи. Кількість підходів визначаєш ти.')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Більше: Відтискання' }));
     await user.clear(target('Присідання'));
@@ -81,7 +81,7 @@ describe('the editor of a fight of «набір кількості»', () => {
 
     await user.click(screen.getByRole('link', { name: 'Готово' }));
 
-    expect(await screen.findByText('Набери кожну кількість — підходами, скільки їх знадобиться. Відступиш — програєш.')).toBeTruthy();
+    expect(await screen.findByText('Набери заплановану кількість повторень кожної вправи. Розподіли їх на зручні підходи.')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'План бою' })).getByRole('listitem').textContent).toBe(
       'НабратиПрисідання 45Підтягування 30',
     );
@@ -187,7 +187,7 @@ describe('a fight of «набір кількості»', () => {
     await user.click(view.dialog.getByRole('button', { name: 'Завершити бій' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій виграно' })).toBeTruthy();
-    expect(screen.getByText('Кожну кількість набрано.')).toBeTruthy();
+    expect(screen.getByText('План виконано для всіх вправ.')).toBeTruthy();
     const sets = within(screen.getByRole('region', { name: 'Підходи кожної вправи' }));
     expect(sets.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       '01Відтискання31 з 25Підходів: 11 · 20',
@@ -221,11 +221,11 @@ describe('a fight of «набір кількості»', () => {
     await user.click(view.dialog.getByRole('button', { name: 'Підхід виконано' }));
     await user.click(view.dialog.getByRole('button', { name: 'Завершити' }));
     const confirm = within(screen.getByRole('dialog', { name: 'Відступити з бою?' }));
-    expect(confirm.getByText('Кількість не буде набрано, а витрачена енергія не повернеться. У рахунку козака це поразка.')).toBeTruthy();
+    expect(confirm.getByText('Гра зарахує поразку й збереже виконані повторення. Витрачена енергія не повернеться.')).toBeTruthy();
     await user.click(confirm.getByRole('button', { name: 'Відступити' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Бій програно' })).toBeTruthy();
-    expect(screen.getByText('Бій покинуто посередині, тож це поразка. Енергія відновиться, і можна спробувати знову.')).toBeTruthy();
+    expect(screen.getByText('Відступ зараховано як поразку. Виконані повторення збережено.')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Підходи кожної вправи' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       '01Відтискання10 з 30Підходів: 10',
       '02Присідання0 з 40Підходів: Жодного підходу',
@@ -262,7 +262,7 @@ describe('the result of a fight of «набір кількості»', () => {
     await storage.attempts.save(attempt);
     renderKozak(`/fight/result/${attempt.id}`, { storage });
 
-    expect(await screen.findByText('Ціль на день виконано: день виграно.')).toBeTruthy();
+    expect(await screen.findByText('Ціль на день виконано.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Повторити' }).getAttribute('href')).toBe(`/fight?goal=${goal.id}`);
   });
 });

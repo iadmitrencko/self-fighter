@@ -11,6 +11,7 @@ Self-Fighter — вебзастосунок, який перетворює тр�
 
 - `backend/` — Symfony 7.4 LTS на PHP 8.5, публічні сторінки на Twig, MySQL 9.7.
 - `backend/content/` — службові сторінки в Markdown і готові вправи гри в `exercises.yaml`.
+- `backend/migrations/` — міграції Doctrine.
 - `frontend/` — React і TypeScript, збірка через Vite у `backend/public/build`. Входи: `kozak` (гра, `/game`) і `site` (публічні сторінки).
 - `docker/` — конфігурація FrankenPHP, Node і MySQL.
 - `e2e/` — сценарії Playwright з axe для пунктів «Продукт» і «Бій» §18 і бюджети Lighthouse.

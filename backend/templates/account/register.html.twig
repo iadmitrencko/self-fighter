@@ -1,0 +1,35 @@
+{% extends 'site/layout.html.twig' %}
+
+{% block title %}{{ 'registration.title'|trans }} — {{ 'site.name'|trans }}{% endblock %}
+
+{% block header %}
+    <header class="site-header">
+        <div class="container site-header__inner">{{ include('site/_logo.html.twig') }}</div>
+    </header>
+{% endblock %}
+
+{% block main %}
+    <div class="container registration">
+        <form class="card registration__form" method="post" action="{{ path('connect_google_register') }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            <h1 class="page-head__title">{{ 'registration.title'|trans }}</h1>
+            {% if account %}
+                <p class="registration__account">{{ account }}</p>
+            {% endif %}
+            <p>{{ 'registration.lead'|trans }}</p>
+            <a href="{{ path('terms') }}" target="_blank" rel="noopener">{{ 'registration.read'|trans }}</a>
+            <label class="check-field">
+                <input type="checkbox" name="terms" value="{{ version }}" required autocomplete="off"
+                    {% if missingTerms %}aria-invalid="true" aria-describedby="terms-error"{% endif %}>
+                <span>{{ 'registration.accept'|trans }}</span>
+            </label>
+            {% if missingTerms %}
+                <p id="terms-error" class="registration__error" role="alert">{{ 'registration.required'|trans }}</p>
+            {% endif %}
+            <div class="registration__actions">
+                <button class="button button--primary" type="submit">{{ 'registration.submit'|trans }}</button>
+                <button class="button button--outline" type="submit" name="cancel" value="1" formnovalidate>{{ 'registration.cancel'|trans }}</button>
+            </div>
+        </form>
+    </div>
+{% endblock %}

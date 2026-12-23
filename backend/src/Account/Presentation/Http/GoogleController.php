@@ -4,26 +4,30 @@ declare(strict_types=1);
 
 namespace App\Account\Presentation\Http;
 
+use App\Account\Application\ExternalIdentity;
 use App\Account\Application\GoogleAccounts;
 use App\Account\Application\SignIn;
 use App\Account\Application\SignInFailed;
+use App\Account\Domain\User;
 use App\Shared\Application\Refusal;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Twig\Environment;
 
 /**
- * Signing in with Google (§23.2). Only these two addresses start a session: it keeps the state and
- * the PKCE verifier of one sign-in for the way to Google and back. After that the device cookie
- * alone leads to the account. The browser returns to the screen of the game it came from, and
- * `sign-in` in the address tells the game how it went: done, cancelled or failed.
+ * The sign-in session keeps the state and PKCE verifier for the trip to Google and back (§23.2).
+ * For a new player it then keeps the verified identity until they confirm registration (§23.1).
  */
 final readonly class GoogleController
 {
     private const string SESSION_KEY = 'google_sign_in';
+    private const string REGISTRATION_KEY = 'google_registration';
     // Only screens of the game (§24) start signing in, so only they are a way back: never another site.
     private const string RETURN_PATTERN = '#^/game(?:/[a-z0-9-]+)*$#D';
     // §24.1: the cossack, the first screen of the game, where signing out leads as well.
@@ -36,6 +40,7 @@ final readonly class GoogleController
         private UrlGeneratorInterface $urls,
         private RateLimiterFactoryInterface $signInLimiter,
         private LoggerInterface $logger,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -52,6 +57,7 @@ final readonly class GoogleController
 
         $state = self::randomToken();
         $verifier = self::randomToken();
+        $request->getSession()->remove(self::REGISTRATION_KEY);
         $request->getSession()->set(self::SESSION_KEY, ['state' => $state, 'verifier' => $verifier, 'to' => $returnTo]);
 
         return new RedirectResponse($this->google->authorizationUrl($this->callbackUrl(), $state, $verifier));
@@ -87,11 +93,79 @@ final readonly class GoogleController
 
         try {
             $identity = $this->google->identify($this->callbackUrl(), $code, $pending['verifier']);
-            $token = ($this->signIn)($identity, $this->cookie->read($request));
-        } catch (SignInFailed|Refusal $exception) {
+        } catch (SignInFailed $exception) {
             $this->logger->notice('Signing in with Google failed.', ['exception' => $exception]);
 
             return self::back($returnTo, 'failed');
+        }
+
+        return $this->finish($request, $identity, $returnTo);
+    }
+
+    #[Route('/connect/google/register', name: 'connect_google_register', methods: ['GET', 'POST'])]
+    public function register(Request $request, Environment $twig): Response
+    {
+        $session = $request->getSession();
+        $registration = $session->get(self::REGISTRATION_KEY);
+        if (!$registration instanceof PendingRegistration) {
+            return self::back(self::DEFAULT_RETURN, 'failed');
+        }
+
+        $returnTo = $registration->returnTo;
+        if ($registration->expiresAt <= $this->clock->now()) {
+            $session->remove(self::REGISTRATION_KEY);
+
+            return self::back($returnTo, 'failed');
+        }
+
+        if ($request->isMethod('POST')) {
+            $fields = $request->request->all();
+            if (!\is_string($fields['token'] ?? null) || !hash_equals($registration->token, $fields['token'])) {
+                return self::back($returnTo, 'failed');
+            }
+            if (isset($fields['cancel'])) {
+                $session->remove(self::REGISTRATION_KEY);
+
+                return self::back($returnTo, 'cancelled');
+            }
+            if (User::TERMS_VERSION === ($fields['terms'] ?? null)) {
+                $session->remove(self::REGISTRATION_KEY);
+
+                return $this->finish($request, $registration->identity, $returnTo, acceptedTerms: true);
+            }
+        }
+
+        $html = $twig->render('account/register.html.twig', [
+            'account' => $registration->identity->email ?? $registration->identity->name,
+            'token' => $registration->token,
+            'version' => User::TERMS_VERSION,
+            'missingTerms' => $request->isMethod('POST'),
+        ]);
+
+        return new Response($html, $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function finish(Request $request, ExternalIdentity $identity, string $returnTo, bool $acceptedTerms = false): RedirectResponse
+    {
+        try {
+            $token = ($this->signIn)($identity, $this->cookie->read($request), $acceptedTerms);
+        } catch (Refusal $exception) {
+            $this->logger->notice('Opening the account failed.', ['exception' => $exception]);
+
+            return self::back($returnTo, 'failed');
+        }
+
+        if (null === $token) {
+            $request->getSession()->set(self::REGISTRATION_KEY, new PendingRegistration(
+                $identity,
+                $returnTo,
+                self::randomToken(),
+                $this->clock->now()->modify('+15 minutes'),
+            ));
+
+            return new RedirectResponse($this->urls->generate('connect_google_register'));
         }
 
         $response = self::back($returnTo, 'done');

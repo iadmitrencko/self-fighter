@@ -1032,16 +1032,10 @@
   line-height: 1.5;
 }
 
-/* §22: what the analytics count, quieter than the lead and as wide. */
-.k-sign-in__privacy {
-  max-width: 34rem;
-  color: var(--k-ash);
-  font-size: var(--text-s);
-  line-height: 1.5;
-}
-
-.k-sign-in__privacy a {
+.k-sign-in__terms a {
   color: var(--k-gold-light);
+  font-size: var(--text-s);
+  text-underline-offset: 0.2em;
 }
 
 /* Signing out and deleting the data say over the way in what they did. */
@@ -2738,8 +2732,7 @@
   }
 }
 
-/* The settings: the account, the data of the browser, the download and the deletion, as cards in
-   one column on a phone and two on a wide screen. */
+/* The name and account sit side by side when there is room. */
 
 .k-settings-screen {
   container: k-settings / inline-size;
@@ -2812,6 +2805,10 @@
 @container k-settings (min-width: 46rem) {
   .k-settings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .k-setting:last-child {
+    grid-column: 1 / -1;
   }
 }
 

@@ -119,3 +119,19 @@
 .eyebrow--gold {
   color: var(--k-gold);
 }
+
+.check-field {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  min-height: var(--tap-target);
+  cursor: pointer;
+}
+
+.check-field input {
+  flex: none;
+  width: var(--text-l);
+  height: var(--text-l);
+  margin: 0;
+  accent-color: var(--k-gold);
+}

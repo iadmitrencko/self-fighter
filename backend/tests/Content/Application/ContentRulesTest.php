@@ -17,7 +17,7 @@ final class ContentRulesTest extends TestCase
     {
         $content = new SiteContent(
             [Content::exercise('push-ups'), Content::exercise('squats', 2)],
-            [Content::page('privacy', '<p>Що зберігає сервер.</p>'), Content::page('about', '<p>Про гру.</p>')],
+            [Content::page('terms', '<p>Що зберігає сервер.</p>'), Content::page('about', '<p>Про гру.</p>')],
         );
 
         self::assertSame([], (new ContentRules())->problems($content));

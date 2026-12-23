@@ -26,7 +26,6 @@ describe('the settings of the game', () => {
     expect((await screen.findAllByRole('heading', { level: 2 })).map(({ textContent }) => textContent)).toEqual([
       'Ім’я козака',
       'Обліковий запис Google',
-      'Аналітика',
       'Видалити дані',
     ]);
     // §23.1: every player has signed in, so nothing offers it here.
@@ -46,10 +45,10 @@ describe('the settings of the game', () => {
     const storage = await accountWithAttempt();
     const { user } = renderKozak('/settings', { storage });
 
-    expect(await screen.findByText('Історія, власні вправи, цілі, налаштування й сам обліковий запис зникнуть назавжди.')).toBeTruthy();
+    expect(await screen.findByText(/^Разом з обліковим записом Self-Fighter/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Видалити всі дані' }));
     const dialog = screen.getByRole('dialog', { name: 'Видалити всі дані?' });
-    expect(within(dialog).getByText('Обліковий запис, історію, власні вправи й налаштування не вдасться відновити.')).toBeTruthy();
+    expect(within(dialog).getByText(/Твій обліковий запис Google залишиться/)).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Скасувати' }));
 
     expect(await storage.account.current()).not.toBeNull();
@@ -69,18 +68,19 @@ describe('the analytics', () => {
     const storage = createMemoryStorage();
     const { user } = renderKozak('/settings', { storage });
 
-    expect(await screen.findByText('Зараз аналітика рахує твої бої.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Докладніше' }).getAttribute('href')).toBe('/privacy');
-    await user.click(screen.getByRole('button', { name: 'Вимкнути аналітику' }));
+    const setting = { name: 'Дозволити аналітику гри' };
+    const enabled = await screen.findByRole('checkbox', { ...setting, checked: true });
+    expect(screen.queryByText(/Гра рахує старти/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Докладніше' })).toBeNull();
+    await user.click(enabled);
 
-    expect(await screen.findByText('Аналітику вимкнено. Події, які гра вже надіслала, більше не ведуть до тебе.')).toBeTruthy();
-    expect(await screen.findByText('Аналітику вимкнено: гра не надсилає жодної події.')).toBeTruthy();
+    expect(await screen.findByText('Аналітику вимкнено.')).toBeTruthy();
     expect(await storage.account.analytics()).toBe(false);
 
-    await user.click(screen.getByRole('button', { name: 'Увімкнути аналітику' }));
+    await user.click(await screen.findByRole('checkbox', { ...setting, checked: false }));
 
     expect(await screen.findByText('Аналітику ввімкнено.')).toBeTruthy();
-    expect(await screen.findByText('Зараз аналітика рахує твої бої.')).toBeTruthy();
+    expect(await screen.findByRole('checkbox', { ...setting, checked: true })).toBeTruthy();
     expect(await storage.account.analytics()).toBe(true);
   });
 
@@ -89,10 +89,10 @@ describe('the analytics', () => {
     vi.spyOn(storage.account, 'setAnalytics').mockRejectedValue(new StorageError('offline'));
     const { user } = renderKozak('/settings', { storage });
 
-    await user.click(await screen.findByRole('button', { name: 'Вимкнути аналітику' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Дозволити аналітику гри' }));
 
     expect(await screen.findByText('Немає зв\'язку із сервером. Перевір інтернет і спробуй ще раз.')).toBeTruthy();
-    expect(screen.getByText('Зараз аналітика рахує твої бої.')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Дозволити аналітику гри', checked: true })).toBeTruthy();
   });
 });
 

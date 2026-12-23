@@ -103,8 +103,12 @@ export function SettingsScreen() {
       {account.status === 'ready' && account.value !== null && (
         <div className="k-settings">
           <CossackNameCard user={account.value} busy={busy} onSave={(nickname) => void rename(nickname)} />
-          <AccountCard account={account.value} busy={busy || signOut.busy} onSignOut={startSignOut} />
-          <AnalyticsCard busy={busy} onTurn={(enabled) => void turnAnalytics(enabled)} />
+          <AccountCard
+            account={account.value}
+            busy={busy || signOut.busy}
+            onSignOut={startSignOut}
+            onTurn={(enabled) => void turnAnalytics(enabled)}
+          />
           <Setting title={accountTexts.deleteTitle}>
             <p className="k-card__text">{accountTexts.deleteText}</p>
             <button type="button" className="k-button k-button--danger" disabled={busy} onClick={() => setConfirming(true)}>
@@ -193,43 +197,22 @@ function CossackNameCard({
   );
 }
 
-// §22: the analytics count the battles of the player until the player turns them off. The choice
-// belongs to the account, so it holds on every browser, and «Приватність» tells the rest.
-function AnalyticsCard({ busy, onTurn }: { busy: boolean; onTurn: (enabled: boolean) => void }) {
+// §22: the preference follows the account on every device.
+function AccountCard({
+  account,
+  busy,
+  onSignOut,
+  onTurn,
+}: {
+  account: CurrentUser;
+  busy: boolean;
+  onSignOut: () => void;
+  onTurn: (enabled: boolean) => void;
+}) {
   const { storage } = useGame();
   const loadAnalytics = useCallback(() => storage.account.analytics(), [storage]);
   const [analytics, reload] = useLoad(loadAnalytics);
 
-  return (
-    <Setting title={analyticsTexts.title}>
-      <p className="k-card__text">
-        {analyticsTexts.text} <a href="/privacy">{analyticsTexts.more}</a>
-      </p>
-      {analytics.status === 'loading' && (
-        <p className="k-loading" role="status">
-          {commonTexts.loading}
-        </p>
-      )}
-      {analytics.status === 'failed' && <ErrorNotice error={analytics.error} onRetry={reload} />}
-      {analytics.status === 'ready' && (
-        <>
-          <p className="k-card__text">{analytics.value ? analyticsTexts.on : analyticsTexts.off}</p>
-          <button
-            type="button"
-            className="k-button k-button--secondary"
-            disabled={busy}
-            onClick={() => onTurn(!analytics.value)}
-          >
-            {analytics.value ? analyticsTexts.turnOff : analyticsTexts.turnOn}
-          </button>
-        </>
-      )}
-    </Setting>
-  );
-}
-
-// §23.1: the person sees whose account is open, by the name and the email Google gave.
-function AccountCard({ account, busy, onSignOut }: { account: CurrentUser; busy: boolean; onSignOut: () => void }) {
   return (
     <Setting title={accountTexts.accountTitle}>
       {(account.name !== null || account.email !== null) && (
@@ -237,6 +220,23 @@ function AccountCard({ account, busy, onSignOut }: { account: CurrentUser; busy:
           {account.name !== null && <span className="k-identity__name">{account.name}</span>}{' '}
           {account.email !== null && <span className="k-identity__email">{account.email}</span>}
         </p>
+      )}
+      {analytics.status === 'loading' && (
+        <p className="k-loading" role="status">
+          {commonTexts.loading}
+        </p>
+      )}
+      {analytics.status === 'failed' && <ErrorNotice error={analytics.error} onRetry={reload} />}
+      {analytics.status === 'ready' && (
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={analytics.value}
+            disabled={busy}
+            onChange={(event) => onTurn(event.target.checked)}
+          />
+          {analyticsTexts.label}
+        </label>
       )}
       <button type="button" className="k-button k-button--secondary" disabled={busy} onClick={onSignOut}>
         {accountTexts.signOut}

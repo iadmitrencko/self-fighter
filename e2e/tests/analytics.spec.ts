@@ -27,13 +27,12 @@ function takenEvents(page: Page): string[] {
   return names;
 }
 
-// §19, §22: the analytics count a signed-in player, and the way in says so before the first fight.
+// §19, §22: the analytics count a signed-in player.
 test('the battles of a player reach the numbers of the server', async ({ page }) => {
   const events = sentEvents(page);
   const taken = takenEvents(page);
 
   await page.goto('/game/fight');
-  await expect(page.getByText(/^Гра рахує старти й завершення боїв/)).toBeVisible();
   await signIn(page);
   await playFight(page);
   await repeatFight(page);
@@ -53,10 +52,12 @@ test('a player who turned the analytics off is counted on no browser', async ({ 
 
   await page.goto('/game/settings');
   await signIn(page, account);
-  await expect(page.getByText('Зараз аналітика рахує твої бої.')).toBeVisible();
-  await page.getByRole('button', { name: 'Вимкнути аналітику' }).click();
+  const setting = page.getByRole('checkbox', { name: 'Дозволити аналітику гри' });
+  await expect(setting).toBeChecked();
+  await setting.click();
 
-  await expect(page.getByText('Аналітику вимкнено: гра не надсилає жодної події.')).toBeVisible();
+  await expect(page.getByText('Аналітику вимкнено.')).toBeVisible();
+  await expect(setting).not.toBeChecked();
   await expectAccessible(page);
 
   await playFight(page);
@@ -84,7 +85,7 @@ test('a player who turned the analytics off is counted on no browser', async ({ 
   await laptop.goto('/game/settings');
   await signIn(laptop, account);
 
-  await expect(laptop.getByText('Аналітику вимкнено: гра не надсилає жодної події.')).toBeVisible();
+  await expect(laptop.getByRole('checkbox', { name: 'Дозволити аналітику гри' })).not.toBeChecked();
   await playFight(laptop);
   await laptop.reload();
   await expect(laptop.getByRole('heading', { level: 1 })).toHaveText('Бій виграно');

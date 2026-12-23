@@ -60,7 +60,7 @@ describe('the daily goals', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Цілі' })).toBeTruthy();
     await waitFor(() =>
       expect(dailyTiles()).toEqual([
-        'Відтискання і Присідання | Набір кількості · 60 повторень · Пн, Вт, Ср, Чт, Пт | 0 перемог · 0 поразок | Сьогодні — бій цілі',
+        'Відтискання і Присідання | Набір кількості · 60 повторень · Пн, Вт, Ср, Чт, Пт | 0 перемог · 0 поразок | Бій заплановано на сьогодні',
       ]),
     );
     expect(await storage.dailyGoals.list()).toMatchObject([
@@ -101,7 +101,7 @@ describe('the daily goals', () => {
 
     await waitFor(() =>
       expect(dailyTiles()).toEqual([
-        'Відтискання і Присідання | Набір кількості · 70 повторень · Пн, Ср, Пт | 1 перемога · 1 поразка | Сьогодні — бій цілі',
+        'Відтискання і Присідання | Набір кількості · 70 повторень · Пн, Ср, Пт | 1 перемога · 1 поразка | Бій заплановано на сьогодні',
       ]),
     );
     expect(week()).toEqual(['понеділок: програно', 'середа: виграно', 'п’ятниця: сьогодні, ще можна виграти']);
@@ -126,7 +126,7 @@ describe('the daily goals', () => {
     }
     await user.click(await dialog.findByRole('button', { name: 'Завершити бій' }));
 
-    expect(await screen.findByText('Ціль на день виконано: день виграно.')).toBeTruthy();
+    expect(await screen.findByText('Ціль на день виконано.')).toBeTruthy();
     expect(await storage.settings.get()).toEqual({});
     expect(analytics.events).toEqual([
       { name: 'workout_started', mode: 'tally' },
@@ -223,7 +223,7 @@ describe('the daily goals', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Видалити ціль на день: Відтискання і Присідання, Пт' }));
     const confirm = within(screen.getByRole('dialog', { name: 'Видалити ціль на день?' }));
-    expect(confirm.getByText('Бої цілі лишаться в історії.')).toBeTruthy();
+    expect(confirm.getByText('Зіграні бої залишаться в історії.')).toBeTruthy();
     await user.click(confirm.getByRole('button', { name: 'Видалити' }));
 
     await waitFor(() => expect(dailyTiles()).toEqual([]));
@@ -248,7 +248,7 @@ describe('the daily goals', () => {
 
     await screen.findByRole('region', { name: 'Цілі на день' });
     expect(dailyTiles()).toEqual([
-      'Відтискання і Присідання | Набір кількості · 70 повторень · Пн, Пт | Сьогодні — бій цілі',
+      'Відтискання і Присідання | Набір кількості · 70 повторень · Пн, Пт | Бій заплановано на сьогодні',
       'Присідання | Набір кількості · 50 повторень · Сб | Наступний бій у суботу',
     ]);
   });

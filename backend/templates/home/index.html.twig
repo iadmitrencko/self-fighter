@@ -57,7 +57,11 @@
                     {{- 'home.sign_in_note'|trans -}}
                 </p>
             </div>
-            <div class="landing-hero__figure" aria-hidden="true">{{ include('home/_cossack.html.twig', {look: 'hetman', sizes: '(min-width: 64rem) 23rem, 17rem', eager: true}) }}</div>
+            {# The lighter landscape portrait fits under the shorter introduction on a phone. #}
+            <picture class="landing-hero__figure" aria-hidden="true">
+                <source media="(width < 40rem)" srcset="{{ asset('src/app/kozak/art/cossack/hetman-wide-640.webp', 'vite') }}" width="640" height="480">
+                {{ include('home/_cossack.html.twig', {look: 'hetman', sizes: '(min-width: 64rem) 23rem, 17rem', eager: true}) }}
+            </picture>
         </div>
     </section>
 

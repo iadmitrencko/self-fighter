@@ -83,6 +83,20 @@ abstract class ApiTestCase extends WebTestCase
      */
     protected function signInWithGoogle(array $claims = [], string $returnTo = '/game/history'): string
     {
+        $this->chooseGoogleAccount($claims, $returnTo);
+        if ($this->browser->getResponse()->isRedirect('/connect/google/register')) {
+            $form = $this->browser->followRedirect()->filter('form')->form();
+            $this->browser->submit($form, ['terms' => true]);
+        }
+
+        return (string) $this->browser->getResponse()->headers->get('Location');
+    }
+
+    /**
+     * @param array<string, mixed> $claims
+     */
+    protected function chooseGoogleAccount(array $claims = [], string $returnTo = '/game/history'): void
+    {
         FakeGoogle::willIdentify($claims);
         $this->browser->request('GET', '/connect/google?'.http_build_query(['to' => $returnTo]));
         $this->browser->request('GET', '/connect/google/check?'.http_build_query([
@@ -90,8 +104,6 @@ abstract class ApiTestCase extends WebTestCase
             'code' => 'code-'.bin2hex(random_bytes(8)),
             'scope' => 'email profile openid',
         ]));
-
-        return (string) $this->browser->getResponse()->headers->get('Location');
     }
 
     /**

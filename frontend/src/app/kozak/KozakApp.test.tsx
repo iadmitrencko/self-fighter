@@ -82,13 +82,8 @@ describe('without an account', () => {
     expect(screen.getByRole('link', { name: 'Увійти через Google' }).getAttribute('href')).toBe(
       `/connect/google?to=${encodeURIComponent(path === '/' ? '/game' : `/game${path}`)}`,
     );
-    expect(screen.getByRole('link', { name: 'Які дані ми зберігаємо' }).getAttribute('href')).toBe('/privacy');
-    // §22: the way in tells about the analytics before the first fight.
-    expect(
-      screen.getByText('Гра рахує старти й завершення боїв, щоб ми бачили, чи вона корисна. Вимкнути це можна в налаштуваннях.', {
-        exact: false,
-      }),
-    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Правила користування' }).getAttribute('href')).toBe('/terms');
+    expect(screen.queryByText(/Гра рахує старти/)).toBeNull();
     // The sections of the game and the state of the cossack wait for the account.
     expect(screen.queryByRole('navigation', { name: 'Розділи гри' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Стан козака' })).toBeNull();
@@ -97,7 +92,7 @@ describe('without an account', () => {
   it('says so when the server has no way to sign in', async () => {
     renderKozak('/', { storage: createMemoryStorage({ signedIn: false }), signIn: [] });
 
-    expect(await screen.findByText('Вхід зараз недоступний, тож грати не вийде. Спробуй трохи згодом.')).toBeTruthy();
+    expect(await screen.findByText('Вхід через Google зараз недоступний. Спробуй пізніше.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Увійти через Google' })).toBeNull();
   });
 
@@ -124,7 +119,7 @@ describe('coming back from Google', () => {
 
     const toast = (await screen.findByText('Вхід виконано')).closest('.toast') as HTMLElement;
     expect(toast.getAttribute('role')).toBe('status');
-    expect(within(toast).getByText('Козак і його бої тепер відкриваються на будь-якому пристрої.')).toBeTruthy();
+    expect(within(toast).getByText('Тепер ти можеш продовжити гру на будь-якому пристрої.')).toBeTruthy();
     expect(document.querySelector('.notice')).toBeNull();
 
     await user.click(within(toast).getByRole('button', { name: 'Закрити' }));

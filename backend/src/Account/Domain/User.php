@@ -17,10 +17,13 @@ final class User
     public const int NAME_MAX = 100;
     // §24.11: the name the player gives the cossack.
     public const int NICKNAME_MAX = 40;
+    // The edition of /terms accepted at createdAt. Older accounts have no recorded acceptance.
+    public const string TERMS_VERSION = '2026-12-23';
 
     private function __construct(
         private readonly UserId $id,
         private readonly \DateTimeImmutable $createdAt,
+        private readonly ?string $termsVersion,
         // What the provider of the sign-in tells about the person (§23.2).
         private ?string $email = null,
         private ?string $name = null,
@@ -31,7 +34,7 @@ final class User
     public static function signUp(UserId $id, \DateTimeImmutable $now): self
     {
         // The database keeps whole seconds, so the user looks the same before and after a reload.
-        return new self($id, $now->setMicrosecond(0));
+        return new self($id, $now->setMicrosecond(0), self::TERMS_VERSION);
     }
 
     public function id(): UserId

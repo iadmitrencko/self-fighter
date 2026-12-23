@@ -145,7 +145,7 @@ describe('the section of the goals', () => {
     const { user } = renderKozak('/goals', { storage });
 
     await user.click(await screen.findByRole('button', { name: 'Видалити ціль: Відтискання, 1\u00a0000 повторень' }));
-    expect(within(screen.getByRole('dialog', { name: 'Видалити ціль?' })).getByText('Бої, які вже наблизили ціль, лишаться в історії.')).toBeTruthy();
+    expect(within(screen.getByRole('dialog', { name: 'Видалити ціль?' })).getByText('Результати попередніх боїв залишаться в історії.')).toBeTruthy();
     await user.click(within(screen.getByRole('dialog', { name: 'Видалити ціль?' })).getByRole('button', { name: 'Скасувати' }));
 
     expect(goalTiles()).toHaveLength(1);

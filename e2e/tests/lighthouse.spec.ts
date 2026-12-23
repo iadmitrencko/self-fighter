@@ -2,7 +2,7 @@ import { chromium, expect, test } from '@playwright/test';
 import lighthouse from 'lighthouse';
 
 // Section 6.4 of the plan: the budgets of the public pages in the mobile profile of Lighthouse.
-const PAGES = ['/', '/about', '/privacy'];
+const PAGES = ['/', '/about', '/terms'];
 const BUDGETS = { performance: 0.9, accessibility: 0.95 };
 const LCP_MAX = 2500;
 const CLS_MAX = 0.1;

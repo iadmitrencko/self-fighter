@@ -72,7 +72,7 @@ describe('the ranks', () => {
     expect(rewards.getAllByRole('term').map(({ textContent }) => textContent)).toEqual([
       'Перемога в бою',
       'Рівень походу',
-      'Бос етапу',
+      'Перемога над ватажком',
       'Раунд фінальної битви',
       'Кампанію пройдено',
       'Похід пройдено',

@@ -18,39 +18,37 @@ final class ContentPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Про проєкт');
         self::assertSame(
-            ['Твій козак', 'Бій', 'Похід «Січ»', 'Енергія', 'Результати', "Здоров'я"],
+            ['Твій козак', 'Бій', 'Похід «Січ»', 'Енергія', 'Цілі й результати', 'Здоров’я'],
             self::texts($crawler, '.prose h2'),
         );
         self::assertSame(
-            ['/game/fight', '/game/journey', '/game/history', '/game/settings', 'https://www.who.int/news-room/fact-sheets/detail/physical-activity'],
+            ['/game/ranks', '/game/fight', '/game/journey', '/game/goals', '/game/history', '/terms'],
             self::links($crawler->filter('.prose')),
         );
     }
 
-    // §22: the page «Приватність» says which data is kept and why.
-    public function testPrivacyExplainsWhatIsKeptAndWhy(): void
+    public function testTermsExplainTheRiskAndTheAccountControls(): void
     {
         $client = self::createClient();
-        $crawler = $client->request('GET', '/privacy');
+        $crawler = $client->request('GET', '/terms');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('h1', 'Приватність');
+        self::assertSelectorTextSame('h1', 'Правила користування');
+        self::assertSelectorTextContains('.page-head__lead', 'Ти тренуєшся на власний ризик.');
         self::assertSame(
-            ['Що зберігає сервер', 'Cookie пристрою', 'Вхід через Google', 'Аналітика', 'Твої дані під твоїм контролем', 'Чого на сайті немає'],
+            ['Здоров’я та безпека', 'Обліковий запис', 'Дані гри'],
             self::texts($crawler, '.prose h2'),
         );
-        self::assertCount(4, $crawler->filter('.prose ul li'));
-        // The settings of the game turn the analytics off (§22) and delete the data (§15.5).
-        self::assertSame(['/game/settings', '/game/settings'], self::links($crawler->filter('.prose')));
+        self::assertSame(['/game/settings'], self::links($crawler->filter('.prose')));
     }
 
     public function testBreadcrumbsLeadHome(): void
     {
         $client = self::createClient();
-        $crawler = $client->request('GET', '/privacy');
+        $crawler = $client->request('GET', '/terms');
 
         self::assertSame(['/'], self::links($crawler->filter('.breadcrumbs')));
-        self::assertSame('Приватність', $crawler->filter('.breadcrumbs [aria-current="page"]')->text());
+        self::assertSame('Правила користування', $crawler->filter('.breadcrumbs [aria-current="page"]')->text());
     }
 
     // Section 6.3: unknown addresses are a real 404, and an address never ends with a slash.
@@ -58,12 +56,12 @@ final class ContentPagesTest extends WebTestCase
     {
         $client = self::createClient();
 
-        foreach (['/about/unknown', '/About', '/terms'] as $path) {
+        foreach (['/about/unknown', '/About', '/privacy'] as $path) {
             $client->request('GET', $path);
 
             self::assertResponseStatusCodeSame(404, $path);
         }
-        foreach (['/about/' => '/about', '/privacy/' => '/privacy'] as $path => $target) {
+        foreach (['/about/' => '/about', '/terms/' => '/terms'] as $path => $target) {
             $client->request('GET', $path);
 
             self::assertResponseRedirects($target, 301, $path);

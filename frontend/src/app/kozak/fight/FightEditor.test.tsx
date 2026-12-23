@@ -226,7 +226,7 @@ describe('the editor of a fight', () => {
     storage.exercises.list = () => Promise.reject(new Error('offline'));
     renderKozak('/fight/edit', { storage });
 
-    expect(await screen.findByText('Не вдалося завантажити твої вправи, доступні лише готові.')).toBeTruthy();
+    expect(await screen.findByText('Не вдалося завантажити твої вправи. Показуємо лише готові.')).toBeTruthy();
     expect(cell('Відтискання, раунд 1')).toBeTruthy();
   });
 });

@@ -32,17 +32,24 @@ interface SignInOptions {
   readonly keepToast?: boolean;
 }
 
-// §23.1: the game needs an account. Signs in from the screen on display and waits for the way back
-// from the fake Google (e2e/fake-google.mjs) to the same screen.
-export async function signIn(page: Page, account = googleAccount(), { cancel = false, keepToast = false }: SignInOptions = {}): Promise<void> {
-  const screen = new URL(page.url()).pathname;
-
+export async function chooseGoogleAccount(page: Page, account: GoogleAccount, cancel = false): Promise<void> {
   await page.getByRole('link', { name: 'Увійти через Google' }).first().click();
   await expect(page.getByRole('heading', { name: 'Choose an account' })).toBeVisible();
   await page.getByLabel('Subject').fill(account.sub);
   await page.getByLabel('Name').fill(account.name);
   await page.getByLabel('Email').fill(account.email);
   await page.getByRole('button', { name: cancel ? 'Cancel' : 'Continue' }).click();
+  await page.waitForURL((url) => url.pathname === '/connect/google/register' || url.pathname.startsWith('/game'));
+}
+
+// §23.1: only a new account needs the registration form on the way back from Google.
+export async function signIn(page: Page, account = googleAccount(), { cancel = false, keepToast = false }: SignInOptions = {}): Promise<void> {
+  const screen = new URL(page.url()).pathname;
+  await chooseGoogleAccount(page, account, cancel);
+  if (new URL(page.url()).pathname === '/connect/google/register') {
+    await page.getByRole('checkbox', { name: /правила користування/ }).check();
+    await page.getByRole('button', { name: 'Створити обліковий запис' }).click();
+  }
 
   // The screen comes back without the outcome in its address, so a reload does not tell it again.
   await expect(page).toHaveURL(new RegExp(`${screen}$`));

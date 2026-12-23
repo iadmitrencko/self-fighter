@@ -34,7 +34,7 @@ export function SignedIn({ children }: { children: ReactNode }) {
   return user.value === null ? <SignInScreen /> : children;
 }
 
-// The cossack of a beginner waits for the person, with the way in and what is kept about them.
+// The sign-in screen links to the terms before a player chooses a Google account.
 function SignInScreen() {
   const canSignIn = useCanSignIn();
   // Signing out and deleting the data lead here and say what they did.
@@ -61,8 +61,8 @@ function SignInScreen() {
               {signInTexts.unavailable}
             </p>
           )}
-          <p className="k-sign-in__privacy">
-            {signInTexts.analytics} <a href="/privacy">{signInTexts.privacy}</a>
+          <p className="k-sign-in__terms">
+            <a href="/terms">{signInTexts.terms}</a>
           </p>
         </div>
       </section>

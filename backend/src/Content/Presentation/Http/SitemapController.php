@@ -25,7 +25,7 @@ final class SitemapController extends AbstractController
         $urls = [['path' => $this->generateUrl('home'), 'updated' => null]];
 
         // The pages about the service are named after their routes.
-        foreach (['about', 'privacy'] as $slug) {
+        foreach (['about', 'terms'] as $slug) {
             $page = $this->pages->find($slug);
 
             if (null !== $page && $page->indexable()) {

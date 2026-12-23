@@ -100,12 +100,19 @@
 /* The cossack in a frame of gold. */
 .landing-hero__figure {
   justify-self: center;
-  width: min(100%, 17rem);
-  aspect-ratio: 3 / 4;
+  width: min(100%, 23rem);
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border: 1px solid var(--k-line-active);
   border-radius: var(--k-r-card);
   box-shadow: var(--k-glow-card);
+}
+
+@media (min-width: 40rem) {
+  .landing-hero__figure {
+    width: 17rem;
+    aspect-ratio: 3 / 4;
+  }
 }
 
 @media (min-width: 30rem) {

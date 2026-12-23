@@ -39,7 +39,7 @@ describe('the history of the game', () => {
     renderKozak('/history', { storage: await storageWith(fight, level, duel) });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Історія' })).toBeTruthy();
-    expect(document.title).toBe('Історія — Self-Fighter');
+    await waitFor(() => expect(document.title).toBe('Історія — Self-Fighter'));
     const items = await screen.findAllByRole('listitem');
     // Numbers keep to one line with what joins them.
     expect(items.map((item) => item.querySelector('.k-entry__details')?.textContent)).toEqual([

@@ -6,6 +6,7 @@
     <entity name="App\Account\Domain\User" table="user">
         <id name="id" type="user_id"/>
         <field name="createdAt" type="datetime_immutable"/>
+        <field name="termsVersion" length="10" nullable="true"/>
         <field name="email" length="254" nullable="true"/>
         <field name="name" length="100" nullable="true"/>
         <field name="nickname" length="40" nullable="true"/>

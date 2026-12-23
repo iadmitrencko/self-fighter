@@ -34,6 +34,8 @@ final class PagesTest extends WebTestCase
         foreach (['black-flag', 'steppe-wolves', 'forest-ravens', 'final-battle'] as $index => $campaign) {
             self::assertMatchesRegularExpression("~^\\S+/{$campaign}-600\\S*\\.webp 600w, \\S+/{$campaign}-1200\\S*\\.webp 1200w$~", $scenes[$index]);
         }
+        // The phone shows the wide portrait under the introduction.
+        self::assertMatchesRegularExpression('~hetman-wide-640\S*\.webp$~', (string) $crawler->filter('.landing-hero source')->attr('srcset'));
         // The hetman at the top and the cossack of every look: the portraits of the game in two widths.
         $portraits = $crawler->filter('main img.k-figure')->each(static fn (Crawler $node): string => (string) $node->attr('srcset'));
         self::assertCount(6, $portraits);
@@ -95,7 +97,7 @@ final class PagesTest extends WebTestCase
 
         // The history and the settings are sections of the game, so the game itself leads there (§24.1).
         self::assertSame(
-            ['/', '/game', '/about', '/privacy'],
+            ['/', '/game', '/about', '/terms'],
             $crawler->filter('footer nav a')->each(static fn (Crawler $link): string => (string) $link->attr('href')),
         );
     }
@@ -201,7 +203,7 @@ final class PagesTest extends WebTestCase
     {
         $client = self::createClient(['debug' => false]);
 
-        foreach (['/', '/about', '/privacy', '/game', '/missing'] as $page) {
+        foreach (['/', '/about', '/terms', '/game', '/missing'] as $page) {
             $crawler = $client->request('GET', $page);
 
             self::assertSame('main', $crawler->filter('body > header + *')->nodeName(), $page);

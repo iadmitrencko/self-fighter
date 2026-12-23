@@ -19,8 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Opens the account of a person on this browser (§23.2). A way to sign in used for the first time
- * creates the account, a known one opens its account. The game needs an account, so nobody plays
- * before this (§23.1).
+ * needs confirmation of the terms before it can create an account. A known one opens its account.
  */
 final readonly class SignIn
 {
@@ -37,26 +36,29 @@ final readonly class SignIn
     /**
      * @param DeviceToken|null $current the token in the cookie of the browser, if it has one
      *
-     * @return DeviceToken the new token of the browser: the old one stops working
+     * @return DeviceToken|null the new token, or null while registration needs confirmation
      *
      * @throws Refusal when the user changed meanwhile, for example in another tab
      */
-    public function __invoke(ExternalIdentity $identity, ?DeviceToken $current): DeviceToken
+    public function __invoke(ExternalIdentity $identity, ?DeviceToken $current, bool $acceptedTerms = false): ?DeviceToken
     {
-        $token = DeviceToken::generate();
-
-        $this->transaction->run(function () use ($identity, $current, $token): void {
-            $device = null === $current ? null : $this->devices->findByToken($current);
+        return $this->transaction->run(function () use ($identity, $current, $acceptedTerms): ?DeviceToken {
             $linked = $this->identities->find($identity->provider, $identity->subject);
+            if (null === $linked && !$acceptedTerms) {
+                return null;
+            }
+
+            $token = DeviceToken::generate();
+            $device = null === $current ? null : $this->devices->findByToken($current);
 
             if (null === $linked) {
                 $this->createAccount($identity, $device, $token);
             } else {
                 $this->openAccount($linked->user(), $identity, $device, $token);
             }
-        });
 
-        return $token;
+            return $token;
+        });
     }
 
     private function openAccount(UserId $account, ExternalIdentity $identity, ?Device $device, DeviceToken $token): void

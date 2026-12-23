@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Migrations;
+namespace DoctrineMigrations;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
-final class Version20261218112641 extends AbstractMigration
+final class Version20261223144145 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -23,6 +23,7 @@ final class Version20261218112641 extends AbstractMigration
         $this->addSql(<<<'SQL'
             CREATE TABLE user (
               created_at DATETIME NOT NULL,
+              terms_version VARCHAR(10) DEFAULT NULL,
               email VARCHAR(254) DEFAULT NULL,
               name VARCHAR(100) DEFAULT NULL,
               nickname VARCHAR(40) DEFAULT NULL,
@@ -135,17 +136,15 @@ final class Version20261218112641 extends AbstractMigration
         SQL);
         $this->addSql(<<<'SQL'
             CREATE TABLE content_page (
-              position INT NOT NULL,
               reviewed TINYINT NOT NULL,
               updated_at DATETIME NOT NULL,
-              type VARCHAR(16) NOT NULL,
               slug VARCHAR(80) NOT NULL,
               title VARCHAR(60) NOT NULL,
               description VARCHAR(155) NOT NULL,
               heading VARCHAR(160) NOT NULL,
               lead_text LONGTEXT NOT NULL,
               html MEDIUMTEXT NOT NULL,
-              PRIMARY KEY (type, slug)
+              PRIMARY KEY (slug)
             ) DEFAULT CHARACTER SET utf8mb4
         SQL);
 
