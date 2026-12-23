@@ -2,14 +2,23 @@ monolog:
     channels: # To see all channels, run bin/console debug:autowiring logger
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
 
+# One log for everything (section 4 of the plan): Symfony writes into the log of its container,
+# where Caddy logs the requests, and make logs shows it together with MySQL and Vite.
 when@dev:
     monolog:
         handlers:
+            # The queries of Doctrine are in the profiler.
             main:
                 type: stream
-                path: "%kernel.logs_dir%/%kernel.environment%.log"
-                level: debug
-                channels: ["!event"]
+                path: php://stderr
+                level: info
+                channels: ["!event", "!doctrine", "!request"]
+            # Caddy logs every request already, so only the failed ones come from Symfony.
+            request:
+                type: stream
+                path: php://stderr
+                level: warning
+                channels: ["request"]
             console:
                 type: console
                 process_psr_3_messages: false
@@ -43,6 +52,18 @@ when@prod:
                 type: stream
                 path: php://stderr
                 level: debug
+                formatter: monolog.formatter.json
+            # Notices and warnings, such as a failed sign-in with Google, go into the log by
+            # themselves; an error brings them along with the rest of its request.
+            notices:
+                type: filter
+                min_level: notice
+                max_level: warning
+                handler: notices_stream
+                channels: ["!deprecation"]
+            notices_stream:
+                type: stream
+                path: php://stderr
                 formatter: monolog.formatter.json
             console:
                 type: console

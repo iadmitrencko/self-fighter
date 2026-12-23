@@ -11,9 +11,23 @@
 {$CADDY_EXTRA_CONFIG}
 
 {$SERVER_NAME:localhost} {
+	# One log for everything (section 4 of the plan): every request goes into the log of the
+	# container as a line of JSON, without its headers. The health checks of Docker stay out.
 	log {
+		format filter {
+			wrap json {
+				time_format iso8601
+				duration_format string
+			}
+			fields {
+				request>headers delete
+				resp_headers delete
+			}
+		}
 		{$CADDY_SERVER_LOG_OPTIONS}
 	}
+	@healthCheck path /healthz
+	log_skip @healthCheck
 
 	root /app/public
 	encode zstd br gzip

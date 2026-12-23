@@ -53,6 +53,12 @@ services:
       retries: 3
       start_period: 5m
       start_interval: 2s
+    # The same rotation as the services of compose.yaml.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
 
 volumes:
   app_var:

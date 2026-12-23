@@ -15,7 +15,7 @@ services:
       DEFAULT_URI: ${DEFAULT_URI:?}
       # Only production sets 1; staging stays closed from search engines (section 6.3 of the plan).
       SEO_INDEXING: ${SEO_INDEXING:-0}
-      # Signing in with Google (§23); without a client the game hides the button.
+      # Signing in with Google (§23); without a client nobody can sign in, so nobody can play.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
@@ -29,11 +29,6 @@ services:
       resources:
         limits:
           memory: 1g
-    logging: &logging
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "5"
 
   mysql:
     restart: unless-stopped
@@ -44,7 +39,6 @@ services:
       resources:
         limits:
           memory: 2g
-    logging: *logging
 
 volumes:
   caddy_data:

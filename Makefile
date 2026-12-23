@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down kill logs ps sh test test-backend test-frontend lint lint-backend lint-frontend lint-infra audit audit-backend audit-frontend bundle e2e og portraits journey fix migrate content metrics
+.PHONY: help up down kill logs logs-prod ps sh test test-backend test-frontend lint lint-backend lint-frontend lint-infra audit audit-backend audit-frontend bundle e2e og portraits journey fix migrate content metrics
 
 COMPOSE := docker compose
 APP := $(COMPOSE) exec -T app
@@ -8,6 +8,11 @@ NODE := $(COMPOSE) exec -T node
 HADOLINT_IMAGE := hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552
 ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+
+# The server of make logs-prod: a host of ~/.ssh/config, or user@address.
+PROD_HOST ?= self-fighter
+# One log for everything (section 4 of the plan), the same here and on the server.
+LOGS = logs --follow --tail=$(or $(TAIL),100) $(if $(SINCE),--since=$(SINCE)) $(SERVICE)
 
 # E2E tests run the production image as a separate project, next to the development stack.
 E2E_COMPOSE := APP_IMAGE=self-fighter-app:e2e APP_SECRET=e2e-secret SERVER_NAME=localhost \
@@ -29,8 +34,11 @@ down: ## Стопнути проєкт
 kill: ## Стопнути проєкт, видалити контейнери й образи
 	$(COMPOSE) down --rmi all --remove-orphans
 
-logs: ## Показати логи контейнерів
-	$(COMPOSE) logs -f
+logs: ## Показати один лог проєкту. SERVICE=app лишає один контейнер, SINCE=1h — останню годину
+	$(COMPOSE) $(LOGS)
+
+logs-prod: ## Показати той самий лог із сервера через SSH. PROD_HOST=користувач@адреса замість хоста self-fighter
+	ssh -t $(PROD_HOST) docker compose -p self-fighter $(LOGS)
 
 ps: ## Показати стан контейнерів
 	$(COMPOSE) ps
