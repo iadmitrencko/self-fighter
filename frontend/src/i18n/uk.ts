@@ -113,7 +113,6 @@ export const signInTexts = {
 };
 
 export const accountTexts = {
-  intro: 'Зміни в обліковому записі діють на всіх твоїх пристроях.',
   accountTitle: 'Обліковий запис Google',
   signOut: 'Вийти',
   signOutTitle: 'Вийти з облікового запису?',

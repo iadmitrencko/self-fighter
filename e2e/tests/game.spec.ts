@@ -78,7 +78,7 @@ test('the first level of the journey is won and brings glory', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Видалити всі дані' })).toBeVisible();
   await expectAccessible(page);
   // §24.11: the player names the cossack.
-  await page.getByRole('textbox', { name: 'Ім’я або псевдонім' }).fill('Іван Сірко');
+  await page.getByRole('textbox', { name: 'Ім’я або псевдонім козака' }).fill('Іван Сірко');
   await page.getByRole('button', { name: 'Зберегти' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Ім’я козака збережено.' })).toBeVisible();
 

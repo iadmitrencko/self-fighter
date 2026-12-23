@@ -81,7 +81,6 @@ export function SettingsScreen() {
     <KozakScreen title={settingsTexts.title} className="k-settings-screen">
       <header className="k-head">
         <Title className="k-title">{settingsTexts.title}</Title>
-        <p className="k-lead">{accountTexts.intro}</p>
       </header>
       {account.status === 'loading' && (
         <p className="k-loading" role="status">
@@ -120,13 +119,15 @@ export function SettingsScreen() {
   );
 }
 
-function Setting({ title, children }: { title: string; children: ReactNode }) {
+// A card of the settings. With labelFor its title is the label of that field too, so the card says
+// it once.
+function Setting({ title, labelFor, children }: { title: string; labelFor?: string; children: ReactNode }) {
   const titleId = useId();
 
   return (
     <section className="k-card k-setting" aria-labelledby={titleId}>
       <h2 id={titleId} className="k-setting__title">
-        {title}
+        {labelFor === undefined ? title : <label htmlFor={labelFor}>{title}</label>}
       </h2>
       {children}
     </section>
@@ -134,7 +135,7 @@ function Setting({ title, children }: { title: string; children: ReactNode }) {
 }
 
 // §24.11: the name the player gives the cossack; without it the cossack carries the name Google
-// gave. An empty field takes the name away.
+// gave, so that name stands in the empty field. An empty field takes the name away.
 function CossackNameCard({
   user,
   busy,
@@ -150,7 +151,7 @@ function CossackNameCard({
   const google = user.name;
 
   return (
-    <Setting title={settingsTexts.nameTitle}>
+    <Setting title={settingsTexts.nameTitle} labelFor={inputId}>
       <form
         className="k-name"
         onSubmit={(event) => {
@@ -159,9 +160,6 @@ function CossackNameCard({
         }}
       >
         <div className="field">
-          <label className="field__label" htmlFor={inputId}>
-            {settingsTexts.nameLabel}
-          </label>
           <input
             id={inputId}
             className="input"
@@ -169,12 +167,12 @@ function CossackNameCard({
             maxLength={NICKNAME_MAX}
             autoComplete="nickname"
             spellCheck={false}
-            placeholder={settingsTexts.namePlaceholder}
+            placeholder={google ?? settingsTexts.namePlaceholder}
             aria-describedby={hintId}
             onChange={(event) => setValue(event.target.value)}
           />
           <p id={hintId} className="hint">
-            {google === null ? settingsTexts.nameText : `${settingsTexts.nameText} ${settingsTexts.nameFallback(google)}`}
+            {google === null ? settingsTexts.nameText : `${settingsTexts.nameText} ${settingsTexts.nameFallback}`}
           </p>
         </div>
         <button type="submit" className="k-button k-button--secondary" disabled={busy}>

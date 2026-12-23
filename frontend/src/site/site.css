@@ -40,8 +40,8 @@
 
 .landing-hero__inner {
   display: grid;
-  gap: var(--space-2xl);
-  padding-block: var(--space-2xl) var(--space-3xl);
+  gap: var(--space-xl);
+  padding-block: var(--space-xl);
 }
 
 .landing-hero__text {
@@ -124,7 +124,7 @@
     grid-template-columns: minmax(0, 60rem) minmax(14rem, 1fr);
     align-items: center;
     gap: var(--space-l);
-    padding-block: var(--space-3xl) var(--space-4xl);
+    padding-block: var(--space-2xl);
   }
 
   .landing-hero__figure {
@@ -135,7 +135,7 @@
 /* Sections of the landing */
 
 .landing-section {
-  padding-top: var(--space-3xl);
+  padding-top: var(--space-xl);
   text-wrap: pretty;
 }
 
@@ -143,7 +143,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--space-m);
 }
 
 .landing-head__title {
@@ -172,11 +172,11 @@
 
 @media (min-width: 48rem) {
   .landing-section {
-    padding-top: var(--space-4xl);
+    padding-top: var(--space-2xl);
   }
 
   .landing-head {
-    margin-bottom: var(--space-2xl);
+    margin-bottom: var(--space-l);
   }
 }
 
@@ -236,10 +236,6 @@
 .landing-fight {
   display: grid;
   gap: var(--space-xl);
-}
-
-.landing-fight .landing-head {
-  margin-bottom: var(--space-l);
 }
 
 .landing-checks {

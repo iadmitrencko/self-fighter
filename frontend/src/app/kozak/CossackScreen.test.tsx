@@ -118,7 +118,7 @@ describe('the cossack', () => {
 
     await waitFor(() => expect(hint()).toBe('Як звати тебе, козаче? Напиши своє ім’я.'));
     await user.click(screen.getByRole('link', { name: 'Напиши своє ім’я' }));
-    const field = await screen.findByRole('textbox', { name: 'Ім’я або псевдонім' });
+    const field = await screen.findByRole('textbox', { name: 'Ім’я або псевдонім козака' });
     await user.type(field, 'Іван Сірко');
     await user.click(screen.getByRole('button', { name: 'Зберегти' }));
     await screen.findByText('Ім’я козака збережено.');

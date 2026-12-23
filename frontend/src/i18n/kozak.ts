@@ -350,11 +350,12 @@ export const gameHistoryTexts = {
 // of the account (accountTexts).
 export const settingsTexts = {
   title: 'Налаштування',
-  // §24.11: the name the player gives the cossack.
-  nameTitle: 'Ім’я козака',
-  nameLabel: 'Ім’я або псевдонім',
+  // §24.11: the name the player gives the cossack. The title of its card labels its field.
+  nameTitle: 'Ім’я або псевдонім козака',
   nameText: 'Його видно над званням козака.',
-  nameFallback: (name: string) => `Без нього козак носитиме ім’я з Google: ${name}.`,
+  // The name of Google itself stands in the empty field.
+  nameFallback: 'Без нього козак носитиме ім’я з Google.',
+  // The empty field of an account Google gave no name.
   namePlaceholder: 'Наприклад, Іван Сірко',
   nameSave: 'Зберегти',
   nameSaved: 'Ім’я козака збережено.',

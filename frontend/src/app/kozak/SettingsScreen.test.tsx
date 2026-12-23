@@ -24,7 +24,7 @@ describe('the settings of the game', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Налаштування' })).toBeTruthy();
     expect(document.title).toBe('Налаштування — Self-Fighter');
     expect((await screen.findAllByRole('heading', { level: 2 })).map(({ textContent }) => textContent)).toEqual([
-      'Ім’я козака',
+      'Ім’я або псевдонім козака',
       'Обліковий запис Google',
       'Видалити дані',
     ]);
@@ -70,8 +70,9 @@ describe('the name of the cossack', () => {
     const storage = createMemoryStorage();
     const { user } = renderKozak('/settings', { storage });
 
-    const field = await screen.findByRole('textbox', { name: 'Ім’я або псевдонім' });
+    const field = await screen.findByRole('textbox', { name: 'Ім’я або псевдонім козака' });
     expect(field.getAttribute('maxlength')).toBe('40');
+    expect(field.getAttribute('placeholder')).toBe('Наприклад, Іван Сірко');
     expect(screen.getByText('Його видно над званням козака.')).toBeTruthy();
     await user.type(field, ' Іван  Сірко ');
     await user.click(screen.getByRole('button', { name: 'Зберегти' }));
@@ -86,13 +87,15 @@ describe('the name of the cossack', () => {
     expect(await storage.account.current()).toMatchObject({ nickname: null });
   });
 
-  // Without a name of its own the cossack carries the name Google gave.
+  // Without a name of its own the cossack carries the name Google gave, and the empty field shows it.
   it('says the cossack falls back to the name of Google', async () => {
     const storage = createMemoryStorage();
     storage.signIn({ sub: '1001', name: 'Олена' });
     renderKozak('/settings', { storage });
 
-    expect(await screen.findByText('Його видно над званням козака. Без нього козак носитиме ім’я з Google: Олена.')).toBeTruthy();
+    const field = await screen.findByRole('textbox', { name: 'Ім’я або псевдонім козака' });
+    expect(field.getAttribute('placeholder')).toBe('Олена');
+    expect(screen.getByText('Його видно над званням козака. Без нього козак носитиме ім’я з Google.')).toBeTruthy();
   });
 
   it('says when the server refuses the name', async () => {
@@ -100,7 +103,7 @@ describe('the name of the cossack', () => {
     vi.spyOn(storage.account, 'rename').mockRejectedValue(new StorageError('offline'));
     const { user } = renderKozak('/settings', { storage });
 
-    await user.type(await screen.findByRole('textbox', { name: 'Ім’я або псевдонім' }), 'Іван');
+    await user.type(await screen.findByRole('textbox', { name: 'Ім’я або псевдонім козака' }), 'Іван');
     await user.click(screen.getByRole('button', { name: 'Зберегти' }));
 
     expect(await screen.findByText(/^Немає зв'язку із сервером/)).toBeTruthy();
