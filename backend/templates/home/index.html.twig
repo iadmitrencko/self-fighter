@@ -60,14 +60,13 @@
             {# The lighter landscape portrait fits under the shorter introduction on a phone. #}
             <picture class="landing-hero__figure" aria-hidden="true">
                 <source media="(width < 40rem)" srcset="{{ asset('src/app/kozak/art/cossack/hetman-wide-640.webp', 'vite') }}" width="640" height="480">
-                {{ include('home/_cossack.html.twig', {look: 'hetman', sizes: '(min-width: 64rem) 23rem, 17rem', eager: true}) }}
+                {{ include('home/_cossack.html.twig', {look: 'hetman', sizes: '(min-width: 64rem) 16rem, 17rem', eager: true}) }}
             </picture>
         </div>
     </section>
 
     <section class="container landing-section" id="game" aria-labelledby="game-title">
         <header class="landing-head">
-            <p class="eyebrow eyebrow--gold">{{ 'home.game.eyebrow'|trans }}</p>
             <h2 class="landing-head__title" id="game-title">{{ 'home.game.title'|trans }}</h2>
             <p class="landing-head__lead">{{ 'home.game.lead'|trans }}</p>
         </header>
@@ -104,7 +103,7 @@
                 <p class="landing-head__lead">{{ 'home.fight.lead'|trans }}</p>
             </header>
             <ul class="landing-checks" role="list">
-                {%- for point in ['order', 'done', 'win'] %}
+                {%- for point in ['set', 'round', 'fight'] %}
                 <li class="landing-checks__item">
                     <svg class="landing-checks__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                     {{- ('home.fight.points.' ~ point)|trans -}}
@@ -158,7 +157,7 @@
                 <div class="landing-rank__figure" aria-hidden="true">{{ include('home/_cossack.html.twig', {look: item.look, sizes: '(min-width: 64rem) 14rem, (min-width: 40rem) 30vw, 50vw'}) }}</div>
                 <div class="landing-rank__text">
                     <p class="landing-rank__name">{{ ('home.ranks.looks.' ~ item.look)|trans }}</p>
-                    <p class="landing-rank__glory">{{ 'home.ranks.from'|trans({'%glory%': item.glory|number_format(0, ',', ' ')}) }}</p>
+                    <p class="landing-rank__glory">{{ item.glory == 0 ? 'home.ranks.initial'|trans : 'home.ranks.from'|trans({'%glory%': item.glory|number_format(0, ',', ' ')}) }}</p>
                 </div>
             </li>
             {%- endfor %}

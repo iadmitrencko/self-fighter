@@ -63,7 +63,7 @@ function face(family, weight) {
 // The words of the landing (home.hero and home.sign_in_note in messages.uk.yaml). site.og_image_alt
 // describes the image, so it changes together with them.
 const EYEBROW = 'Гра «Козак»';
-const TITLE = 'Від джури до&nbsp;гетьмана&nbsp;— підхід за&nbsp;підходом.';
+const TITLE = 'Від джури до&nbsp;гетьмана&nbsp;– підхід за&nbsp;підходом.';
 const LINES = ['Відтискання, присідання, підтягування.', 'Безкоштовно, вхід через Google'];
 
 // The image of a link in social networks, 1200×630: the hero of the landing in short.

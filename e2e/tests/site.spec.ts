@@ -5,7 +5,7 @@ import { expectAccessible, signIn } from './helpers';
 test('the landing explains the game and leads into it', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Від джури до гетьмана — підхід за підходом.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Від джури до гетьмана – підхід за підходом.');
   await expect(page.locator('#game h3')).toHaveText(['Бій', 'Похід «Січ»', 'Слава й звання', 'Енергія']);
   await expectAccessible(page);
 
@@ -25,6 +25,21 @@ test('the landing explains the game and leads into it', async ({ page }) => {
   ]);
   await expect(page.getByRole('button', { name: /^До бою/ })).toBeEnabled();
   await expectAccessible(page);
+});
+
+test('the two landing introductions fit on one line on desktop and wrap on phones', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const leads = page.locator('.landing-hero__lead, #game .landing-head__lead');
+  await expect(leads).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const lead of await leads.all()) {
+    const layout = await lead.evaluate((el) => ({
+      wraps: el.clientHeight > Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+      overflows: el.scrollWidth > el.clientWidth,
+    }));
+    expect(layout).toEqual({ wraps: isMobile, overflows: false });
+  }
 });
 
 test('an address the game does not have is a real 404', async ({ page }) => {

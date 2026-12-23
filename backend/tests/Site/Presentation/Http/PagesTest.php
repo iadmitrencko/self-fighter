@@ -20,14 +20,14 @@ final class PagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('uk', $crawler->filter('html')->attr('lang'));
         self::assertCount(1, $crawler->filter('h1'));
-        self::assertSelectorTextSame('h1', "Від джури до\u{A0}гетьмана\u{A0}— підхід за\u{A0}підходом.");
+        self::assertSelectorTextSame('h1', "Від джури до\u{A0}гетьмана\u{A0}– підхід за\u{A0}підходом.");
         self::assertSelectorTextContains('.logo', 'Self-Fighter');
         self::assertSame(['Бій', 'Похід «Січ»', 'Слава й звання', 'Енергія'], $texts('#game h3'));
         // §24.5: the three campaigns and the duel with the King of robbers.
         self::assertSame(['Чорний прапор', 'Степові вовки', 'Лісові круки', 'Фінальна битва'], $texts('.landing-campaign__name'));
         // §24.2: a look of the cossack for every group of ranks.
         self::assertSame(['Джура', 'Козак', 'Сотник', 'Генерал-осавул', 'Гетьман'], $texts('.landing-rank__name'));
-        self::assertSame(['від 0 слави', 'від 45 слави', 'від 330 слави', 'від 1 150 слави', 'від 3 500 слави'], $texts('.landing-rank__glory'));
+        self::assertSame(['Початкове звання', 'від 45 очок слави', 'від 330 очок слави', 'від 1 150 очок слави', 'від 3 500 очок слави'], $texts('.landing-rank__glory'));
         // §24.5: the scenes of the campaigns of the game in two widths, the same files as the journey shows.
         $scenes = $crawler->filter('main .landing-campaign img.k-art')->each(static fn (Crawler $node): string => (string) $node->attr('srcset'));
         self::assertCount(4, $scenes);
