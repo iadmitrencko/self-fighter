@@ -40,8 +40,6 @@ interface Person {
   user: CurrentUser;
   // The Google account the person signs in with, by its id.
   google: string | null;
-  // §22: the analytics count the player until the player turns them off.
-  analytics: boolean;
   exercises: readonly CustomExercise[];
   settings: Settings;
   attempts: readonly Attempt[];
@@ -97,7 +95,6 @@ export function createMemoryStorage({ signedIn = true }: MemoryStorageOptions = 
       const created: Person = {
         user: { id: newId(), createdAt: now(), nickname: null, name: name ?? null, email: email ?? null },
         google: sub,
-        analytics: true,
         exercises: [],
         settings: {},
         attempts: [],
@@ -147,12 +144,6 @@ export function createMemoryStorage({ signedIn = true }: MemoryStorageOptions = 
 
         return write((owner) => {
           owner.user = { ...owner.user, nickname: clean };
-        });
-      },
-      analytics: () => Promise.resolve(person()?.analytics ?? false),
-      setAnalytics(enabled) {
-        return write((owner) => {
-          owner.analytics = enabled;
         });
       },
       signOut() {

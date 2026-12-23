@@ -20,11 +20,8 @@ const storage = createBrowserStorage();
 // Battles finished without the network go to the server as soon as the game opens again (§15.4).
 void storage.attempts.flush();
 
-// §22: the analytics count the battles of the player until the player turns them off in the settings.
-const analytics = createApiAnalytics({
-  allowed: () => storage.account.analytics(),
-  fetch: (path, init) => globalThis.fetch(path, init),
-});
+// §22: the analytics count the battles of every player who signed in.
+const analytics = createApiAnalytics({ fetch: (path, init) => globalThis.fetch(path, init) });
 
 createRoot(root).render(
   <StrictMode>

@@ -62,7 +62,6 @@ function face(family, weight) {
 
 // The words of the landing (home.hero and home.sign_in_note in messages.uk.yaml). site.og_image_alt
 // describes the image, so it changes together with them.
-const EYEBROW = 'Гра «Козак»';
 const TITLE = 'Від джури до&nbsp;гетьмана&nbsp;– підхід за&nbsp;підходом.';
 const LINES = ['Відтискання, присідання, підтягування.', 'Безкоштовно, вхід через Google'];
 
@@ -74,7 +73,6 @@ const og = `<!doctype html>
 <style>
 ${face('Cormorant', 700)}
 ${face('Manrope', 600)}
-${face('Manrope', 700)}
 ${face('Unbounded', 900)}
 ${tokens}
 html,
@@ -114,16 +112,8 @@ body {
   height: 49px;
   flex: none;
 }
-.eyebrow {
-  margin: 52px 0 0;
-  color: var(--k-gold);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: var(--k-tracking-label);
-  text-transform: uppercase;
-}
 h1 {
-  margin: 14px 0 0;
+  margin: 52px 0 0;
   color: var(--k-parchment-bright);
   font-family: Cormorant, serif;
   font-size: 82px;
@@ -159,7 +149,6 @@ h1 {
 <div class="og">
   <div>
     <div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true">${mark}</svg>Self-Fighter</div>
-    <p class="eyebrow">${EYEBROW}</p>
     <h1>${TITLE}</h1>
     <p class="lines">${LINES.join('<br>')}</p>
   </div>

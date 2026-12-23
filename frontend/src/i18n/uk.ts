@@ -131,10 +131,3 @@ export const accountTexts = {
   deleteConfirm: 'Видалити назавжди',
   deleted: 'Обліковий запис і всі його дані видалено.',
 };
-
-// §22: the analytics count the battles of the player until the player turns them off.
-export const analyticsTexts = {
-  label: 'Дозволити аналітику гри',
-  turnedOff: 'Аналітику вимкнено.',
-  turnedOn: 'Аналітику ввімкнено.',
-};

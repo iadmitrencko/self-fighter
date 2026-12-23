@@ -20,8 +20,10 @@ final class PagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('uk', $crawler->filter('html')->attr('lang'));
         self::assertCount(1, $crawler->filter('h1'));
+        self::assertSelectorNotExists('.landing-hero .eyebrow');
         self::assertSelectorTextSame('h1', "Від джури до\u{A0}гетьмана\u{A0}– підхід за\u{A0}підходом.");
         self::assertSelectorTextContains('.logo', 'Self-Fighter');
+        self::assertSelectorTextSame('#game h2', 'Як грати');
         self::assertSame(['Бій', 'Похід «Січ»', 'Слава й звання', 'Енергія'], $texts('#game h3'));
         // §24.5: the three campaigns and the duel with the King of robbers.
         self::assertSame(['Чорний прапор', 'Степові вовки', 'Лісові круки', 'Фінальна битва'], $texts('.landing-campaign__name'));

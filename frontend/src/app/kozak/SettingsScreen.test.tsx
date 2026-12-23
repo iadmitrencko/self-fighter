@@ -18,7 +18,7 @@ afterEach(() => {
 
 // §24.1: the data of the player is a section of the game.
 describe('the settings of the game', () => {
-  it('open with the name, the account, the analytics and deleting the data', async () => {
+  it('open with the name, the account and deleting the data', async () => {
     renderKozak('/settings');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Налаштування' })).toBeTruthy();
@@ -30,6 +30,8 @@ describe('the settings of the game', () => {
     ]);
     // §23.1: every player has signed in, so nothing offers it here.
     expect(screen.queryByRole('link', { name: 'Увійти через Google' })).toBeNull();
+    // §22: the analytics count every player who signed in, so nothing here turns them off.
+    expect(screen.queryByText(/аналітик/i)).toBeNull();
   });
 
   // §15.5: the data stays on the server; the settings only delete it.
@@ -59,40 +61,6 @@ describe('the settings of the game', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Увійди, щоб грати' })).toBeTruthy();
     expect(screen.getByText('Обліковий запис і всі його дані видалено.')).toBeTruthy();
     expect(await storage.account.current()).toBeNull();
-  });
-});
-
-// §22: the analytics count the battles of the player until the player turns them off.
-describe('the analytics', () => {
-  it('are turned off and on again', async () => {
-    const storage = createMemoryStorage();
-    const { user } = renderKozak('/settings', { storage });
-
-    const setting = { name: 'Дозволити аналітику гри' };
-    const enabled = await screen.findByRole('checkbox', { ...setting, checked: true });
-    expect(screen.queryByText(/Гра рахує старти/)).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Докладніше' })).toBeNull();
-    await user.click(enabled);
-
-    expect(await screen.findByText('Аналітику вимкнено.')).toBeTruthy();
-    expect(await storage.account.analytics()).toBe(false);
-
-    await user.click(await screen.findByRole('checkbox', { ...setting, checked: false }));
-
-    expect(await screen.findByText('Аналітику ввімкнено.')).toBeTruthy();
-    expect(await screen.findByRole('checkbox', { ...setting, checked: true })).toBeTruthy();
-    expect(await storage.account.analytics()).toBe(true);
-  });
-
-  it('say when the server refuses the change', async () => {
-    const storage = createMemoryStorage();
-    vi.spyOn(storage.account, 'setAnalytics').mockRejectedValue(new StorageError('offline'));
-    const { user } = renderKozak('/settings', { storage });
-
-    await user.click(await screen.findByRole('checkbox', { name: 'Дозволити аналітику гри' }));
-
-    expect(await screen.findByText('Немає зв\'язку із сервером. Перевір інтернет і спробуй ще раз.')).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: 'Дозволити аналітику гри', checked: true })).toBeTruthy();
   });
 });
 

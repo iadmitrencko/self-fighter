@@ -1,7 +1,7 @@
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { settingsTexts } from '../../i18n/kozak';
-import { accountTexts, analyticsTexts, commonTexts } from '../../i18n/uk';
+import { accountTexts, commonTexts } from '../../i18n/uk';
 import { NICKNAME_MAX, type CurrentUser } from '../../storage/contract';
 import type { StorageErrorCode } from '../../storage/errors';
 import { ConfirmDialog } from '../components/Dialog';
@@ -15,9 +15,9 @@ import { kozakPaths } from './paths';
 import { KozakScreen } from './parts';
 
 /**
- * §15.5, §22, §23, §24.1, §24.11: the data of the player as a section of the game: the name of the
- * cossack, the account with signing out, the analytics, and deleting the data. Signing out and
- * deleting leave the browser without an account, so the way in says what they did (§23.1).
+ * §15.5, §23, §24.1, §24.11: the data of the player as a section of the game: the name of the
+ * cossack, the account with signing out, and deleting the data. Signing out and deleting leave the
+ * browser without an account, so the way in says what they did (§23.1).
  */
 export function SettingsScreen() {
   const { storage } = useGame();
@@ -62,13 +62,6 @@ export function SettingsScreen() {
       return nickname === null ? settingsTexts.nameCleared : settingsTexts.nameSaved;
     });
 
-  const turnAnalytics = (enabled: boolean) =>
-    act(async () => {
-      await storage.account.setAnalytics(enabled);
-
-      return enabled ? analyticsTexts.turnedOn : analyticsTexts.turnedOff;
-    });
-
   async function remove() {
     setBusy(true);
     setFailure(null);
@@ -103,12 +96,7 @@ export function SettingsScreen() {
       {account.status === 'ready' && account.value !== null && (
         <div className="k-settings">
           <CossackNameCard user={account.value} busy={busy} onSave={(nickname) => void rename(nickname)} />
-          <AccountCard
-            account={account.value}
-            busy={busy || signOut.busy}
-            onSignOut={startSignOut}
-            onTurn={(enabled) => void turnAnalytics(enabled)}
-          />
+          <AccountCard account={account.value} busy={busy || signOut.busy} onSignOut={startSignOut} />
           <Setting title={accountTexts.deleteTitle}>
             <p className="k-card__text">{accountTexts.deleteText}</p>
             <button type="button" className="k-button k-button--danger" disabled={busy} onClick={() => setConfirming(true)}>
@@ -197,22 +185,8 @@ function CossackNameCard({
   );
 }
 
-// §22: the preference follows the account on every device.
-function AccountCard({
-  account,
-  busy,
-  onSignOut,
-  onTurn,
-}: {
-  account: CurrentUser;
-  busy: boolean;
-  onSignOut: () => void;
-  onTurn: (enabled: boolean) => void;
-}) {
-  const { storage } = useGame();
-  const loadAnalytics = useCallback(() => storage.account.analytics(), [storage]);
-  const [analytics, reload] = useLoad(loadAnalytics);
-
+// §23.1–§23.2: whose account the game opened, and signing out of it.
+function AccountCard({ account, busy, onSignOut }: { account: CurrentUser; busy: boolean; onSignOut: () => void }) {
   return (
     <Setting title={accountTexts.accountTitle}>
       {(account.name !== null || account.email !== null) && (
@@ -220,23 +194,6 @@ function AccountCard({
           {account.name !== null && <span className="k-identity__name">{account.name}</span>}{' '}
           {account.email !== null && <span className="k-identity__email">{account.email}</span>}
         </p>
-      )}
-      {analytics.status === 'loading' && (
-        <p className="k-loading" role="status">
-          {commonTexts.loading}
-        </p>
-      )}
-      {analytics.status === 'failed' && <ErrorNotice error={analytics.error} onRetry={reload} />}
-      {analytics.status === 'ready' && (
-        <label className="check-field">
-          <input
-            type="checkbox"
-            checked={analytics.value}
-            disabled={busy}
-            onChange={(event) => onTurn(event.target.checked)}
-          />
-          {analyticsTexts.label}
-        </label>
       )}
       <button type="button" className="k-button k-button--secondary" disabled={busy} onClick={onSignOut}>
         {accountTexts.signOut}

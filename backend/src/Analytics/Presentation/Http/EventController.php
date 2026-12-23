@@ -14,8 +14,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The events of §19. The game needs an account (§23.1), so every event names one, and it sends
- * none for a player who turned the analytics off (§22).
+ * The events of §19. The game needs an account (§23.1), so every event names one (§22).
  */
 final readonly class EventController
 {
